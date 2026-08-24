@@ -1,10 +1,16 @@
 import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, PlantContext, RootAnalysisResult } from './types';
 import { AIException, logAISecure, parseAIError } from './errors';
-import { supabase } from '@/integrations/supabase/client';
 
 const SUPABASE_PROJECT_ID = 'fvnooxlcmzmkbqbbyued';
 const PROXY_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/gemini-proxy`;
 const DEFAULT_MODEL = 'gemini-2.5-flash';
+
+function getLanguageInstruction(lang?: string): string {
+  const isRu = lang === 'ru' || (!lang && typeof localStorage !== 'undefined' && localStorage.getItem('orchia-language') !== 'en');
+  return isRu 
+    ? 'IMPORTANT: The user interface is in Russian. Respond and write all analyses, advice, and recommendations in fluent, natural Russian.'
+    : 'IMPORTANT: The user interface is in English. Respond in clear, natural English.';
+}
 
 export class GeminiProvider implements AIProvider {
   public name: 'gemini' = 'gemini';
@@ -138,8 +144,10 @@ export class GeminiProvider implements AIProvider {
   }
 
   async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
+    const langNote = getLanguageInstruction();
     const systemPrompt = `You are ORCHIA AI, a world-class orchidologist and orchid care specialist.
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
+${langNote}
 ${plantContext ? `Current Orchid Context:\nName: ${plantContext.name}\nSpecies: ${plantContext.species || 'Orchid'}\nHealth: ${plantContext.health_status || 'Unknown'} (${plantContext.health_score || 0}%)\nBloom: ${plantContext.bloom_status || 'unknown'}` : ''}`;
 
     const formattedContents = messages.map((m) => {
@@ -182,7 +190,9 @@ ${plantContext ? `Current Orchid Context:\nName: ${plantContext.name}\nSpecies: 
 
   async identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const langNote = getLanguageInstruction();
     const prompt = `Analyze this orchid photo and identify its genus, species, hybrid name if recognizable, key visual features, and care notes.
+${langNote}
 Return ONLY valid JSON matching this schema:
 {
   "genus": "Phalaenopsis",
@@ -222,8 +232,8 @@ Return ONLY valid JSON matching this schema:
         species: 'Orchidaceae sp.',
         hybrid: 'Hybrid',
         confidence: 0.85,
-        visual_features: ['Orchid foliage', 'Characteristic root structure'],
-        notes: ['General tropical orchid care guidelines apply.'],
+        visual_features: ['Листва орхидеи', 'Характерная корневая система'],
+        notes: ['Применяйте общие правила ухода за тропическими орхидеями.'],
       };
     }
 
@@ -237,15 +247,17 @@ Return ONLY valid JSON matching this schema:
 
   async analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const prompt = `Diagnose this orchid's health from the image. 
+    const langNote = getLanguageInstruction();
+    const prompt = `Diagnose this orchid's health from the image.
+${langNote}
 ${plantContext ? `Plant Context: Name: ${plantContext.name}, Genus: ${plantContext.genus || 'Phalaenopsis'}, Notes: ${plantContext.notes || ''}` : ''}
 Return ONLY valid JSON:
 {
   "overall_status": "healthy" | "attention" | "critical",
   "health_score": 85,
-  "detected_signs": ["firm green leaves", "active root tips", "no visible pests"],
-  "possible_causes": ["good care routine"],
-  "recommendations": ["continue watering schedule", "ensure good airflow"],
+  "detected_signs": ["плотные зеленые листья", "активные кончики корней", "нет вредителей"],
+  "possible_causes": ["правильный полив и освещение"],
+  "recommendations": ["поддерживать текущий график полива", "обеспечить циркуляцию воздуха"],
   "risk_level": "low" | "medium" | "high",
   "follow_up_days": 7
 }`;
@@ -277,9 +289,9 @@ Return ONLY valid JSON:
       parsedData = {
         overall_status: 'healthy',
         health_score: 80,
-        detected_signs: ['Standard orchid visual status'],
-        possible_causes: ['Stable environment'],
-        recommendations: ['Maintain regular watering and indirect lighting.'],
+        detected_signs: ['Стабильное визуальное состояние орхидеи'],
+        possible_causes: ['Благоприятный микроклимат'],
+        recommendations: ['Соблюдайте регулярный полив и яркий рассеянный свет.'],
         risk_level: 'low',
         follow_up_days: 7,
       };
@@ -295,14 +307,16 @@ Return ONLY valid JSON:
 
   async analyzeRoots(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<RootAnalysisResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const langNote = getLanguageInstruction();
     const prompt = `Inspect the root system of this orchid.
+${langNote}
 Return ONLY valid JSON:
 {
-  "root_condition": "Healthy plump green/silver roots with active tips",
+  "root_condition": "Здоровая упругая корневая система с зелеными растущими кончиками",
   "healthy_root_estimate": 85,
   "problematic_root_estimate": 15,
-  "possible_issues": ["slight dryness at upper aerial segment"],
-  "recommendations": ["soak pot for 15 minutes when velamen turns silvery"]
+  "possible_issues": ["незначительная сухость верхнего слоя веламена"],
+  "recommendations": ["замачивать горшок на 15 минут, когда веламен становится серебристым"]
 }`;
 
     const res = await this.callProxy({
@@ -330,11 +344,11 @@ Return ONLY valid JSON:
       parsedData = JSON.parse(res.text);
     } catch {
       parsedData = {
-        root_condition: 'Good overall root health',
+        root_condition: 'Хорошее общее состояние корней',
         healthy_root_estimate: 80,
         problematic_root_estimate: 20,
         possible_issues: [],
-        recommendations: ['Monitor root velamen color before watering.'],
+        recommendations: ['Оценивайте цвет веламена корней перед каждым поливом.'],
       };
     }
 
@@ -347,18 +361,20 @@ Return ONLY valid JSON:
   }
 
   async generateCarePlan(plantContext: PlantContext): Promise<AIProviderResponse<CarePlanResult>> {
+    const langNote = getLanguageInstruction();
     const prompt = `Create an actionable care calendar for this orchid:
 Name: ${plantContext.name}
 Species: ${plantContext.species || 'Phalaenopsis'}
 Health: ${plantContext.health_status || 'healthy'} (${plantContext.health_score || 80}%)
 Bloom: ${plantContext.bloom_status || 'not_blooming'}
+${langNote}
 
 Return ONLY valid JSON:
 {
-  "today": ["Check substrate moisture with wood skewer", "Wipe dust off foliage"],
-  "next_3_days": ["Water if roots are silver", "Provide gentle morning sunlight"],
-  "next_2_weeks": ["Apply 1/4 strength balanced orchid fertilizer", "Inspect underside of leaves"],
-  "warnings": ["Never leave water resting in the orchid crown"]
+  "today": ["Проверить влажность субстрата деревянной шпажкой", "Очистить листья от пыли"],
+  "next_3_days": ["Полить, если корни приобрели серебристый оттенок", "Обеспечить утренний рассеянный свет"],
+  "next_2_weeks": ["Внести сбалансированное удобрение в 1/4 концентрации", "Осмотреть обратную сторону листьев"],
+  "warnings": ["Никогда не оставляйте воду в точке роста (розетке) орхидеи"]
 }`;
 
     const res = await this.callProxy({
@@ -373,10 +389,10 @@ Return ONLY valid JSON:
       parsedData = JSON.parse(res.text);
     } catch {
       parsedData = {
-        today: ['Inspect root color and substrate moisture.'],
-        next_3_days: ['Water thoroughly if velamen is silvery gray.'],
-        next_2_weeks: ['Feed with diluted orchid fertilizer.'],
-        warnings: ['Avoid water pooling in leaf joints.'],
+        today: ['Осмотрите цвет корней и влажность субстрата.'],
+        next_3_days: ['Полейте растение, если веламен стал серебристым.'],
+        next_2_weeks: ['Подкормите слабым раствором удобрения для орхидей.'],
+        warnings: ['Избегайте застоя воды в пазухах листьев.'],
       };
     }
 

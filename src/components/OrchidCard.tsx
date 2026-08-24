@@ -1,6 +1,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Droplet, Sparkles, Heart, Clock, ChevronRight } from 'lucide-react';
+import { useTranslation } from '@/i18n';
+import { Sparkles, Clock, ChevronRight } from 'lucide-react';
 
 export interface OrchidPlant {
   id: string;
@@ -22,6 +23,8 @@ interface OrchidCardProps {
 }
 
 export const OrchidCard: React.FC<OrchidCardProps> = ({ plant, onSelect, onScan }) => {
+  const { t } = useTranslation();
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'healthy':
@@ -38,11 +41,11 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({ plant, onSelect, onScan 
   const getBloomBadge = (bloom: string) => {
     switch (bloom) {
       case 'blooming':
-        return { text: 'In Bloom 🌸', style: 'bg-orchia-pink/15 text-pink-700 border-pink-300' };
+        return { text: t('bloom.blooming'), style: 'bg-orchia-pink/15 text-pink-700 border-pink-300' };
       case 'budding':
-        return { text: 'Budding 🌱', style: 'bg-orchia-soft text-teal-700 border-teal-300' };
+        return { text: t('bloom.budding'), style: 'bg-orchia-soft text-teal-700 border-teal-300' };
       default:
-        return { text: 'Resting 🌿', style: 'bg-slate-100 text-slate-600 border-slate-200' };
+        return { text: t('bloom.resting'), style: 'bg-slate-100 text-slate-600 border-slate-200' };
     }
   };
 
@@ -62,7 +65,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({ plant, onSelect, onScan 
           loading="lazy"
         />
         
-        {/* Soft dark-to-transparent gradient on image top/bottom */}
+        {/* Soft dark gradient on image top/bottom */}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
 
         {/* Top Badges */}
@@ -98,10 +101,10 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({ plant, onSelect, onScan 
         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-orchia-purple" />
-            <span>Next care: <strong className="text-slate-700 dark:text-slate-200 font-semibold">{plant.next_care}</strong></span>
+            <span>{t('collection.nextCare')}: <strong className="text-slate-700 dark:text-slate-200 font-semibold">{plant.next_care}</strong></span>
           </div>
-          <Badge variant="outline" className={`capitalize rounded-full px-2 py-0 text-[10px] ${getStatusColor(plant.health_status)}`}>
-            {plant.health_status}
+          <Badge variant="outline" className={`rounded-full px-2 py-0 text-[10px] ${getStatusColor(plant.health_status)}`}>
+            {t(`status.${plant.health_status}`)}
           </Badge>
         </div>
 
@@ -116,7 +119,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({ plant, onSelect, onScan 
             className="flex items-center gap-1 text-xs font-semibold text-orchia-purple hover:text-orchia-pink transition-colors py-1"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>AI Health Scan</span>
+            <span>{t('home.scanOrchid')}</span>
           </button>
 
           <div className="p-1 rounded-full text-slate-400 group-hover:text-orchia-violet group-hover:translate-x-0.5 transition-all">
