@@ -6,6 +6,8 @@ const corsHeaders = {
 };
 
 const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB limit
+const MAX_PROMPT_LENGTH = 15000;
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -24,7 +26,7 @@ serve(async (req: Request) => {
           error: {
             status: 401,
             code: 'API_KEY_MISSING',
-            message: 'GEMINI_API_KEY is not configured on the server. Please set GEMINI_API_KEY in server secrets.'
+            message: 'GEMINI_API_KEY is not configured in server secrets.'
           }
         }),
         {
@@ -34,36 +36,57 @@ serve(async (req: Request) => {
       );
     }
 
-    const { action, model: requestedModel, contents, systemInstruction, generationConfig } = await req.json();
+    // Read payload securely
+    const bodyText = await req.text();
+    if (bodyText.length > MAX_PAYLOAD_SIZE) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: {
+            status: 413,
+            code: 'PAYLOAD_TOO_LARGE',
+            message: 'Uploaded request size exceeds maximum allowed size (10MB).'
+          }
+        }),
+        {
+          status: 413,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    let payload: any;
+    try {
+      payload = JSON.parse(bodyText);
+    } catch {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 400, code: 'INVALID_JSON', message: 'Malformed JSON payload.' }
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { action, model: requestedModel, contents, systemInstruction, generationConfig } = payload;
     const model = requestedModel || GEMINI_DEFAULT_MODEL;
 
-    // Action 1: Text connection test
+    // Action 1: Text connection diagnostic
     if (action === 'test-connection') {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const payload = {
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: 'Reply with exactly ORCHIA_OK' }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 20
-        }
-      };
-
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Reply with exactly ORCHIA_OK' }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 20 }
+        })
       });
 
       const latency_ms = Date.now() - startTime;
       const data = await res.json();
 
       if (!res.ok) {
-        console.error('[gemini-proxy] Test connection error', { status: res.status, error: data });
         return new Response(
           JSON.stringify({
             success: false,
@@ -73,20 +96,14 @@ serve(async (req: Request) => {
             error: {
               status: res.status,
               code: data?.error?.status || `HTTP_${res.status}`,
-              message: data?.error?.message || 'Gemini API call failed',
-              raw: data?.error
+              message: data?.error?.message || 'Gemini API call failed'
             }
           }),
-          {
-            status: 200, // Return 200 with structured failure payload for diagnostic endpoint
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-          }
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      console.log('[gemini-proxy] Test connection succeeded', { model, text, latency_ms });
-
       return new Response(
         JSON.stringify({
           success: true,
@@ -104,41 +121,29 @@ serve(async (req: Request) => {
     if (action === 'test-vision') {
       const { imageBase64, mimeType = 'image/jpeg' } = contents || {};
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
-      const sampleImage = imageBase64 || 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='; // 1x1 png if not provided
-
-      const payload = {
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: sampleImage.replace(/^data:image\/\w+;base64,/, '')
-                }
-              },
-              { text: 'Describe what you see in 5 words.' }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 60
-        }
-      };
+      const sampleImage = imageBase64 || 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { inline_data: { mime_type: mimeType, data: sampleImage.replace(/^data:image\/\w+;base64,/, '') } },
+                { text: 'Describe what you see in 5 words.' }
+              ]
+            }
+          ],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 60 }
+        })
       });
 
       const latency_ms = Date.now() - startTime;
       const data = await res.json();
 
       if (!res.ok) {
-        console.error('[gemini-proxy] Vision test error', { status: res.status, error: data });
         return new Response(
           JSON.stringify({
             success: false,
@@ -148,8 +153,7 @@ serve(async (req: Request) => {
             error: {
               status: res.status,
               code: data?.error?.status || `HTTP_${res.status}`,
-              message: data?.error?.message || 'Gemini Vision call failed',
-              raw: data?.error
+              message: data?.error?.message || 'Gemini Vision call failed'
             }
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -157,8 +161,6 @@ serve(async (req: Request) => {
       }
 
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      console.log('[gemini-proxy] Vision test succeeded', { model, text, latency_ms });
-
       return new Response(
         JSON.stringify({
           success: true,
@@ -172,16 +174,14 @@ serve(async (req: Request) => {
       );
     }
 
-    // Action 3: Generic generateContent (Text, Chat, Vision, Structured analysis)
+    // Action 3: General generateContent (Text / Vision / Structured JSON)
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     
-    const requestBody: any = {
-      contents: contents,
-    };
+    const requestBody: any = { contents };
 
     if (systemInstruction) {
       requestBody.systemInstruction = {
-        parts: [{ text: systemInstruction }]
+        parts: [{ text: typeof systemInstruction === 'string' ? systemInstruction.slice(0, MAX_PROMPT_LENGTH) : systemInstruction }]
       };
     }
 
@@ -199,7 +199,6 @@ serve(async (req: Request) => {
     const data = await res.json();
 
     if (!res.ok) {
-      console.error('[gemini-proxy] API error', { status: res.status, error: data });
       return new Response(
         JSON.stringify({
           success: false,
@@ -209,8 +208,7 @@ serve(async (req: Request) => {
           error: {
             status: res.status,
             code: data?.error?.status || `HTTP_${res.status}`,
-            message: data?.error?.message || 'Gemini generateContent failed',
-            raw: data?.error
+            message: data?.error?.message || 'Gemini generateContent failed'
           }
         }),
         {
@@ -228,14 +226,12 @@ serve(async (req: Request) => {
         provider: 'gemini',
         model,
         latency_ms,
-        text: outputText,
-        raw: data
+        text: outputText
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: any) {
     const latency_ms = Date.now() - startTime;
-    console.error('[gemini-proxy] internal exception', err);
     return new Response(
       JSON.stringify({
         success: false,
@@ -244,8 +240,7 @@ serve(async (req: Request) => {
         error: {
           status: 500,
           code: 'SERVER_ERROR',
-          message: err.message || 'Internal proxy error',
-          raw: String(err)
+          message: err?.message || 'Internal proxy error'
         }
       }),
       {
