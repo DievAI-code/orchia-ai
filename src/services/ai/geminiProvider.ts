@@ -1,5 +1,6 @@
 import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, PlantContext, RootAnalysisResult } from './types';
 import { AIException, logAISecure, parseAIError } from './errors';
+import { supabase } from '@/integrations/supabase/client';
 
 const SUPABASE_PROJECT_ID = 'fvnooxlcmzmkbqbbyued';
 const PROXY_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/gemini-proxy`;
@@ -32,11 +33,27 @@ export class GeminiProvider implements AIProvider {
   private async callProxy(payload: any): Promise<any> {
     const startTime = Date.now();
     try {
+      // Get current Supabase session token if available
+      let authHeaderValue = '';
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaderValue = `Bearer ${session.access_token}`;
+        }
+      } catch {
+        // Fallback to anon mode
+      }
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (authHeaderValue) {
+        headers['Authorization'] = authHeaderValue;
+      }
+
       const res = await fetch(PROXY_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           model: this.model,
           ...payload,
@@ -47,7 +64,7 @@ export class GeminiProvider implements AIProvider {
       const latency_ms = Date.now() - startTime;
 
       if (!res.ok || json.success === false) {
-        const errorObj = json.error || { message: 'Gemini request failed', status: res.status };
+        const errorObj = json.error || { message: 'AI service temporarily unavailable', status: res.status };
         const parsed = parseAIError(errorObj, 'gemini');
         logAISecure({
           provider: 'gemini',
@@ -106,7 +123,6 @@ export class GeminiProvider implements AIProvider {
           status: parsed.status,
           code: parsed.code,
           message: parsed.message,
-          raw: parsed.originalError,
         },
       };
     }
@@ -137,7 +153,6 @@ export class GeminiProvider implements AIProvider {
           status: parsed.status,
           code: parsed.code,
           message: parsed.message,
-          raw: parsed.originalError,
         },
       };
     }
@@ -263,6 +278,7 @@ Return ONLY valid JSON:
 }`;
 
     const res = await this.callProxy({
+      action: 'analyze',
       contents: [
         {
           role: 'user',
