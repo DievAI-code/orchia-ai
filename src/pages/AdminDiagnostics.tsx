@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { showSuccess, showError, showLoading, dismissToast } from '@/utils/toast';
-import { OrchiaLogo } from '@/components/OrchiaLogo';
 import { Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -14,22 +13,19 @@ import {
   CheckCircle2, 
   XCircle, 
   Camera, 
-  Cpu, 
-  AlertTriangle, 
   ArrowLeft,
   Server,
-  KeyRound
+  KeyRound,
+  FlaskConical
 } from 'lucide-react';
 
 export default function AdminDiagnostics() {
   const [providerMode, setProviderMode] = useState<AIProviderType>('auto');
   const [testingText, setTestingText] = useState(false);
   const [testingVision, setTestingVision] = useState(false);
-  const [testingOllama, setTestingOllama] = useState(false);
 
   const [geminiResult, setGeminiResult] = useState<DiagnosticResult | null>(null);
   const [visionResult, setVisionResult] = useState<DiagnosticResult | null>(null);
-  const [ollamaResult, setOllamaResult] = useState<DiagnosticResult | null>(null);
 
   const handleTestGemini = async () => {
     setTestingText(true);
@@ -71,24 +67,9 @@ export default function AdminDiagnostics() {
     }
   };
 
-  const handleTestOllama = async () => {
-    setTestingOllama(true);
-    try {
-      const res = await aiRouter.testOllama();
-      setOllamaResult(res);
-      if (res.success) {
-        showSuccess(`Ollama local instance active! (${res.latency_ms}ms)`);
-      } else {
-        showError(`Ollama fallback not running locally (${res.error?.message})`);
-      }
-    } finally {
-      setTestingOllama(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-mono">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
@@ -108,7 +89,7 @@ export default function AdminDiagnostics() {
 
           <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-xl text-xs border border-slate-800">
             <span className="px-2 text-slate-400 font-medium">Provider Mode:</span>
-            {(['auto', 'gemini', 'ollama', 'mock'] as AIProviderType[]).map((mode) => (
+            {(['auto', 'gemini', 'mock'] as AIProviderType[]).map((mode) => (
               <button
                 key={mode}
                 onClick={() => {
@@ -129,32 +110,25 @@ export default function AdminDiagnostics() {
         </div>
 
         {/* Security & Config Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-1">
             <div className="text-slate-400 flex items-center gap-1.5 font-semibold">
               <KeyRound className="w-3.5 h-3.5 text-emerald-400" /> Authentication
             </div>
             <div className="text-emerald-300 font-medium">API Key Mode (GEMINI_API_KEY)</div>
-            <div className="text-slate-500 text-[11px]">OAuth/ADC completely disabled</div>
+            <div className="text-slate-500 text-[11px]">OAuth/ADC completely disabled • No Ollama / No OpenRouter</div>
           </div>
           <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-1">
             <div className="text-slate-400 flex items-center gap-1.5 font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" /> Model Target
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" /> Active Model
             </div>
             <div className="text-cyan-300 font-medium">gemini-2.5-flash</div>
-            <div className="text-slate-500 text-[11px]">Edge proxy via Supabase</div>
-          </div>
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-1">
-            <div className="text-slate-400 flex items-center gap-1.5 font-semibold">
-              <Cpu className="w-3.5 h-3.5 text-indigo-400" /> Local Fallback
-            </div>
-            <div className="text-indigo-300 font-medium">Ollama (localhost:11434)</div>
-            <div className="text-slate-500 text-[11px]">Tertiary: Deterministic Mock</div>
+            <div className="text-slate-500 text-[11px]">Edge proxy via Supabase Edge Function</div>
           </div>
         </div>
 
         {/* Diagnostic Testing Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
           {/* Card 1: Text Test */}
           <Card className="bg-slate-900 border-slate-800 rounded-2xl text-slate-100">
@@ -243,47 +217,6 @@ export default function AdminDiagnostics() {
                       [{visionResult.error.code}] {visionResult.error.message}
                     </div>
                   )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Card 3: Ollama Test */}
-          <Card className="bg-slate-900 border-slate-800 rounded-2xl text-slate-100">
-            <CardHeader className="pb-3">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-indigo-400" />
-                  Ollama Local Fallback
-                </CardTitle>
-                <Badge variant="secondary" className="bg-slate-800 text-indigo-300 text-[10px]">localhost:11434</Badge>
-              </div>
-              <CardDescription className="text-xs text-slate-400">
-                Ping local LLM server
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button
-                size="sm"
-                onClick={handleTestOllama}
-                disabled={testingOllama}
-                variant="outline"
-                className="w-full border-slate-700 bg-slate-800 hover:bg-slate-700 text-indigo-300 rounded-xl text-xs"
-              >
-                {testingOllama ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-2" /> : <Cpu className="h-3.5 w-3.5 mr-2" />}
-                Check Ollama Status
-              </Button>
-
-              {ollamaResult && (
-                <div className={`p-3 rounded-xl text-xs space-y-1 font-mono ${
-                  ollamaResult.success ? 'bg-indigo-950/40 text-indigo-200 border border-indigo-500/30' : 'bg-amber-950/40 text-amber-200 border border-amber-500/30'
-                }`}>
-                  <div className="flex items-center gap-1.5 font-semibold">
-                    {ollamaResult.success ? <CheckCircle2 className="h-4 w-4 text-indigo-400" /> : <AlertTriangle className="h-4 w-4 text-amber-400" />}
-                    {ollamaResult.success ? 'OLLAMA ACTIVE' : 'OLLAMA STANDBY / OFFLINE'}
-                  </div>
-                  <div>Model: {ollamaResult.model}</div>
-                  {ollamaResult.error && <div className="text-[11px] text-slate-400">{ollamaResult.error.message}</div>}
                 </div>
               )}
             </CardContent>

@@ -1,18 +1,15 @@
 import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, PlantContext, RootAnalysisResult } from './types';
 import { GeminiProvider } from './geminiProvider';
-import { OllamaProvider } from './ollamaProvider';
 import { MockProvider } from './mockProvider';
-import { logAISecure } from './errors';
+import { AIException, logAISecure } from './errors';
 
 export class AIRouter {
   private gemini: GeminiProvider;
-  private ollama: OllamaProvider;
   private mock: MockProvider;
   private currentPreference: AIProviderType = 'auto';
 
   constructor() {
     this.gemini = new GeminiProvider('gemini-2.5-flash');
-    this.ollama = new OllamaProvider('http://localhost:11434', 'llama3.2-vision:latest');
     this.mock = new MockProvider();
   }
 
@@ -32,51 +29,38 @@ export class AIRouter {
     return this.gemini.testVision(imageBase64, mimeType);
   }
 
-  async testOllama(): Promise<DiagnosticResult> {
-    return this.ollama.testConnection();
-  }
-
   private async executeWithFallback<T>(
     operationName: string,
     execute: (provider: AIProvider) => Promise<AIProviderResponse<T>>
   ): Promise<AIProviderResponse<T>> {
-    if (this.currentPreference === 'gemini') {
-      return execute(this.gemini);
-    }
-    if (this.currentPreference === 'ollama') {
-      return execute(this.ollama);
-    }
     if (this.currentPreference === 'mock') {
       return execute(this.mock);
     }
 
-    // Auto strategy: Gemini (primary) -> Ollama (secondary) -> Mock (tertiary fallback)
     try {
       return await execute(this.gemini);
     } catch (geminiError: any) {
       logAISecure({
         provider: 'gemini',
-        operation: `${operationName}_FAILED_TRYING_FALLBACK`,
+        operation: `${operationName}_FAILED`,
         success: false,
         error: geminiError,
       });
 
-      // Try local Ollama
-      try {
-        const isOllamaUp = await this.ollama.isConfigured();
-        if (isOllamaUp) {
-          const res = await execute(this.ollama);
-          res.fallbackUsed = true;
-          return res;
-        }
-      } catch (ollamaErr) {
-        // Fall through to mock
+      // In development mode with explicit mock preference or demo, allow fallback; otherwise surface genuine error
+      if (this.currentPreference === 'auto' && (import.meta.env?.DEV || import.meta.env?.VITE_AI_DEBUG === 'true')) {
+        const mockRes = await execute(this.mock);
+        mockRes.fallbackUsed = true;
+        return mockRes;
       }
 
-      // Final deterministic graceful fallback for user UX
-      const mockRes = await execute(this.mock);
-      mockRes.fallbackUsed = true;
-      return mockRes;
+      throw new AIException({
+        provider: 'gemini',
+        code: 'AI_UNAVAILABLE',
+        message: 'ORCHIA AI is temporarily unavailable. Please try again.',
+        retryable: true,
+        originalError: geminiError,
+      });
     }
   }
 

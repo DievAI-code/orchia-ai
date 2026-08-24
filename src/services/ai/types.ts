@@ -1,4 +1,4 @@
-export type AIProviderType = 'gemini' | 'ollama' | 'mock' | 'auto';
+export type AIProviderType = 'gemini' | 'mock' | 'auto';
 
 export interface PlantContext {
   id?: string;
@@ -87,7 +87,7 @@ export interface CarePlanResult {
 
 export interface AIProviderResponse<T> {
   data: T;
-  provider: 'gemini' | 'ollama' | 'mock';
+  provider: 'gemini' | 'mock';
   model: string;
   latency_ms: number;
   fallbackUsed?: boolean;
@@ -95,7 +95,7 @@ export interface AIProviderResponse<T> {
 
 export interface DiagnosticResult {
   success: boolean;
-  provider: 'gemini' | 'ollama' | 'mock';
+  provider: 'gemini' | 'mock';
   model: string;
   text?: string;
   latency_ms?: number;
@@ -109,7 +109,7 @@ export interface DiagnosticResult {
 }
 
 export interface AIProvider {
-  name: 'gemini' | 'ollama' | 'mock';
+  name: 'gemini' | 'mock';
   isConfigured(): Promise<boolean>;
   chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>>;
   identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>>;
@@ -121,7 +121,7 @@ export interface AIProvider {
 }
 
 export interface StructuredAIError {
-  provider: 'gemini' | 'ollama' | 'mock' | 'router';
+  provider: 'gemini' | 'mock' | 'router';
   status?: number | string;
   code?: string;
   message: string;

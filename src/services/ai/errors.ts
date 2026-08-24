@@ -10,7 +10,7 @@ export class AIException extends Error {
   }
 }
 
-export function parseAIError(error: any, provider: 'gemini' | 'ollama' | 'mock' | 'router' = 'router'): StructuredAIError {
+export function parseAIError(error: any, provider: 'gemini' | 'mock' | 'router' = 'router'): StructuredAIError {
   if (error instanceof AIException) {
     return error.structuredError;
   }
