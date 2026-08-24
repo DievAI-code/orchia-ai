@@ -52,43 +52,37 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
+        orchia: {
+          turquoise: "#21D4C4",
+          "soft-aqua": "#8CEFE4",
+          pink: "#F59BC8",
+          "soft-pink": "#F8D6E7",
+          lilac: "#B9A7F7",
+          purple: "#8B7CF6",
+          violet: "#34245C",
+          bg: "#FCFAFF",
+          card: "#FFFFFF",
+          surface: "rgba(255, 255, 255, 0.85)",
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        "3xl": "1.75rem",
+        "2xl": "1.25rem",
+        xl: "1rem",
+        lg: "0.75rem",
+        md: "0.5rem",
+        sm: "0.25rem",
       },
-      keyframes: {
-        "accordion-down": {
-          from: {
-            height: "0",
-          },
-          to: {
-            height: "var(--radix-accordion-content-height)",
-          },
-        },
-        "accordion-up": {
-          from: {
-            height: "var(--radix-accordion-content-height)",
-          },
-          to: {
-            height: "0",
-          },
-        },
+      backgroundImage: {
+        "orchia-gradient": "linear-gradient(135deg, #21D4C4 0%, #F59BC8 50%, #B9A7F7 100%)",
+        "orchia-gradient-hover": "linear-gradient(135deg, #1cc0b1 0%, #eb84b7 50%, #a792f5 100%)",
+        "orchia-soft": "linear-gradient(135deg, rgba(33,212,196,0.12) 0%, rgba(245,155,200,0.12) 50%, rgba(185,167,247,0.12) 100%)",
+        "orchia-hero": "radial-gradient(circle at 10% 20%, rgba(140,239,228,0.25) 0%, rgba(248,214,231,0.3) 50%, rgba(185,167,247,0.2) 100%)",
       },
-      animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+      boxShadow: {
+        orchia: "0 10px 30px -10px rgba(139, 124, 246, 0.15)",
+        "orchia-glow": "0 0 25px rgba(33, 212, 196, 0.35)",
+        "orchia-card": "0 4px 20px -2px rgba(52, 36, 92, 0.05), 0 2px 6px -1px rgba(52, 36, 92, 0.03)",
       },
     },
   },
