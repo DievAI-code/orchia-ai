@@ -32,7 +32,6 @@ import {
   RefreshCw,
   Zap,
   Check,
-  Tag,
 } from 'lucide-react';
 
 export default function Index() {
