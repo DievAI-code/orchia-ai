@@ -47,7 +47,6 @@ export class AIRouter {
         error: geminiError,
       });
 
-      // In development mode with explicit mock preference or demo, allow fallback; otherwise surface genuine error
       if (this.currentPreference === 'auto' && (import.meta.env?.DEV || import.meta.env?.VITE_AI_DEBUG === 'true')) {
         const mockRes = await execute(this.mock);
         mockRes.fallbackUsed = true;
@@ -64,23 +63,23 @@ export class AIRouter {
     }
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<string>> {
     return this.executeWithFallback('chat', (p) => p.chat(messages, plantContext));
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg'): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+  async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     return this.executeWithFallback('identifyOrchid', (p) => p.identifyOrchid(imageBase64, mimeType));
   }
 
-  async analyzeOrchid(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>> {
+  async analyzeOrchid(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
     return this.executeWithFallback('analyzeOrchid', (p) => p.analyzeOrchid(imageBase64, mimeType, plantContext));
   }
 
-  async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext): Promise<AIProviderResponse<RootAnalysisResult>> {
+  async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<RootAnalysisResult>> {
     return this.executeWithFallback('analyzeRoots', (p) => p.analyzeRoots(imageBase64, mimeType, plantContext));
   }
 
-  async generateCarePlan(plantContext: PlantContext): Promise<AIProviderResponse<CarePlanResult>> {
+  async generateCarePlan(plantContext: PlantContext, language?: string): Promise<AIProviderResponse<CarePlanResult>> {
     return this.executeWithFallback('generateCarePlan', (p) => p.generateCarePlan(plantContext));
   }
 }

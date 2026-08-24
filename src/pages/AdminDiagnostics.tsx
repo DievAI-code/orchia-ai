@@ -140,7 +140,9 @@ export default function AdminDiagnostics() {
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
                   {t('admin.textTestTitle')}
                 </CardTitle>
-                <Badge variant="secondary" className="bg-slate-800 text-emerald-300 text-[10px]">API Key</Badge>
+                <Badge variant="secondary" className="bg-slate-800 text-emerald-300 text-[10px]">
+                  {t('admin.apiKeyBadge')}
+                </Badge>
               </div>
               <CardDescription className="text-xs text-slate-400">
                 {t('admin.textTestDesc')}
@@ -186,7 +188,9 @@ export default function AdminDiagnostics() {
                   <Camera className="h-4 w-4 text-cyan-400" />
                   {t('admin.visionTestTitle')}
                 </CardTitle>
-                <Badge variant="secondary" className="bg-slate-800 text-cyan-300 text-[10px]">Multimodal</Badge>
+                <Badge variant="secondary" className="bg-slate-800 text-cyan-300 text-[10px]">
+                  {t('admin.multimodalBadge')}
+                </Badge>
               </div>
               <CardDescription className="text-xs text-slate-400">
                 {t('admin.visionTestDesc')}

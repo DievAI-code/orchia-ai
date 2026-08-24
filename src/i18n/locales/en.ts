@@ -22,6 +22,8 @@ export const en = {
   'common.comingSoon': 'Coming Soon',
   'common.mostPopular': 'Most Popular',
   'common.version': 'Version',
+  'common.new': 'New',
+  'common.demoData': 'Demo Data',
 
   // App Metadata & Brand
   'app.title': 'ORCHIA AI — Botanical Intelligence for Orchids',
@@ -59,6 +61,7 @@ export const en = {
   'home.todayCare': "Today's Care Schedule",
   'home.viewAllTasks': 'View All Tasks',
   'home.featuredOrchids': 'Featured Orchids',
+  'home.instantScanBadge': 'Instant Scan',
 
   // Orchid Status & Bloom
   'status.healthy': 'Healthy',
@@ -72,7 +75,7 @@ export const en = {
 
   // Collection
   'collection.title': 'My Collection',
-  'collection.subtitle': '{count} botanical specimens registered & monitored',
+  'collection.subtitle': '{count} specimens registered & monitored',
   'collection.addOrchid': 'Add Orchid',
   'collection.scanOrchid': 'Scan Orchid',
   'collection.searchPlaceholder': 'Search by name, species (e.g. Phalaenopsis, Dendrobium, Cattleya)...',
@@ -85,6 +88,8 @@ export const en = {
   'collection.waterSuccess': 'Marked {name} as watered! Next cycle in 6 days.',
   'collection.addPrompt': 'Enter orchid nickname or variety:',
   'collection.addedSuccess': 'Added {name} to your orchid sanctuary!',
+  'collection.emptyTitle': 'Your orchid collection starts here 🌸',
+  'collection.emptyDesc': 'Add your first orchid and let ORCHIA AI take care of the rest.',
 
   // AI Doctor
   'doctor.title': 'AI Orchid Doctor',
@@ -96,7 +101,7 @@ export const en = {
   'doctor.analyzing': 'Diagnosing Botanical Pathology...',
   'doctor.emptyTitle': 'No diagnostic data yet',
   'doctor.emptyDesc': 'Upload an image on the left and click "Analyze Orchid" to begin.',
-  'doctor.botanicalSpecimen': 'Botanical Specimen',
+  'doctor.botanicalSpecimen': 'Identified Orchid',
   'doctor.confidence': 'Confidence Match: {percent}%',
   'doctor.assessment': 'Health Assessment',
   'doctor.healthyAndRobust': 'Healthy & Vibrant Plant',
@@ -200,6 +205,7 @@ export const en = {
   'profile.registeredPlants': 'Registered Plants:',
   'profile.plantsCount': '{count} specimens',
   'profile.aiCore': 'AI Intelligence Core:',
+  'profile.aiCoreValue': 'Google Gemini AI (Cloud Vision)',
   'profile.systemDiagnostics': 'System Diagnostics:',
   'profile.openConsole': 'Open Console →',
   'profile.language': 'Language:',
@@ -226,6 +232,8 @@ export const en = {
   'admin.visionTestTitle': 'Gemini Multimodal Vision Test',
   'admin.visionTestDesc': 'Diagnostic for inline Base64 image recognition',
   'admin.runVisionTest': 'Run Vision Test',
+  'admin.apiKeyBadge': 'API Key',
+  'admin.multimodalBadge': 'Multimodal',
   'admin.pass': 'PASS (ORCHIA_OK)',
   'admin.fail': 'FAIL',
   'admin.visionPass': 'VISION PASS',

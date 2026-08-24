@@ -32,6 +32,7 @@ import {
   RefreshCw,
   Zap,
   Check,
+  Tag,
 } from 'lucide-react';
 
 export default function Index() {
@@ -40,10 +41,10 @@ export default function Index() {
   // Navigation
   const [activeTab, setActiveTab] = useState<'home' | 'collection' | 'doctor' | 'chat' | 'care' | 'journal' | 'breeding' | 'marketplace' | 'pricing' | 'profile'>('home');
 
-  // Sample orchids collection with localized initial data
-  const [plants, setPlants] = useState<OrchidPlant[]>([
+  // Sample orchids collection with localized initial data and explicit isDemo flag
+  const [plants, setPlants] = useState<Array<OrchidPlant & { isDemo?: boolean }>>([
     {
-      id: '1',
+      id: 'demo-1',
       name: 'Luna',
       species: 'Phalaenopsis amabilis',
       variety: 'Harlequin Hybrid',
@@ -53,9 +54,10 @@ export default function Index() {
       cover_image: 'https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?q=80&w=800&auto=format&fit=crop',
       next_care: language === 'ru' ? 'Завтра' : 'Tomorrow',
       last_watered: language === 'ru' ? '3 дня назад' : '3 days ago',
+      isDemo: true,
     },
     {
-      id: '2',
+      id: 'demo-2',
       name: 'Aurora',
       species: 'Dendrobium nobile',
       variety: 'Stardust Star',
@@ -65,9 +67,10 @@ export default function Index() {
       cover_image: 'https://images.unsplash.com/photo-1566903430036-3005756741fd?q=80&w=800&auto=format&fit=crop',
       next_care: language === 'ru' ? 'Через 2 дня' : 'In 2 days',
       last_watered: language === 'ru' ? 'Вчера' : 'Yesterday',
+      isDemo: true,
     },
     {
-      id: '3',
+      id: 'demo-3',
       name: 'Maya',
       species: 'Cattleya trianae',
       variety: 'Christmas Orchid',
@@ -77,9 +80,10 @@ export default function Index() {
       cover_image: 'https://images.unsplash.com/photo-1588675646184-f5b0b0b0b282?q=80&w=800&auto=format&fit=crop',
       next_care: language === 'ru' ? 'Сегодня (Осмотр корней)' : 'Today (Check roots)',
       last_watered: language === 'ru' ? '6 дней назад' : '6 days ago',
+      isDemo: true,
     },
     {
-      id: '4',
+      id: 'demo-4',
       name: 'Velvet',
       species: 'Paphiopedilum insigne',
       variety: 'Lady Slipper',
@@ -89,6 +93,7 @@ export default function Index() {
       cover_image: 'https://images.unsplash.com/photo-1508610048659-a06b669e3321?q=80&w=800&auto=format&fit=crop',
       next_care: language === 'ru' ? 'Через 4 дня' : 'In 4 days',
       last_watered: language === 'ru' ? '2 дня назад' : '2 days ago',
+      isDemo: true,
     },
   ]);
 
@@ -106,7 +111,7 @@ export default function Index() {
       id: '1',
       role: 'assistant',
       content: t('chat.welcome'),
-      timestamp: language === 'ru' ? 'Только что' : 'Just now',
+      timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -136,8 +141,8 @@ export default function Index() {
     const toastId = showLoading(t('doctor.analyzing'));
     try {
       const [analysisRes, idRes] = await Promise.all([
-        aiRouter.analyzeOrchid(scanImage),
-        aiRouter.identifyOrchid(scanImage),
+        aiRouter.analyzeOrchid(scanImage, 'image/jpeg', undefined, language),
+        aiRouter.identifyOrchid(scanImage, 'image/jpeg', language),
       ]);
       setScanResult(analysisRes.data);
       setIdResult(idRes.data);
@@ -169,12 +174,16 @@ export default function Index() {
     setChatLoading(true);
 
     try {
-      const response = await aiRouter.chat(newMsgs, {
-        name: selectedPlant?.name || 'Luna',
-        species: selectedPlant?.species || 'Phalaenopsis amabilis',
-        health_status: selectedPlant?.health_status || 'healthy',
-        health_score: selectedPlant?.health_score || 86,
-      });
+      const response = await aiRouter.chat(
+        newMsgs,
+        {
+          name: selectedPlant?.name || 'Luna',
+          species: selectedPlant?.species || 'Phalaenopsis amabilis',
+          health_status: selectedPlant?.health_status || 'healthy',
+          health_score: selectedPlant?.health_score || 86,
+        },
+        language
+      );
 
       setMessages((prev) => [
         ...prev,
@@ -199,7 +208,7 @@ export default function Index() {
     { id: 'chat', label: t('nav.chat'), icon: Sparkles },
     { id: 'care', label: t('nav.care'), icon: Calendar },
     { id: 'journal', label: t('nav.journal'), icon: BookOpen },
-    { id: 'breeding', label: t('nav.breeding'), icon: Dna, badge: 'New' },
+    { id: 'breeding', label: t('nav.breeding'), icon: Dna, badge: t('common.new') },
     { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
     { id: 'pricing', label: t('nav.pricing'), icon: Zap },
     { id: 'profile', label: t('nav.profile'), icon: User },
@@ -379,7 +388,7 @@ export default function Index() {
                         </div>
                       </div>
                       <Badge className="bg-orchia-soft text-orchia-purple border-orchia-lilac/30 text-xs">
-                        Instant Scan
+                        {t('home.instantScanBadge')}
                       </Badge>
                     </div>
 
@@ -516,9 +525,14 @@ export default function Index() {
               {/* Header Bar */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white">
-                    {t('collection.title')}
-                  </h1>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white">
+                      {t('collection.title')}
+                    </h1>
+                    <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-300">
+                      {t('common.demoData')}
+                    </Badge>
+                  </div>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                     {t('collection.subtitle', { count: plants.length })}
                   </p>
@@ -529,7 +543,7 @@ export default function Index() {
                     onClick={() => {
                       const newName = prompt(t('collection.addPrompt'), 'Starlight');
                       if (newName) {
-                        const newPlant: OrchidPlant = {
+                        const newPlant: OrchidPlant & { isDemo?: boolean } = {
                           id: Date.now().toString(),
                           name: newName,
                           species: 'Phalaenopsis bellina',
@@ -540,6 +554,7 @@ export default function Index() {
                           cover_image: 'https://images.unsplash.com/photo-1566903430036-3005756741fd?q=80&w=800&auto=format&fit=crop',
                           next_care: language === 'ru' ? 'Завтра' : 'Tomorrow',
                           last_watered: language === 'ru' ? 'Сегодня' : 'Today',
+                          isDemo: false,
                         };
                         setPlants([newPlant, ...plants]);
                         showSuccess(t('collection.addedSuccess', { name: newName }));
@@ -1236,7 +1251,7 @@ export default function Index() {
                   </div>
                   <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-slate-500">{t('profile.aiCore')}</span>
-                    <strong className="font-semibold text-emerald-600">Google Gemini 2.5</strong>
+                    <strong className="font-semibold text-emerald-600">{t('profile.aiCoreValue')}</strong>
                   </div>
                   <div className="flex justify-between py-2">
                     <span className="text-slate-500">{t('profile.systemDiagnostics')}</span>

@@ -45,7 +45,15 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const t = (key: string, params?: Record<string, string | number>): string => {
     const dict = dictionaries[language] || dictionaries[DEFAULT_LANGUAGE];
-    let translation = dict[key] || dictionaries.en[key] || key;
+    let translation = dict[key];
+
+    if (!translation) {
+      // Fallback chain: Primary -> English -> Key
+      translation = dictionaries.en[key] || key;
+      if (import.meta.env?.DEV && (import.meta.env?.VITE_AI_DEBUG === 'true' || import.meta.env?.AI_DEBUG === 'true')) {
+        console.warn(`[MISSING I18N KEY] key: "${key}" in language: "${language}"`);
+      }
+    }
 
     if (params) {
       Object.entries(params).forEach(([paramKey, paramValue]) => {
