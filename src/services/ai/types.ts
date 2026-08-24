@@ -18,27 +18,6 @@ export interface PlantContext {
     humidity_percent?: number;
     substrate?: string;
   };
-  watering_history?: Array<dyad-write path="src/services/ai/types.ts" description="Unified AI Types and Interfaces for ORCHIA AI">
-export type AIProviderType = 'gemini' | 'ollama' | 'mock' | 'auto';
-
-export interface PlantContext {
-  id?: string;
-  name: string;
-  species?: string;
-  variety?: string;
-  genus?: string;
-  age?: string;
-  health_score?: number;
-  health_status?: 'healthy' | 'attention' | 'critical' | 'unknown' | string;
-  bloom_status?: 'blooming' | 'budding' | 'resting' | 'not_blooming' | string;
-  notes?: string;
-  environment?: {
-    location?: string;
-    light?: string;
-    temperature_c?: number;
-    humidity_percent?: number;
-    substrate?: string;
-  };
   watering_history?: Array<{
     date: string;
     amount_ml?: number;
@@ -66,7 +45,7 @@ export interface ChatMessage {
   timestamp?: string;
   attachments?: Array<{
     type: 'image';
-    url: string;
+    url?: string;
     base64?: string;
     mimeType?: string;
   }>;
