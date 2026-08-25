@@ -34,3 +34,4 @@ dist-ssr
 .last-run.json
 .dyad/
 
+.env*
