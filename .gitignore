@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Environment variables
+.env
+.env.*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -29,3 +33,4 @@ dist-ssr
 /playwright/.cache/
 .last-run.json
 .dyad/
+
