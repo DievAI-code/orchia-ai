@@ -2,8 +2,8 @@ import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, Diagnostic
 import { AIException, logAISecure, parseAIError } from './errors';
 import { supabase } from '@/integrations/supabase/client';
 
-const SUPABASE_PROJECT_ID = 'fvnooxlcmzmkbqbbyued';
-const PROXY_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/gemini-proxy`;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const PROXY_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/gemini-proxy` : '';
 const DEFAULT_MODEL = 'gemini-2.5-flash';
 
 function getLanguageInstruction(lang?: string): string {
