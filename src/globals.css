@@ -161,3 +161,967 @@
 .glow-pink {
   filter: drop-shadow(0 0 25px rgba(245, 155, 200, 0.45));
 }
+
+/* ============================================================================
+   ORCHIA AI 2.0 — Premium Botanical Glass design system (dark default)
+   Built on top of the existing tokens. Reused across the whole SPA.
+   ============================================================================ */
+
+:root {
+  --orch-c-bg: #06070f;
+  --orch-c-bg-2: #0b0d1c;
+  --orch-c-surface: rgba(255, 255, 255, 0.03);
+  --orch-c-surface-hover: rgba(255, 255, 255, 0.06);
+  --orch-c-border: rgba(255, 255, 255, 0.08);
+  --orch-c-border-strong: rgba(255, 255, 255, 0.14);
+
+  --orch-purple: #8b5cf6;
+  --orch-purple-2: #7c3aed;
+  --orch-emerald: #10b981;
+  --orch-pink: #f0abfc;
+  --orch-gold: #d4af37;
+
+  --orch-grad-hero: linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(16, 185, 129, 0.08));
+
+  --orch-glow-purple: 0 0 28px rgba(139, 92, 246, 0.35);
+  --orch-glow-emerald: 0 0 22px rgba(16, 185, 129, 0.3);
+  --orch-shadow-card: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.dark {
+  --background: 232 48% 5%;
+  --foreground: 260 25% 94%;
+  --card: 233 42% 9%;
+  --card-foreground: 260 25% 94%;
+  --popover: 233 42% 9%;
+  --popover-foreground: 260 25% 94%;
+  --primary: 258 90% 66%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 233 30% 16%;
+  --secondary-foreground: 260 25% 94%;
+  --muted: 233 30% 16%;
+  --muted-foreground: 260 20% 62%;
+  --accent: 258 90% 66%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 345 82% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 233 32% 17%;
+  --input: 233 32% 17%;
+  --ring: 258 90% 66%;
+}
+
+/* Site chrome */
+body {
+  background:
+    radial-gradient(1200px 800px at 85% -10%, rgba(139, 92, 246, 0.14), transparent 60%),
+    radial-gradient(1000px 700px at -10% 40%, rgba(16, 185, 129, 0.1), transparent 55%),
+    linear-gradient(180deg, #06070f 0%, #0b0d1c 100%);
+  background-attachment: fixed;
+  color: #e9e7f5;
+}
+
+/* Glass primitives */
+.orch-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--orch-c-border);
+  box-shadow: var(--orch-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.orch-glass-hover {
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+.orch-glass-hover:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+  box-shadow: var(--orch-shadow-card), var(--orch-glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+
+.orch-panel {
+  background: var(--orch-c-surface);
+  border: 1px solid var(--orch-c-border);
+  border-radius: var(--radius);
+}
+
+/* Buttons */
+.orch-btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 55%, #8b5cf6 100%);
+  color: #fff;
+  box-shadow: var(--orch-glow-purple);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+.orch-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.orch-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--orch-c-border);
+  color: #c7c4d8;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.orch-btn-ghost:hover {
+  background: var(--orch-c-surface-hover);
+  border-color: var(--orch-c-border-strong);
+  color: #fff;
+}
+
+/* Sidebar */
+.orch-sidebar {
+  background: linear-gradient(180deg, rgba(13, 16, 30, 0.88), rgba(9, 11, 24, 0.92));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--orch-c-border);
+}
+
+.orch-nav-group-label {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6b6880;
+  font-weight: 600;
+}
+
+.orch-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #a6a3bd;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.orch-nav-item:hover {
+  background: var(--orch-c-surface-hover);
+  color: #fff;
+}
+.orch-nav-item-active {
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.18), rgba(139, 92, 246, 0.04));
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.12), 0 0 20px rgba(139, 92, 246, 0.12);
+}
+.orch-nav-item-active .orch-nav-icon {
+  color: #c4b5fd;
+  filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.6));
+}
+
+/* Text accents */
+.orch-text-gradient {
+  background: linear-gradient(120deg, #c4b5fd 0%, #a7f3d0 50%, #f9a8d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Scrollbars */
+.orch-scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.orch-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.3);
+  border-radius: 9999px;
+}
+.orch-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Focus visibility (a11y) */
+:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+/* Touch targets (mobile) */
+@media (max-width: 640px) {
+  .orch-nav-item,
+  .orch-nav-item-mobile {
+    min-height: 44px;
+  }
+}
+
+/* ============================================================
+   ORCHIA AI 2.0 — additional premium botanical glass utilities
+   ============================================================ */
+
+/* Form controls */
+.orch-input,
+.orch-textarea,
+.orch-select {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--orch-c-border);
+  border-radius: 0.8rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  color: #eceaf7;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.orch-input::placeholder,
+.orch-textarea::placeholder {
+  color: #6b6880;
+}
+.orch-input:focus,
+.orch-textarea:focus,
+.orch-select:focus {
+  outline: none;
+  border-color: rgba(139, 92, 246, 0.6);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+}
+.orch-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a6a3bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  padding-right: 2.2rem;
+}
+.orch-select option {
+  background: #0b0d1c;
+  color: #eceaf7;
+}
+
+/* Section label */
+.orch-section-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #6b6880;
+}
+
+/* Modal + backdrop */
+.orch-modal-backdrop {
+  background: rgba(3, 4, 10, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.orch-modal {
+  background: linear-gradient(180deg, rgba(24, 28, 48, 0.96), rgba(12, 14, 28, 0.98));
+  border: 1px solid var(--orch-c-border-strong);
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.1), 0 30px 80px rgba(0, 0, 0, 0.7), var(--orch-glow-purple);
+}
+
+/* Topbar */
+.orch-topbar {
+  background: rgba(9, 11, 24, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--orch-c-border);
+}
+
+/* Wizard steps */
+.orch-step-dot {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--orch-c-border-strong);
+  color: #a6a3bd;
+  background: rgba(255, 255, 255, 0.03);
+  transition: all 0.2s ease;
+}
+.orch-step-dot-active {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: var(--orch-glow-purple);
+}
+.orch-step-dot-done {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+
+/* Overflow scroll safety */
+.orch-overflow-x-safe {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+
+/* ============================================================
+   ORCHIA AI 2.0 — Premium Botanical Glass design system
+   ============================================================ */
+
+/* App shell: deep navy/black background with soft botanical glows */
+.orch-shell {
+  background:
+    radial-gradient(1100px 620px at 85% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
+    radial-gradient(900px 520px at -5% 25%, rgba(16, 185, 129, 0.14), transparent 55%),
+    radial-gradient(820px 560px at 100% 90%, rgba(236, 72, 153, 0.10), transparent 55%),
+    radial-gradient(700px 460px at 30% 110%, rgba(124, 58, 237, 0.12), transparent 60%),
+    linear-gradient(160deg, #070812 0%, #0a0c1a 45%, #070812 100%);
+}
+
+/* Liquid Glass surface — dark translucent, subtle border, soft blur */
+.orch-glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px rgba(2, 4, 12, 0.35);
+}
+
+.orch-glass-hover {
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.orch-glass-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(167, 139, 250, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 42px rgba(2, 4, 12, 0.5),
+    0 0 34px rgba(124, 58, 237, 0.12);
+}
+
+/* Mild interactive button/pill glass */
+.orch-pill {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Panel / content card */
+.orch-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.25rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(2, 4, 12, 0.3);
+}
+
+/* Sidebar */
+.orch-sidebar {
+  background: linear-gradient(180deg, rgba(15, 17, 34, 0.82), rgba(10, 12, 26, 0.78));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.orch-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(226, 226, 240, 0.55);
+  border: 1px solid transparent;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.orch-nav-item:hover {
+  color: rgba(240, 240, 250, 0.9);
+  background: rgba(255, 255, 255, 0.05);
+}
+.orch-nav-active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(16, 185, 129, 0.12));
+  border-color: rgba(167, 139, 250, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 20px rgba(124, 58, 237, 0.16);
+}
+.orch-nav-active .orch-nav-icon {
+  color: #c4b5fd;
+}
+.orch-nav-icon {
+  color: rgba(226, 226, 240, 0.4);
+  transition: color 0.2s ease;
+}
+
+/* Inputs */
+.orch-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(240, 240, 250, 0.92);
+}
+.orch-input::placeholder {
+  color: rgba(200, 200, 225, 0.4);
+}
+.orch-input:focus {
+  border-color: rgba(167, 139, 250, 0.55);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+}
+
+/* Section heading */
+.orch-section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(196, 181, 253, 0.75);
+}
+
+/* Primary gradient action button (orchid purple → emerald hint) */
+.orch-btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 55%, #8b5cf6 100%);
+  color: #fff;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.orch-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 30px rgba(124, 58, 237, 0.45);
+}
+
+/* Soft glow utility used across hero accents */
+.orch-glow-purple {
+  box-shadow: 0 0 40px rgba(124, 58, 237, 0.25);
+}
+.orch-glow-emerald {
+  box-shadow: 0 0 40px rgba(16, 185, 129, 0.2);
+}
+.orch-glow-gold {
+  box-shadow: 0 0 34px rgba(212, 175, 55, 0.18);
+}
+
+/* Divider */
+.orch-hr {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+  height: 1px;
+  border: none;
+}
+
+/* ============================================================
+   ORCHIA AI 2.0 — Premium Botanical Glass
+   Shared liquid-glass surfaces & ambient background
+   ============================================================ */
+
+/* Ambient deep-navy gradient backdrop */
+.orch-bg {
+  background:
+    radial-gradient(1200px 800px at -10% -10%, rgba(124, 58, 237, 0.16), transparent 60%),
+    radial-gradient(1000px 700px at 110% 15%, rgba(16, 185, 129, 0.10), transparent 55%),
+    radial-gradient(900px 700px at 50% 120%, rgba(236, 72, 153, 0.08), transparent 55%),
+    linear-gradient(160deg, #060814 0%, #0a0c1a 45%, #05060d 100%);
+  background-attachment: fixed;
+}
+
+/* Liquid glass surface */
+.orch-glass {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.orch-glass-hover {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.orch-glass-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(196, 181, 253, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 44px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(124, 58, 237, 0.12);
+}
+
+/* Soft, controlled glow for active elements */
+.orch-active-glow {
+  box-shadow:
+    0 0 0 1px rgba(139, 92, 246, 0.35),
+    0 6px 24px rgba(124, 58, 237, 0.28);
+}
+
+/* Premium gold accent (used very sparingly) */
+.orch-gold {
+  color: #d4af37;
+}
+.orch-gold-bg {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.05));
+  border: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.7);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   ORCHIA AI 2.0 — Premium Botanical Glass Design System
+   ============================================================ */
+:root {
+  --orch-bg: 230 42% 6%;
+  --orch-surface: 232 38% 10%;
+  --orch-border: 235 26% 18%;
+  --orch-violet: 262 84% 70%;
+  --orch-emerald: 158 70% 56%;
+  --orch-pink: 327 82% 72%;
+  --orch-gold: 45 65% 56%;
+  --orch-text: 232 32% 92%;
+  --orch-muted: 233 15% 62%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Deep premium backdrop — always dark, regardless of theme toggle */
+body {
+  background-color: #070810 !important;
+  background-image: radial-gradient(circle at 15% -10%, rgba(139, 92, 246, 0.18) 0, rgba(139, 92, 246, 0) 42%),
+    radial-gradient(circle at 90% 8%, rgba(16, 185, 129, 0.14) 0, rgba(16, 185, 129, 0) 40%),
+    radial-gradient(circle at 75% 85%, rgba(236, 72, 153, 0.12) 0, rgba(236, 72, 153, 0) 42%),
+    radial-gradient(circle at 10% 90%, rgba(212, 175, 55, 0.06) 0, rgba(212, 175, 55, 0) 40%),
+    #070810;
+  background-attachment: fixed;
+  color: hsl(var(--orch-text));
+  min-height: 100vh;
+}
+
+/* Refined dark scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.4) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.4);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* --- Glass surfaces --- */
+.orch-glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 40px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.orch-glass-hover {
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.orch-glass-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(168, 85, 247, 0.35);
+  box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(168, 85, 247, 0.12), 0 0 32px -6px rgba(139, 92, 246, 0.35);
+}
+
+/* --- Text helpers --- */
+.orch-text-primary { color: hsl(var(--orch-text)) !important; }
+.orch-text-muted { color: hsl(var(--orch-muted)) !important; }
+.orch-text-gold { color: hsl(var(--orch-gold)) !important; }
+
+/* --- Buttons --- */
+.orch-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed 45%, #4f46e5);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px -10px rgba(124, 58, 237, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  line-height: 1;
+  white-space: nowrap;
+}
+.orch-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -10px rgba(124, 58, 237, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.orch-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.orch-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: hsl(var(--orch-text));
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  line-height: 1;
+  white-space: nowrap;
+}
+.orch-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(168, 85, 247, 0.4);
+}
+.orch-btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #06251a;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  box-shadow: 0 8px 24px -10px rgba(16, 185, 129, 0.7);
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease;
+  line-height: 1;
+  white-space: nowrap;
+}
+.orch-btn-emerald:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+/* --- Cards --- */
+.orch-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  box-shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+
+/* --- Inputs / fields --- */
+.orch-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: hsl(var(--orch-muted));
+  margin-bottom: 0.4rem;
+}
+.orch-field-wrap {
+  margin-bottom: 1rem;
+}
+.orch-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  color: hsl(var(--orch-text));
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.orch-input::placeholder {
+  color: hsl(var(--orch-muted));
+  opacity: 0.7;
+}
+.orch-input:focus {
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+}
+select.orch-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a8bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2.25rem;
+}
+select.orch-input option {
+  background: #0c0d18;
+  color: hsl(var(--orch-text));
+}
+
+/* --- Badges --- */
+.orch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+/* --- Section headings --- */
+.orch-section-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: hsl(var(--orch-text));
+  line-height: 1.2;
+}
+.orch-subtitle {
+  font-size: 0.875rem;
+  color: hsl(var(--orch-muted));
+  margin-top: 0.25rem;
+}
+
+/* --- Icon chip --- */
+.orch-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0.06));
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: hsl(var(--orch-violet));
+}
+
+/* --- Links --- */
+.orch-link {
+  color: hsl(var(--orch-violet));
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.orch-link:hover {
+  color: hsl(var(--orch-pink));
+}
+
+/* --- Sidebar active item glow --- */
+.orch-nav-active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0.08));
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  box-shadow: 0 0 22px -6px rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* --- Responsive guard: never horizontal scroll --- */
+html, body {
+  overflow-x: hidden;
+}
+img {
+  max-width: 100%;
+}
+
+/* ============================================================
+   ORCHIA AI — Premium Motion Layer
+   Elegant, subtle, botanical-glass animations. Not flashy.
+   ============================================================ */
+
+/* ---- 1) Living animated background (soft, very slow, non-blocking) ---- */
+.orch-bg-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orch-bg-aurora::before,
+.orch-bg-aurora::after {
+  content: '';
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.5;
+  will-change: transform;
+}
+.orch-bg-aurora::before {
+  top: -20vmax;
+  left: -15vmax;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, rgba(139, 92, 246, 0) 62%);
+  animation: orch-aurora-a 26s ease-in-out infinite alternate;
+}
+.orch-bg-aurora::after {
+  bottom: -22vmax;
+  right: -12vmax;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0) 62%);
+  animation: orch-aurora-b 30s ease-in-out infinite alternate;
+}
+@keyframes orch-aurora-a {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(6vmax, 4vmax, 0) scale(1.06); }
+  100% { transform: translate3d(-4vmax, 8vmax, 0) scale(0.96); }
+}
+@keyframes orch-aurora-b {
+  0%   { transform: translate3d(0, 0, 0) scale(1.02); }
+  50%  { transform: translate3d(-6vmax, -4vmax, 0) scale(0.98); }
+  100% { transform: translate3d(5vmax, -7vmax, 0) scale(1.05); }
+}
+
+/* ---- 2) ORCHIA logo breathing ---- */
+.orch-logo-breathe {
+  animation: orch-logo-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.orch-logo-breathe .orch-logo-mark {
+  animation: orch-breathe 6s ease-in-out 1.2s infinite;
+  filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.35));
+}
+@keyframes orch-logo-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes orch-breathe {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.3)); }
+  50%      { transform: scale(1.03); filter: drop-shadow(0 0 16px rgba(139, 92, 246, 0.48)); }
+}
+
+/* ---- 3) Plant card hover ---- */
+.orch-card-lift {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms ease,
+              border-color 220ms ease;
+  will-change: transform;
+}
+.orch-card-lift:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(168, 85, 247, 0.4);
+  box-shadow: 0 22px 50px -22px rgba(0, 0, 0, 0.85),
+              0 0 0 1px rgba(168, 85, 247, 0.14),
+              0 0 34px -8px rgba(139, 92, 246, 0.45);
+}
+.orch-card-lift .orch-card-media {
+  transition: transform 500ms ease;
+}
+.orch-card-lift:hover .orch-card-media {
+  transform: scale(1.02);
+}
+@media (hover: none) {
+  .orch-card-lift:hover {
+    transform: none;
+  }
+  .orch-card-lift:hover .orch-card-media {
+    transform: none;
+  }
+}
+
+/* ---- 4) AI scanner scanning line ---- */
+.orch-scanner-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.orch-scan-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  z-index: 2;
+}
+.orch-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40%;
+  top: -40%;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0) 0%, rgba(139, 92, 246, 0.22) 55%, rgba(33, 212, 196, 0.55) 100%);
+  filter: blur(1px);
+  animation: orch-scan-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes orch-scan-sweep {
+  0%   { top: -40%; opacity: 0.5; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { top: 110%; opacity: 0.4; }
+}
+.orch-scan-badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: rgba(8, 9, 20, 0.6);
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.6);
+  animation: orch-scan-pulse 1.6s ease-in-out infinite;
+}
+@keyframes orch-scan-pulse {
+  0%, 100% { box-shadow: 0 0 14px -6px rgba(139, 92, 246, 0.6); }
+  50%      { box-shadow: 0 0 22px -4px rgba(139, 92, 246, 0.85); }
+}
+
+/* ---- 5) AI chat thinking (three dots) ---- */
+.orch-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+.orch-thinking-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: orch-dot 1.2s ease-in-out infinite;
+}
+.orch-thinking-dot:nth-child(2) { animation-delay: 0.16s; }
+.orch-thinking-dot:nth-child(3) { animation-delay: 0.32s; }
+@keyframes orch-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30%           { opacity: 1; transform: translateY(-3px); }
+}
+
+/* ---- 6) Page transitions ---- */
+.orch-page {
+  animation: orch-page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes orch-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- 7) Reduced motion: keep interface fully functional, drop decoration ---- */
+@media (prefers-reduced-motion: reduce) {
+  .orch-bg-aurora::before,
+  .orch-bg-aurora::after,
+  .orch-logo-breathe .orch-logo-mark,
+  .orch-scan-line,
+  .orch-scan-badge,
+  .orch-thinking-dot,
+  .orch-page,
+  .orch-card-lift {
+    animation: none !important;
+    transition: none !important;
+  }
+  .orch-logo-breathe {
+    animation: none !important;
+  }
+  .orch-page {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .orch-scan-badge {
+    box-shadow: none !important;
+  }
+}
+

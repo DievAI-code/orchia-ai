@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, PlantContext, RootAnalysisResult } from './types';
+import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
 import { GeminiProvider } from './geminiProvider';
 import { MockProvider } from './mockProvider';
 import { AIException, logAISecure } from './errors';
@@ -9,7 +9,7 @@ export class AIRouter {
   private currentPreference: AIProviderType = 'auto';
 
   constructor() {
-    this.gemini = new GeminiProvider('gemini-2.5-flash');
+    this.gemini = new GeminiProvider('gemini-3.6-flash');
     this.mock = new MockProvider();
   }
 
@@ -75,12 +75,20 @@ export class AIRouter {
     return this.executeWithFallback('analyzeOrchid', (p) => p.analyzeOrchid(imageBase64, mimeType, plantContext));
   }
 
+  async scanOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanResult>> {
+    return this.executeWithFallback('scanOrchid', (p) => p.scanOrchid(imageBase64, mimeType));
+  }
+
   async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<RootAnalysisResult>> {
     return this.executeWithFallback('analyzeRoots', (p) => p.analyzeRoots(imageBase64, mimeType, plantContext));
   }
 
   async generateCarePlan(plantContext: PlantContext, language?: string): Promise<AIProviderResponse<CarePlanResult>> {
     return this.executeWithFallback('generateCarePlan', (p) => p.generateCarePlan(plantContext));
+  }
+
+  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>> {
+    return this.executeWithFallback('recommendWatering', (p) => p.recommendWatering(plantContext, recommendation));
   }
 }
 

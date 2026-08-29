@@ -23,14 +23,14 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       {/* Orchid Flower & Neural Spark SVG */}
-      <div className="relative flex items-center justify-center flex-shrink-0">
+      <div className="relative flex items-center justify-center flex-shrink-0 orch-logo-breathe">
         <svg
           width={iconSize}
           height={iconSize}
           viewBox="0 0 48 48"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="transition-transform duration-300 hover:scale-105"
+          className="orch-logo-mark transition-transform duration-300"
         >
           <defs>
             <linearGradient id="orchiaGrad" x1="0%" y1="0%" x2="100%" y2="100%">

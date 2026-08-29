@@ -37,3 +37,8 @@ dist-ssr
 .env*
 
 .vercel/
+.vercel
+.env*
+
+supabase/.temp/
+supabase/.sbx-cr.pwd

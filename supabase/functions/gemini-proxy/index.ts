@@ -2,21 +2,56 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+// Allowed production and development origins (no wildcard).
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:8080',
+  'http://localhost:3000',
+  'http://127.0.0.1:8080',
+  'http://127.0.0.1:3000',
+  'https://orchia-ai.vercel.app',
+]);
+
+const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.6-flash';
+
+// Strict whitelist of Gemini models allowed through the proxy.
+const ALLOWED_MODELS = new Set([
+  'gemini-3.6-flash',
+]);
+
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB limit
 const MAX_PROMPT_LENGTH = 15000;
 
 serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+  const startTime = Date.now();
+
+  // Resolve CORS origin: only allow listed origins (no wildcard).
+  const requestOrigin = req.headers.get('Origin');
+  const isAllowedOrigin = !requestOrigin || ALLOWED_ORIGINS.has(requestOrigin);
+  const allowOriginHeader = isAllowedOrigin && requestOrigin ? requestOrigin : '';
+
+  function buildCorsHeaders(extra?: Record<string, string>): Record<string, string> {
+    const headers: Record<string, string> = {
+      ...corsHeaders,
+      'Content-Type': 'application/json',
+    };
+    if (allowOriginHeader) {
+      headers['Access-Control-Allow-Origin'] = allowOriginHeader;
+    }
+    return { ...headers, ...extra };
   }
 
-  const startTime = Date.now();
+  if (req.method === 'OPTIONS' && !isAllowedOrigin) {
+    // Origin not allowed -> do not reflect CORS headers for preflight.
+    return new Response(null, { status: 403 });
+  }
+
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: buildCorsHeaders() });
+  }
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
@@ -34,7 +69,7 @@ serve(async (req: Request) => {
             message: 'AI service temporarily unavailable.',
           },
         }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: buildCorsHeaders() }
       );
     }
 
@@ -50,7 +85,7 @@ serve(async (req: Request) => {
             message: 'Request too large',
           },
         }),
-        { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 413, headers: buildCorsHeaders() }
       );
     }
 
@@ -63,74 +98,190 @@ serve(async (req: Request) => {
           success: false,
           error: { status: 400, code: 'INVALID_REQUEST', message: 'Invalid request' },
         }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: buildCorsHeaders() }
       );
     }
 
-    const { action, model: requestedModel, contents, systemInstruction, generationConfig } = payload;
+    const { action, contents, systemInstruction, generationConfig } = payload;
+
+    // =====================================================================
+    // REQUIRED authentication: no anonymous access to Gemini.
+    // Verify the user's access token. The anonymous key is NEVER accepted
+    // as a replacement for a user JWT.
+    // =====================================================================
+    const authHeader = req.headers.get('Authorization');
+    const token = authHeader ? authHeader.replace(/^Bearer\s+/i, '').trim() : '';
+
+    if (!authHeader || !token) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 401, code: 'UNAUTHENTICATED', message: 'Authentication required.' },
+        }),
+        { status: 401, headers: buildCorsHeaders() }
+      );
+    }
+
+    if (!supabaseUrl) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 500, code: 'SERVER_ERROR', message: 'AI service temporarily unavailable.' },
+        }),
+        { status: 500, headers: buildCorsHeaders() }
+      );
+    }
+
+    // Reject the anonymous key explicitly: it is not a user JWT.
+    if (supabaseAnonKey && token === supabaseAnonKey) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 401, code: 'UNAUTHENTICATED', message: 'User authentication required.' },
+        }),
+        { status: 401, headers: buildCorsHeaders() }
+      );
+    }
+
+    let authenticatedUser: { id: string } | null = null;
+    try {
+      const authClient = createClient(supabaseUrl, supabaseAnonKey);
+      const { data: { user }, error: authErr } = await authClient.auth.getUser(token);
+      if (authErr || !user) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: { status: 401, code: 'UNAUTHENTICATED', message: 'Invalid or expired token.' },
+          }),
+          { status: 401, headers: buildCorsHeaders() }
+        );
+      }
+      authenticatedUser = { id: user.id };
+    } catch {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 401, code: 'UNAUTHENTICATED', message: 'Invalid or expired token.' },
+        }),
+        { status: 401, headers: buildCorsHeaders() }
+      );
+    }
+
+    // =====================================================================
+    // MODEL WHITELIST: never let the client pick an arbitrary model name.
+    // =====================================================================
+    const requestedModel: string | undefined = typeof payload.model === 'string' ? payload.model : undefined;
     const model = requestedModel || GEMINI_DEFAULT_MODEL;
 
-    // Optional user validation via Authorization token
-    let authenticatedUser: { id: string } | null = null;
-    const authHeader = req.headers.get('Authorization');
-    if (authHeader && supabaseUrl && (supabaseAnonKey || supabaseServiceKey)) {
-      const token = authHeader.replace(/^Bearer\s+/i, '');
-      if (token && token !== supabaseAnonKey) {
-        try {
-          const authClient = createClient(supabaseUrl, supabaseAnonKey);
-          const { data: { user }, error: authErr } = await authClient.auth.getUser(token);
-          if (!authErr && user) {
-            authenticatedUser = { id: user.id };
-          }
-        } catch {
-          // Token expired or anonymous request
-        }
-      }
+    if (!ALLOWED_MODELS.has(model)) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { status: 400, code: 'MODEL_NOT_ALLOWED', message: 'Model is not allowed.' },
+        }),
+        { status: 400, headers: buildCorsHeaders() }
+      );
     }
 
-    // Check usage limits if user is authenticated and database is available
-    if (authenticatedUser && supabaseUrl && supabaseServiceKey && action !== 'test-connection') {
+    // =====================================================================
+    // AI USAGE LIMIT: atomic server-side reservation BEFORE the Gemini call.
+    // consume_ai_usage() resolves plan internally and reserves the quota so
+    // parallel requests cannot exceed the free tier limit (15/month).
+    //   * action === 'test-connection' is free and does NOT consume usage.
+    //   * Everything else is reserved as 'scan' or 'chat'.
+    // =====================================================================
+    const usageAction: 'scan' | 'chat' | 'unknown' =
+      action === 'analyze' ||
+      action === 'test-vision' ||
+      action === 'generate-care-plan' ||
+      action === 'identify'
+        ? 'scan'
+        : action === 'chat' ||
+            action === 'generate-content' ||
+            action === 'watering-recommendation'
+          ? 'chat'
+          : 'unknown';
+
+    if (action !== 'test-connection') {
+      if (usageAction === 'unknown') {
+        // Unknown paid action: reject so it can neither bypass nor abuse the limit.
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: { status: 400, code: 'INVALID_ACTION', message: 'Unsupported AI action.' },
+          }),
+          { status: 400, headers: buildCorsHeaders() }
+        );
+      }
+
+      if (!supabaseServiceKey) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: { status: 500, code: 'USAGE_CHECK_FAILED', message: 'AI service temporarily unavailable.' },
+          }),
+          { status: 500, headers: buildCorsHeaders() }
+        );
+      }
+
+      const adminDb = createClient(supabaseUrl, supabaseServiceKey);
+
+      let usage: { allowed: boolean; remaining: number | null; scan_count: number; chat_count: number; plan: string };
       try {
-        const adminDb = createClient(supabaseUrl, supabaseServiceKey);
-        const period = new Date().toISOString().slice(0, 7);
-
-        // Fetch user plan
-        const { data: profile } = await adminDb
-          .from('profiles')
-          .select('plan')
-          .eq('id', authenticatedUser.id)
-          .maybeSingle();
-
-        const isPro = profile?.plan === 'pro' || profile?.plan === 'master_pro';
-
-        // Check usage in current period for free tier
-        if (!isPro) {
-          const { data: usage } = await adminDb
-            .from('ai_usage')
-            .select('scan_count, chat_count')
-            .eq('user_id', authenticatedUser.id)
-            .eq('period', period)
-            .maybeSingle();
-
-          const totalScans = usage?.scan_count || 0;
-          if (action === 'analyze' && totalScans >= 15) {
-            return new Response(
-              JSON.stringify({
-                success: false,
-                error: {
-                  status: 429,
-                  code: 'LIMIT_REACHED',
-                  message: 'AI usage limit reached for current billing cycle.',
-                },
-              }),
-              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
+        const { data, error } = await adminDb.rpc('consume_ai_usage', {
+          p_user_id: authenticatedUser.id,
+          p_action: usageAction,
+        });
+        if (error) {
+          throw error;
         }
-      } catch {
-        // Continue safely without blocking on non-critical usage metrics
+        usage = data as any;
+      } catch (rpcErr: any) {
+        // Safe diagnostics only — never log JWT, access token, API key or secrets.
+        // Fail closed: never let an unchecked request consume Gemini quota.
+        const rpcCode = typeof rpcErr?.code === 'string' ? rpcErr.code : '';
+        const rpcMsg =
+          typeof rpcErr?.message === 'string'
+            ? rpcErr.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
+            : '(no message)';
+        console.log(
+          `[gemini-proxy] usage RPC failed action=${usageAction} userIdPresent=${Boolean(authenticatedUser?.id)} rpcError.code=${rpcCode} rpcError.message=${rpcMsg}`
+        );
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              status: 500,
+              code: 'USAGE_CHECK_FAILED',
+              message: 'AI service temporarily unavailable.',
+              detail: rpcCode ? `${rpcCode}: ${rpcMsg}` : rpcMsg,
+            },
+          }),
+          { status: 500, headers: buildCorsHeaders() }
+        );
+      }
+
+      if (!usage || usage.allowed === false) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              status: 429,
+              code: 'LIMIT_REACHED',
+              message: 'AI usage limit reached for current billing cycle.',
+            },
+            usage: {
+              plan: usage?.plan ?? null,
+              remaining: usage?.remaining ?? 0,
+              scan_count: usage?.scan_count ?? 0,
+              chat_count: usage?.chat_count ?? 0,
+            },
+          }),
+          { status: 429, headers: buildCorsHeaders() }
+        );
       }
     }
+
 
     // Action 1: Diagnostic test
     if (action === 'test-connection') {
@@ -160,7 +311,7 @@ serve(async (req: Request) => {
               message: 'AI service temporarily unavailable',
             },
           }),
-          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 200, headers: buildCorsHeaders() }
         );
       }
 
@@ -174,7 +325,7 @@ serve(async (req: Request) => {
           text,
           response: text,
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: buildCorsHeaders() }
       );
     }
 
@@ -217,7 +368,7 @@ serve(async (req: Request) => {
               message: 'Vision processing failed',
             },
           }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { headers: buildCorsHeaders() }
         );
       }
 
@@ -231,7 +382,7 @@ serve(async (req: Request) => {
           text,
           response: text,
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: buildCorsHeaders() }
       );
     }
 
@@ -242,7 +393,7 @@ serve(async (req: Request) => {
           success: false,
           error: { status: 400, code: 'EMPTY_PROMPT', message: 'Invalid request' },
         }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: buildCorsHeaders() }
       );
     }
 
@@ -266,9 +417,39 @@ serve(async (req: Request) => {
     });
 
     const latency_ms = Date.now() - startTime;
-    const data = await res.json();
+    const status = res.status;
+
+    // Safe diagnostics (never prints the API key or the request body).
+    console.log(
+      `[gemini-proxy] action=${action} hasKey=${Boolean(geminiApiKey)} geminiStatus=${status}`
+    );
+
+    // Parse Gemini body defensively: an error may be empty or non-JSON
+    // (e.g. an HTML gateway page). Never let res.json() throw past this point
+    // into the generic catch and turn a specific error into an opaque 500.
+    const rawBody = await res.text();
+    let data: any = null;
+    if (rawBody) {
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        data = null;
+      }
+    }
 
     if (!res.ok) {
+      const gErr = (data && (data.error || {})) || null;
+      console.log(
+        `[gemini-proxy] gemini error action=${action} status=${status} code=${gErr?.code ?? ''} message=${typeof gErr?.message === 'string' ? gErr.message.slice(0, 200) : ''}`
+      );
+      // Surface the specific, safe reason (if any) so it is visible in the browser.
+      // Never leak the API key; the Gemini error body does not contain it.
+      const safeReason =
+        typeof gErr?.message === 'string' && gErr.message.trim()
+          ? gErr.message.trim().slice(0, 300)
+          : status === 429
+            ? 'AI usage limit reached'
+            : 'AI service temporarily unavailable';
       return new Response(
         JSON.stringify({
           success: false,
@@ -276,14 +457,19 @@ serve(async (req: Request) => {
           model,
           latency_ms,
           error: {
-            status: res.status,
-            code: res.status === 429 ? 'RATE_LIMITED' : 'AI_ERROR',
-            message: res.status === 429 ? 'AI usage limit reached' : 'AI service temporarily unavailable',
+            status,
+            code:
+              status === 429
+                ? 'RATE_LIMITED'
+                : typeof gErr?.code === 'string' && gErr.code
+                  ? gErr.code
+                  : 'AI_ERROR',
+            message: safeReason,
           },
         }),
         {
-          status: res.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status,
+          headers: buildCorsHeaders(),
         }
       );
     }
@@ -298,7 +484,7 @@ serve(async (req: Request) => {
         latency_ms,
         text: outputText,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: buildCorsHeaders() }
     );
   } catch {
     const latency_ms = Date.now() - startTime;
@@ -315,7 +501,7 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: buildCorsHeaders(),
       }
     );
   }

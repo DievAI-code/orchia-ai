@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+build/
+.vercel/
+.vite/
+
+# Environment / secrets
+.env
+.env.*
+
+# Coverage and test artifacts
+coverage/
+
+# Logs
+*.log
+
+# Large data
+*.csv
+*.xlsx
+*.sqlite
+*.db
+
+# Generated/minified files
+*.min.js
+*.min.css
+*.map

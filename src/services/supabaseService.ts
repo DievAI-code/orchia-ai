@@ -35,6 +35,7 @@ export const supabaseService = {
     const { data, error } = await supabase
       .from('plants')
       .select('*')
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -42,6 +43,13 @@ export const supabaseService = {
       return [];
     }
     return data || [];
+  },
+
+  /**
+   * Alias for getPlants — used by the Collection loader on the dashboard.
+   */
+  async listUserPlants(): Promise<PlantRow[]> {
+    return this.getPlants();
   },
 
   /**
@@ -251,6 +259,46 @@ export const supabaseService = {
           chat_count: type === 'chat' ? 1 : 0,
         });
     }
+  },
+
+  /**
+   * Server-authoritative AI limit check-and-increment (atomic, via RPC).
+   * Returns the RPC result ({ allowed, remaining, scan_count, chat_count, plan, ai_limit }).
+   * consume_ai_usage blocks (allowed=false, no increment) when a free user exhausts the
+   * monthly limit and is unlimited for pro / master_pro.
+   */
+  async consumeAIUsage(
+    type: 'scan' | 'chat'
+  ): Promise<{
+    allowed: boolean;
+    remaining: number | null;
+    scan_count: number;
+    chat_count: number;
+    plan: string;
+    ai_limit: number;
+  } | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+
+    const { data, error } = await supabase
+      .rpc('consume_ai_usage', { p_user_id: user.id, p_action: type });
+
+    if (error) {
+      console.warn('[ORCHIA Supabase] Error consuming AI usage:', error.message);
+      return null;
+    }
+
+    const row = (data ?? [])[0];
+    if (!row) return null;
+
+    return {
+      allowed: row.allowed,
+      remaining: row.remaining,
+      scan_count: row.scan_count,
+      chat_count: row.chat_count,
+      plan: row.plan,
+      ai_limit: row.ai_limit,
+    };
   },
 
   /**

@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@/i18n';
+import { useAuth } from '@/contexts/AuthContext';
+
 import { aiRouter } from '@/services/ai/aiRouter';
+import { supabaseService } from '@/services/supabaseService';
+import { wateringService } from '@/services/wateringService';
+import { founderService } from '@/services/founderService';
+import { searchOrchidKnowledge, buildOrchidKnowledgeContext, OrchidKnowledge } from '@/services/orchidKnowledgeService';
+import type { WateringStatus } from '@/types/watering';
+import { toOrchidPlant } from '@/services/plantAdapter';
+import type { PlantInsert } from '@/integrations/supabase/types';
 import { OrchidPlant, OrchidCard } from '@/components/OrchidCard';
 import { HealthRing } from '@/components/HealthRing';
 import { OrchiaLogo } from '@/components/OrchiaLogo';
@@ -11,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { showSuccess, showError, showLoading, dismissToast } from '@/utils/toast';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
   Flower2,
@@ -32,77 +41,291 @@ import {
   RefreshCw,
   Zap,
   Check,
+  Menu,
+  X,
+  ChevronLeft,
+  Bell,
+  LogOut,
+  ChevronRight,
+  Activity,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
+  AlertCircle,
+  Wrench,
+  CircleUser,
+  Settings,
+  Lock,
+  Info,
+  Feather,
+  ImagePlus,
+  ClipboardList,
+  Droplets,
+  Grid2x2,
+  Crown,
+  ArrowLeft,
+  CalendarDays,
+  TriangleAlert,
+  Settings as SettingsIcon,
+  Palette,
+  Smartphone,
+  BarChart3,
+  Database,
+  Gauge,
+  Shield,
+  Users,
 } from 'lucide-react';
 
 export default function Index() {
   const { t, language } = useTranslation();
 
-  // Navigation
-  const [activeTab, setActiveTab] = useState<'home' | 'collection' | 'doctor' | 'chat' | 'care' | 'journal' | 'breeding' | 'marketplace' | 'pricing' | 'profile'>('home');
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Sample orchids collection with localized initial data and explicit isDemo flag
-  const [plants, setPlants] = useState<Array<OrchidPlant & { isDemo?: boolean }>>([
-    {
-      id: 'demo-1',
-      name: 'Luna',
-      species: 'Phalaenopsis amabilis',
-      variety: 'Harlequin Hybrid',
-      health_score: 86,
-      health_status: 'healthy',
-      bloom_status: 'blooming',
-      cover_image: 'https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?q=80&w=800&auto=format&fit=crop',
-      next_care: language === 'ru' ? 'Завтра' : 'Tomorrow',
-      last_watered: language === 'ru' ? '3 дня назад' : '3 days ago',
-      isDemo: true,
-    },
-    {
-      id: 'demo-2',
-      name: 'Aurora',
-      species: 'Dendrobium nobile',
-      variety: 'Stardust Star',
-      health_score: 92,
-      health_status: 'healthy',
-      bloom_status: 'budding',
-      cover_image: 'https://images.unsplash.com/photo-1566903430036-3005756741fd?q=80&w=800&auto=format&fit=crop',
-      next_care: language === 'ru' ? 'Через 2 дня' : 'In 2 days',
-      last_watered: language === 'ru' ? 'Вчера' : 'Yesterday',
-      isDemo: true,
-    },
-    {
-      id: 'demo-3',
-      name: 'Maya',
-      species: 'Cattleya trianae',
-      variety: 'Christmas Orchid',
-      health_score: 74,
-      health_status: 'attention',
-      bloom_status: 'resting',
-      cover_image: 'https://images.unsplash.com/photo-1588675646184-f5b0b0b0b282?q=80&w=800&auto=format&fit=crop',
-      next_care: language === 'ru' ? 'Сегодня (Осмотр корней)' : 'Today (Check roots)',
-      last_watered: language === 'ru' ? '6 дней назад' : '6 days ago',
-      isDemo: true,
-    },
-    {
-      id: 'demo-4',
-      name: 'Velvet',
-      species: 'Paphiopedilum insigne',
-      variety: 'Lady Slipper',
-      health_score: 89,
-      health_status: 'healthy',
-      bloom_status: 'blooming',
-      cover_image: 'https://images.unsplash.com/photo-1508610048659-a06b669e3321?q=80&w=800&auto=format&fit=crop',
-      next_care: language === 'ru' ? 'Через 4 дня' : 'In 4 days',
-      last_watered: language === 'ru' ? '2 дня назад' : '2 days ago',
-      isDemo: true,
-    },
-  ]);
+  // Navigation (variant 6 permanent left sidebar destinations)
+  type TabId =
+    | 'home'
+    | 'collection'
+    | 'care'
+    | 'scanner'
+    | 'chat'
+    | 'health'
+    | 'profile';
+  const [activeTab, setActiveTab] = useState<TabId>('home');
 
-  const [selectedPlant, setSelectedPlant] = useState<OrchidPlant | null>(plants[0]);
+  // Real user plants (loaded from Supabase, never demo data).
+  const [plants, setPlants] = useState<OrchidPlant[]>([]);
+  const [collectionLoading, setCollectionLoading] = useState(true);
+
+  // Founder status — resolved server-side (RPC admin_founder_status). Only the
+  // two authorized founder emails are granted access; non-founders never see
+  // the Founder Console entry in the sidebar.
+  const [isFounder, setIsFounder] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setIsFounder(false);
+      return;
+    }
+    let active = true;
+    founderService
+      .isFounder()
+      .then((isF) => {
+        if (active) setIsFounder(isF);
+      })
+      .catch(() => {
+        if (active) setIsFounder(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const loadPlants = useMemo(
+    () =>
+      async function () {
+        setCollectionLoading(true);
+        try {
+          const rows = await supabaseService.listUserPlants();
+          setPlants((rows ?? []).map((r) => toOrchidPlant(r)));
+        } catch (e) {
+          console.error('[ORCHIA] loadPlants error', e);
+          showError(t('error.analysis'));
+        } finally {
+          setCollectionLoading(false);
+        }
+      },
+    [t]
+  );
+
+  useEffect(() => {
+    loadPlants();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadPlants]);
+
+  // Profile display helpers (derived from the authenticated user).
+  const displayName =
+    (user?.user_metadata?.full_name as string) || user?.email?.split('@')[0] || t('profile.userName');
+  const displayEmail = user?.email || '';
+  const initials =
+    (displayName
+      .split(' ')
+      .map((p) => (p[0] || '').toUpperCase())
+      .slice(0, 2)
+      .join('') || 'OA');
+
+  const [selectedPlant, setSelectedPlant] = useState<OrchidPlant | null>(null);
+
+  // Open the watering schedule for a specific plant (uses the real plant.id).
+  const handleOpenWatering = (p: OrchidPlant) => {
+    setSelectedPlant(p);
+    navigate(`/watering?plantId=${encodeURIComponent(p.id)}`);
+  };
+
+  // Delete confirmation modal
+  const [deleteTarget, setDeleteTarget] = useState<OrchidPlant | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  // AI monthly limit exhausted modal
+  const [limitBlocked, setLimitBlocked] = useState(false);
+
+  const handleDeletePlant = async () => {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    try {
+      await supabaseService.deletePlant(deleteTarget.id);
+      setPlants((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      showSuccess(t('collection.deleteSuccess'));
+    } catch (e) {
+      console.error(e);
+      showError(t('founder.actionError'));
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  // Plant details view
+  const [detailView, setDetailView] = useState<OrchidPlant | null>(null);
+  const openPlant = (p: OrchidPlant) => {
+    setSelectedPlant(p);
+    setDetailView(p);
+  };
+
+  const [addDetecting, setAddDetecting] = useState(false);
+
+  // Add Orchid — file upload (wizard step 1)
+  const handleAddUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setAddImage(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  // Add Orchid — AI identification + health via the existing Scanner pipeline.
+  // One request (aiRouter.scanOrchid → gemini-proxy → Gemini) returns both
+  // identification and a health assessment, and reserves a single 'scan' usage
+  // SERVER-SIDE in the edge function (consume_ai_usage p_action='scan').
+  // No extra client-side usage reservation — that would double-charge.
+  const handleAddDetect = async () => {
+    if (!addImage) return;
+    setAddDetecting(true);
+    try {
+      const res = await aiRouter.scanOrchid(addImage, 'image/jpeg', language);
+      const id = res.data.identification;
+      const analysis = res.data.analysis;
+      setAddDetected({
+        species: id.species,
+        genus: id.genus,
+        variety: id.hybrid || '',
+        health_score: analysis.health_score,
+        health_status: analysis.overall_status,
+        confidence: id.confidence,
+        uncertainty: id.uncertainty,
+        detected_signs: analysis.detected_signs,
+        recommendations: analysis.recommendations,
+        follow_up_days: analysis.follow_up_days,
+      });
+      setAddInfo((v) => ({
+        ...v,
+        species: `${id.genus || ''} ${id.species || ''}`.trim(),
+        genus: id.genus || '',
+        variety: id.hybrid || '',
+      }));
+      showSuccess(t('add.aiDetected'));
+    } catch (err: any) {
+      // Reuse the same limit handling as the Scanner: 429 / LIMIT_REACHED from the
+      // edge function means the monthly scan quota is exhausted → show the limit
+      // modal (link to /premium). The photo is NOT sent to the model in that case.
+      const code = err?.structuredError?.code || err?.error?.code || err?.code;
+      const status = err?.structuredError?.status || err?.status;
+      if (code === 'LIMIT_REACHED' || status === 429) {
+        setLimitBlocked(true);
+        return;
+      }
+      showError(err.message || t('error.analysis'));
+    } finally {
+      setAddDetecting(false);
+    }
+  };
+
+  // Add Orchid — save to the user's real collection
+  const handleAddSave = async () => {
+    if (!addInfo.name.trim()) {
+      showError(t('add.name'));
+      return;
+    }
+    setAddSaving(true);
+    try {
+      const created = await supabaseService.createPlant({
+        name: addInfo.name.trim(),
+        species: addInfo.species.trim() || null,
+        variety: addInfo.variety.trim() || null,
+        genus: addInfo.genus.trim() || null,
+        acquired_at: addInfo.acquired || null,
+        cover_image_url: addImage || null,
+        health_score: addDetected?.health_score ?? 75,
+        health_status: addDetected?.health_status ?? 'healthy',
+        bloom_status: 'unknown',
+        notes:
+          [addInfo.location, addInfo.potSize, addInfo.substrate, addInfo.notes].filter(Boolean).join(' · ') || null,
+      });
+      if (!created) throw new Error('create_failed');
+      setPlants((prev) => [toOrchidPlant(created), ...prev]);
+      setShowAddWizard(false);
+      setAddStep(1);
+      setAddImage(null);
+      setAddInfo({ name: '', species: '', variety: '', genus: '', acquired: '', location: '', potSize: '', substrate: '', notes: '' });
+      setAddDetected(null);
+      setActiveTab('collection');
+      showSuccess(t('add.saved', { name: created.name }));
+    } catch (e) {
+      console.error(e);
+      showError(t('founder.actionError'));
+    } finally {
+      setAddSaving(false);
+    }
+  };
+
+
+  // Add Orchid wizard state
+  const [showAddWizard, setShowAddWizard] = useState(false);
+  const [addStep, setAddStep] = useState<1 | 2 | 3>(1);
+  const [addImage, setAddImage] = useState<string | null>(null);
+  const [addInfo, setAddInfo] = useState({
+    name: '',
+    species: '',
+    variety: '',
+    genus: '',
+    acquired: '',
+    location: '',
+    potSize: '',
+    substrate: '',
+    notes: '',
+  });
+  const [addDetected, setAddDetected] = useState<{
+    species?: string;
+    genus?: string;
+    variety?: string;
+    health_score?: number;
+    health_status?: 'healthy' | 'attention' | 'critical';
+    confidence?: number;
+    uncertainty?: string;
+    detected_signs?: string[];
+    recommendations?: string[];
+    follow_up_days?: number;
+  } | null>(null);
+  const [addSaving, setAddSaving] = useState(false);
+
 
   // AI Doctor State
   const [scanImage, setScanImage] = useState<string | null>(null);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<OrchidAnalysisResult | null>(null);
   const [idResult, setIdResult] = useState<OrchidIdentificationResult | null>(null);
+  // Curated ORCHIA Knowledge Base enrichment for the identified orchid (M6.3).
+  const [scanKnowledge, setScanKnowledge] = useState<string | null>(null);
 
   // Chat State
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -115,6 +338,31 @@ export default function Index() {
   ]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+
+  // Care Reminders (real watering schedules for all user plants)
+  const [careSchedules, setCareSchedules] = useState<
+    Array<{ plant: OrchidPlant; next_watering_at: string | null }>
+  >([]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const schedules = await wateringService.getSchedules();
+        const map = new Map(plants.map((p) => [p.id, p]));
+        setCareSchedules(
+          schedules
+            .filter((s) => s.reminder_enabled && s.next_watering_at)
+            .map((s) => ({ plant: map.get(s.plant_id), next_watering_at: s.next_watering_at }))
+            .filter((x): x is { plant: OrchidPlant; next_watering_at: string } => !!x.plant)
+        );
+      } catch (e) {
+        console.warn('[ORCHIA] care reminders', e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, plants.length]);
+
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -130,25 +378,52 @@ export default function Index() {
     reader.readAsDataURL(file);
   };
 
+  // AI monthly limit gate — server-authoritative check-and-increment via RPC.
+  // Returns false (and blocks the action) when the free monthly limit is exhausted.
   // Run AI Doctor Analysis
   const handleAnalyzeOrchid = async () => {
     if (!scanImage) {
       showError(t('doctor.uploadPrompt'));
       return;
     }
+    // The monthly AI scan limit is checked & incremented atomically SERVER-SIDE
+    // by the gemini-proxy edge function (consume_ai_usage with p_action='scan')
+    // BEFORE the image is sent to the model. So no separate client-side
+    // reservation here — doing both would double-charge the scan quota.
     setScanLoading(true);
     const toastId = showLoading(t('doctor.analyzing'));
     try {
-      const [analysisRes, idRes] = await Promise.all([
-        aiRouter.analyzeOrchid(scanImage, 'image/jpeg', undefined, language),
-        aiRouter.identifyOrchid(scanImage, 'image/jpeg', language),
-      ]);
-      setScanResult(analysisRes.data);
-      setIdResult(idRes.data);
+      // Single AI vision request per scan: one request returns both identification
+      // and health analysis (saves tokens + one 'scan' usage reservation).
+      const scanRes = await aiRouter.scanOrchid(scanImage, 'image/jpeg', language);
+      setScanResult(scanRes.data.analysis);
+      setIdResult(scanRes.data.identification);
+
+      // Retrieval layer (fail-open): enrich the diagnosed orchid with curated
+      // care/problems knowledge from the ORCHIA Knowledge Base. Never breaks the flow.
+      let kbContext: string | null = null;
+      try {
+        const identified = (scanRes.data.identification?.genus || '') + ' ' + (scanRes.data.identification?.species || '');
+        const kb = await searchOrchidKnowledge(identified.trim());
+        if (kb) kbContext = buildOrchidKnowledgeContext(kb, language);
+      } catch {
+        kbContext = null;
+      }
+      setScanKnowledge(kbContext);
+
       dismissToast(toastId);
-      showSuccess(t('doctor.scanSuccess', { score: analysisRes.data.health_score }));
+      showSuccess(t('doctor.scanSuccess', { score: scanRes.data.analysis.health_score }));
     } catch (err: any) {
       dismissToast(toastId);
+      // The edge function returns 429 / LIMIT_REACHED when the monthly scan
+      // quota is exhausted — show the existing limit modal (with a link to /premium)
+      // instead of a generic error. The image is NOT sent to the model in that case.
+      const code = err?.structuredError?.code || err?.error?.code || err?.code;
+      const status = err?.structuredError?.status || err?.status;
+      if (code === 'LIMIT_REACHED' || status === 429) {
+        setLimitBlocked(true);
+        return;
+      }
       showError(err.message || t('error.analysis'));
     } finally {
       setScanLoading(false);
@@ -159,6 +434,12 @@ export default function Index() {
   const handleSendMessage = async (customPrompt?: string) => {
     const text = customPrompt || chatInput;
     if (!text.trim() || chatLoading) return;
+
+    // The monthly AI chat limit is checked & incremented atomically SERVER-SIDE
+    // by the gemini-proxy edge function (consume_ai_usage with p_action='chat')
+    // BEFORE the request reaches the model. The client does NOT consume here —
+    // doing both would double-charge the chat quota. When the limit is exceeded
+    // the edge function returns 429/LIMIT_REACHED, which is handled below.
 
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
@@ -173,13 +454,28 @@ export default function Index() {
     setChatLoading(true);
 
     try {
+      // Send only the last 10 messages to reduce input tokens (UI history stays full).
+      const chatWindow = newMsgs.slice(-10);
+
+      // Retrieval layer (fail-open): enrich the chat with ORCHIA Knowledge Base
+      // when the question concerns an orchid. Errors never break the chat flow.
+      let orchidKnowledge: string | undefined;
+      try {
+        const searchTerm = selectedPlant?.species || text.trim();
+        const kb = await searchOrchidKnowledge(searchTerm);
+        if (kb) orchidKnowledge = buildOrchidKnowledgeContext(kb, language);
+      } catch {
+        orchidKnowledge = undefined;
+      }
+
       const response = await aiRouter.chat(
-        newMsgs,
+        chatWindow,
         {
-          name: selectedPlant?.name || 'Luna',
-          species: selectedPlant?.species || 'Phalaenopsis amabilis',
+          name: selectedPlant?.name || t('profile.name'),
+          species: selectedPlant?.species || 'Orchid',
           health_status: selectedPlant?.health_status || 'healthy',
-          health_score: selectedPlant?.health_score || 86,
+          health_score: selectedPlant?.health_score ?? 75,
+          orchidKnowledge,
         },
         language
       );
@@ -194,6 +490,15 @@ export default function Index() {
         },
       ]);
     } catch (err: any) {
+      // The edge function returns 429 / LIMIT_REACHED when the monthly chat quota
+      // is exhausted — show the existing limit modal (with a link to /premium)
+      // instead of a generic error. The request is NOT sent to the model in that case.
+      const code = err?.structuredError?.code || err?.error?.code || err?.code;
+      const status = err?.structuredError?.status || err?.status;
+      if (code === 'LIMIT_REACHED' || status === 429) {
+        setLimitBlocked(true);
+        return;
+      }
       showError(err.message || t('error.answer'));
     } finally {
       setChatLoading(false);
@@ -203,13 +508,10 @@ export default function Index() {
   const navItems = [
     { id: 'home', label: t('nav.home'), icon: Home },
     { id: 'collection', label: t('nav.collection'), icon: Flower2 },
-    { id: 'doctor', label: t('nav.doctor'), icon: Stethoscope, badge: 'AI' },
-    { id: 'chat', label: t('nav.chat'), icon: Sparkles },
+    { id: 'scanner', label: t('nav.doctor'), icon: Camera, badge: 'AI' },
     { id: 'care', label: t('nav.care'), icon: Calendar },
-    { id: 'journal', label: t('nav.journal'), icon: BookOpen },
-    { id: 'breeding', label: t('nav.breeding'), icon: Dna, badge: t('common.new') },
-    { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
-    { id: 'pricing', label: t('nav.pricing'), icon: Zap },
+    { id: 'chat', label: t('nav.chat'), icon: Sparkles },
+    { id: 'health', label: t('nav.health'), icon: Activity },
     { id: 'profile', label: t('nav.profile'), icon: User },
   ];
 
@@ -238,7 +540,7 @@ export default function Index() {
       </div>
 
       {/* Desktop Sidebar Navigation */}
-      <aside className="hidden md:flex flex-col w-64 lg:w-72 bg-white/90 dark:bg-slate-900/90 border-r border-slate-200/70 dark:border-slate-800 p-6 z-20 backdrop-blur-xl shrink-0 h-screen sticky top-0 justify-between">
+      <aside className="hidden md:flex flex-col w-64 lg:w-72 orch-glass border-r border-white/10 p-6 z-20 shrink-0 h-screen sticky top-0 justify-between">
         <div className="space-y-6">
           {/* Brand Logo & Language Switcher */}
           <div className="flex items-center justify-between px-2 pt-1">
@@ -254,19 +556,18 @@ export default function Index() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id as any)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${
+                  onClick={() => setActiveTab(item.id as TabId)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-orchia-soft text-orchia-violet dark:text-white font-semibold shadow-sm border border-orchia-turquoise/20'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/50'
+                      ? 'orch-nav-active text-white font-semibold shadow-[0_8px_24px_-8px_rgba(168,85,247,0.6)]'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-orchia-turquoise' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </div>
+                  <Icon className={`w-[18px] h-[18px] transition-colors ${isActive ? 'text-orchia-purple' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                  <span className="flex-1 text-left">{item.label}</span>
                   {item.badge && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orchia-gradient text-white shadow-xs">
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-orchia-purple/30 text-orchia-pink border border-orchia-purple/40">
                       {item.badge}
                     </span>
                   )}
@@ -277,36 +578,42 @@ export default function Index() {
         </div>
 
         {/* Sidebar Footer */}
-        <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
-          <div className="p-3 bg-gradient-to-br from-orchia-soft-pink/30 to-orchia-soft/30 rounded-2xl border border-orchia-pink/20 text-xs space-y-2">
-            <div className="flex items-center gap-2 text-orchia-violet dark:text-white font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-orchia-pink" />
-              <span>ORCHIA Pro</span>
+        <div className="space-y-3 pt-6 border-t border-white/10">
+          <Link
+            to="/premium"
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+          >
+            <Crown className="w-4 h-4 text-amber-300/90" />
+            <span>Premium</span>
+          </Link>
+
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs space-y-2">
+            <div className="flex items-center gap-2 text-white font-bold">
+              <OrchiaLogo size="sm" />
+              <span>ORCHIA AI</span>
             </div>
-            <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-tight">
-              {t('pricing.subtitle')}
-            </p>
-            <Button
-              size="sm"
-              onClick={() => setActiveTab('pricing')}
-              className="w-full orchia-gradient-btn text-xs font-semibold rounded-xl py-1 h-7"
-            >
-              {t('pricing.upgradeBtn')}
-            </Button>
+            <p className="text-slate-400 text-[11px] leading-tight">{t('signature.foundedBy')}</p>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-400 px-2">
-            <Link to="/admin/ai-diagnostics" className="hover:text-orchia-purple transition-colors flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" /> {t('nav.diagnostics')}
-            </Link>
-            <span>v2.5.0</span>
+          <div className="flex items-center gap-2 px-2">
+            {isFounder && (
+              <Link
+                to="/founder"
+                className="flex-1 flex items-center gap-2 rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-400 hover:text-slate-100 hover:bg-white/5 transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Founder</span>
+              </Link>
+            )}
+            <span className="text-[10px] text-slate-600 font-mono">v2.0</span>
           </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <main className="flex-1 min-h-screen pb-24 md:pb-8 z-10 overflow-y-auto">
-        <div className="max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8">
+        <div className="orch-bg-aurora" aria-hidden="true" />
+        <div className="orch-page max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8">
           
           {/* Top Mobile Bar */}
           <div className="md:hidden flex items-center justify-between py-2 border-b border-slate-200/60 dark:border-slate-800">
@@ -315,7 +622,7 @@ export default function Index() {
               <LanguageSwitcher />
               <Button
                 size="sm"
-                onClick={() => setActiveTab('doctor')}
+                onClick={() => setActiveTab('scanner')}
                 className="orchia-gradient-btn rounded-full text-xs font-semibold px-3 h-8 flex items-center gap-1"
               >
                 <Camera className="w-3.5 h-3.5" /> {t('home.scanOrchid')}
@@ -330,41 +637,35 @@ export default function Index() {
             <div className="space-y-8 animate-in fade-in-50 duration-300">
               
               {/* Hero Banner */}
-              <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-orchia-soft-aqua/40 via-orchia-soft-pink/30 to-orchia-lilac/30 border border-white/60 dark:border-slate-800 p-6 sm:p-8 shadow-orchia-card">
-                <div className="max-w-xl space-y-3">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 dark:bg-slate-900/80 text-orchia-violet dark:text-white text-xs font-medium backdrop-blur-md border border-orchia-pink/20">
-                    <Sparkles className="w-3.5 h-3.5 text-orchia-pink" />
+              <div className="relative rounded-3xl overflow-hidden orch-glass border border-white/10 p-6 sm:p-10">
+                <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 bg-orchia-purple/20 rounded-full blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl" />
+                <div className="relative max-w-xl space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-orchia-pink backdrop-blur-md">
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>{t('app.slogan')}</span>
                   </div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-orchia-violet dark:text-white">
-                    {t('home.greeting')}
+                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                    {t('dash.greeting')}
                   </h1>
-                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-normal leading-relaxed">
-                    {t('home.heroDesc')}
+                  <p className="text-sm sm:text-base text-slate-300 font-light leading-relaxed">
+                    {t('dash.summary', { count: plants.length, attention: plants.filter((p) => p.health_score < 80).length })}
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
                     <Button
-                      onClick={() => setActiveTab('doctor')}
-                      className="orchia-gradient-btn rounded-2xl px-6 font-semibold shadow-orchia text-sm h-11"
+                      onClick={() => setActiveTab('scanner')}
+                      className="orchia-gradient-btn rounded-2xl px-6 font-semibold text-sm h-11"
                     >
                       <Camera className="w-4 h-4 mr-2" /> {t('home.scanOrchid')}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => setActiveTab('collection')}
-                      className="rounded-2xl border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 hover:bg-white text-slate-700 dark:text-slate-200 text-sm h-11 px-5"
+                      className="rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white text-sm h-11 px-5"
                     >
                       {t('home.viewCollection')} ({plants.length})
                     </Button>
                   </div>
-                </div>
-
-                <div className="hidden lg:block absolute -right-6 -bottom-10 w-72 h-72 pointer-events-none opacity-90">
-                  <img
-                    src="https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?q=80&w=600&auto=format&fit=crop"
-                    alt="Orchid visual"
-                    className="w-full h-full object-cover rounded-full shadow-2xl border-4 border-white dark:border-slate-800 transform rotate-6"
-                  />
                 </div>
               </div>
 
@@ -398,7 +699,7 @@ export default function Index() {
 
                   <div className="pt-6 flex items-center gap-4">
                     <Button
-                      onClick={() => setActiveTab('doctor')}
+                      onClick={() => setActiveTab('scanner')}
                       className="orchia-gradient-btn rounded-2xl px-6 text-sm font-semibold h-11"
                     >
                       <Camera className="w-4 h-4 mr-2" /> {t('home.startHealthCheck')}
@@ -408,12 +709,26 @@ export default function Index() {
                 </div>
 
                 {/* Health Score Glance */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card flex flex-col items-center justify-center text-center space-y-4">
+                <div className="orch-glass rounded-3xl p-6 flex flex-col items-center justify-center text-center space-y-4">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('home.collectionHealth')}</span>
-                  <HealthRing score={86} size={130} strokeWidth={9} label={t('home.flourishing')} />
+                  {(() => {
+                    const avg = plants.length
+                      ? Math.round(plants.reduce((s, p) => s + (p.health_score || 0), 0) / plants.length)
+                      : 0;
+                    return (
+                      <HealthRing score={avg} size={130} strokeWidth={9} label={t('home.flourishing')} />
+                    );
+                  })()}
                   <div className="space-y-1">
-                    <h4 className="text-base font-bold text-orchia-violet dark:text-white">{t('home.collectionGood')}</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{t('home.collectionSummary', { healthy: 3, attention: 1 })}</p>
+                    <h4 className="text-base font-bold text-white">{t('home.collectionGood')}</h4>
+                    <p className="text-xs text-slate-400">
+                      {plants.length
+                        ? t('home.collectionSummary', {
+                            healthy: plants.filter((p) => (p.health_score || 0) >= 80).length,
+                            attention: plants.filter((p) => (p.health_score || 0) < 80).length,
+                          })
+                        : t('collection.emptyTitle2')}
+                    </p>
                   </div>
                 </div>
 
@@ -435,46 +750,56 @@ export default function Index() {
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600">
-                      <Droplet className="w-4 h-4" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {(() => {
+                    const tasks: { icon: string; key: string; title: string; onScan: boolean }[] = [];
+                    plants.forEach((p) => {
+                      const needAttention = (p.health_score || 0) < 80;
+                      tasks.push({
+                        icon: 'drop',
+                        key: 'water-' + p.id,
+                        title: t('dash.wateringTask', { name: p.name }),
+                        onScan: false,
+                      });
+                      if (needAttention) {
+                        tasks.push({
+                          icon: 'scan',
+                          key: 'diag-' + p.id,
+                          title: t('dash.diagnosisTask', { name: p.name }),
+                          onScan: true,
+                        });
+                      }
+                    });
+                    return tasks.slice(0, 6).map((task) => (
+                      <button
+                        type="button"
+                        key={task.key}
+                        onClick={() => {
+                          const plant = plants.find((p) => task.key.includes(p.id));
+                          if (task.onScan) {
+                            setSelectedPlant(plant || null);
+                            setActiveTab('scanner');
+                          } else if (plant) {
+                            handleOpenWatering(plant);
+                          }
+                        }}
+                        className="orch-glass orch-glass-hover rounded-2xl p-4 flex items-center gap-3 text-left text-xs transition-colors"
+                      >
+                        <div className={`p-2.5 rounded-xl ${task.onScan ? 'bg-orchia-purple/25 text-orchia-pink' : 'bg-emerald-500/15 text-emerald-300'}`}>
+                          {task.onScan ? <Search className="w-4 h-4" /> : <Droplet className="w-4 h-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <strong className="block text-white font-semibold truncate">{task.title}</strong>
+                          <span className="text-slate-400">{t('dash.today')}</span>
+                        </div>
+                      </button>
+                    ));
+                  })()}
+                  {plants.length === 0 && (
+                    <div className="orch-glass rounded-2xl p-4 text-sm text-slate-400 sm:col-span-3">
+                      {t('dash.todayEmpty')}
                     </div>
-                    <div className="text-xs">
-                      <strong className="block text-slate-800 dark:text-slate-100 font-semibold">{t('care.waterLunaTitle')}</strong>
-                      <span className="text-slate-400">{t('care.waterLunaDesc')}</span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600">
-                      <Search className="w-4 h-4" />
-                    </div>
-                    <div className="text-xs">
-                      <strong className="block text-slate-800 dark:text-slate-100 font-semibold">{t('care.inspectMayaTitle')}</strong>
-                      <span className="text-slate-400">{t('care.inspectMayaDesc')}</span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600">
-                      <Leaf className="w-4 h-4" />
-                    </div>
-                    <div className="text-xs">
-                      <strong className="block text-slate-800 dark:text-slate-100 font-semibold">{t('care.fertilizeAuroraTitle')}</strong>
-                      <span className="text-slate-400">{t('care.fertilizeAuroraDesc')}</span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-pink-50 dark:bg-pink-950/40 text-pink-600">
-                      <Flower2 className="w-4 h-4" />
-                    </div>
-                    <div className="text-xs">
-                      <strong className="block text-slate-800 dark:text-slate-100 font-semibold">{t('care.stakeLunaTitle')}</strong>
-                      <span className="text-slate-400">{t('care.stakeLunaDesc')}</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
 
@@ -505,8 +830,9 @@ export default function Index() {
                       }}
                       onScan={(p) => {
                         setSelectedPlant(p);
-                        setActiveTab('doctor');
+                        setActiveTab('scanner');
                       }}
+                      onWatering={handleOpenWatering}
                     />
                   ))}
                 </div>
@@ -524,48 +850,24 @@ export default function Index() {
               {/* Header Bar */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white">
-                      {t('collection.title')}
-                    </h1>
-                    <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-300">
-                      {t('common.demoData')}
-                    </Badge>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    {t('collection.title')}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
                     {t('collection.subtitle', { count: plants.length })}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <Button
-                    onClick={() => {
-                      const newName = prompt(t('collection.addPrompt'), 'Starlight');
-                      if (newName) {
-                        const newPlant: OrchidPlant & { isDemo?: boolean } = {
-                          id: Date.now().toString(),
-                          name: newName,
-                          species: 'Phalaenopsis bellina',
-                          variety: 'Fragrant Orchid',
-                          health_score: 95,
-                          health_status: 'healthy',
-                          bloom_status: 'budding',
-                          cover_image: 'https://images.unsplash.com/photo-1566903430036-3005756741fd?q=80&w=800&auto=format&fit=crop',
-                          next_care: language === 'ru' ? 'Завтра' : 'Tomorrow',
-                          last_watered: language === 'ru' ? 'Сегодня' : 'Today',
-                          isDemo: false,
-                        };
-                        setPlants([newPlant, ...plants]);
-                        showSuccess(t('collection.addedSuccess', { name: newName }));
-                      }
-                    }}
+                    onClick={() => setShowAddWizard(true)}
                     variant="outline"
-                    className="rounded-2xl border-slate-300 dark:border-slate-700 text-xs font-semibold h-10 px-4"
+                    className="rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold h-10 px-4"
                   >
                     <Plus className="w-4 h-4 mr-1.5" /> {t('collection.addOrchid')}
                   </Button>
                   <Button
-                    onClick={() => setActiveTab('doctor')}
+                    onClick={() => setActiveTab('scanner')}
                     className="orchia-gradient-btn rounded-2xl text-xs font-semibold h-10 px-5 shadow-orchia"
                   >
                     <Camera className="w-4 h-4 mr-1.5" /> {t('collection.scanOrchid')}
@@ -585,19 +887,46 @@ export default function Index() {
               </div>
 
               {/* Plant Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredPlants.map((plant) => (
-                  <OrchidCard
-                    key={plant.id}
-                    plant={plant}
-                    onSelect={(p) => setSelectedPlant(p)}
-                    onScan={(p) => {
-                      setSelectedPlant(p);
-                      setActiveTab('doctor');
-                    }}
-                  />
-                ))}
-              </div>
+              {filteredPlants.length === 0 && !collectionLoading ? (
+                <div className="orch-glass rounded-3xl p-10 sm:p-14 text-center space-y-4 border border-white/10">
+                  <div className="mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-[#7c3aed]/30 to-[#10b981]/20 flex items-center justify-center">
+                    <Flower2 className="w-8 h-8 text-orchia-pink" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-xl font-bold text-white">{t('collection.emptyTitle2')}</h3>
+                    <p className="text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
+                      {t('collection.emptyDesc2')}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => setShowAddWizard(true)}
+                    className="orchia-gradient-btn rounded-2xl px-6 text-sm font-semibold h-11"
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> {t('collection.addFirst')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {filteredPlants.map((plant) => (
+                    <OrchidCard
+                      key={plant.id}
+                      plant={plant}
+                      onSelect={openPlant}
+                      onScan={(p) => {
+                        setSelectedPlant(p);
+                        setActiveTab('scanner');
+                      }}
+                      onWatering={handleOpenWatering}
+                      onEdit={() => setShowAddWizard(true)}
+                      onDiagnose={(p) => {
+                        setSelectedPlant(p);
+                        setActiveTab('scanner');
+                      }}
+                      onDelete={setDeleteTarget}
+                    />
+                  ))}
+                </div>
+              )}
 
               {/* Selected Plant Detail Drawer */}
               {selectedPlant && (
@@ -621,7 +950,7 @@ export default function Index() {
                     <div className="flex items-center gap-3">
                       <Button
                         size="sm"
-                        onClick={() => setActiveTab('doctor')}
+                        onClick={() => setActiveTab('scanner')}
                         className="orchia-gradient-btn rounded-xl text-xs font-semibold"
                       >
                         <Sparkles className="w-3.5 h-3.5 mr-1.5" /> {t('collection.diagnose', { name: selectedPlant.name })}
@@ -666,7 +995,7 @@ export default function Index() {
           {/* ========================================================
               TAB 3: AI DOCTOR (DIAGNOSIS SCANNER)
              ======================================================== */}
-          {activeTab === 'doctor' && (
+          {activeTab === 'scanner' && (
             <div className="space-y-6 animate-in fade-in-50 duration-300">
               
               <div>
@@ -687,11 +1016,21 @@ export default function Index() {
                   <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-8 text-center hover:border-orchia-turquoise transition-colors bg-slate-50/50 dark:bg-slate-900/50">
                     {scanImage ? (
                       <div className="space-y-4">
-                        <img
-                          src={scanImage}
-                          alt="Orchid Diagnostic preview"
-                          className="max-h-72 mx-auto rounded-2xl shadow-md object-cover border"
-                        />
+                        <div className="orch-scanner-frame max-h-72 mx-auto rounded-2xl border">
+                          <img
+                            src={scanImage}
+                            alt="Orchid Diagnostic preview"
+                            className="max-h-72 w-full object-cover"
+                          />
+                          {scanLoading && (
+                            <div className="orch-scan-overlay">
+                              <div className="orch-scan-line" />
+                              <span className="orch-scan-badge">
+                                {t('doctor.analyzing')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                         <Button
                           size="sm"
                           variant="outline"
@@ -802,6 +1141,19 @@ export default function Index() {
                             </ul>
                           </div>
 
+                          {/* Curated ORCHIA Knowledge Base (M6.3) */}
+                          {scanKnowledge && (
+                            <div className="p-4 rounded-2xl bg-orchia-soft/40 border border-orchia-violet/20 space-y-2">
+                              <strong className="text-xs font-bold text-orchia-violet dark:text-white block flex items-center gap-1.5">
+                                <BookOpen className="w-3.5 h-3.5 text-orchia-purple" />
+                                {t('doctor.knowledgeBase')}
+                              </strong>
+                              <pre className="whitespace-pre-wrap font-sans text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                                {scanKnowledge}
+                              </pre>
+                            </div>
+                          )}
+
                           <div className="text-[11px] text-slate-400">
                             {t('doctor.followUpDays', { days: scanResult.follow_up_days || 7 })}
                           </div>
@@ -878,8 +1230,12 @@ export default function Index() {
                   ))}
                   {chatLoading && (
                     <div className="flex justify-start">
-                      <div className="bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl text-xs flex items-center gap-2 text-slate-500">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-orchia-purple" />
+                      <div className="bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl text-xs flex items-center gap-2.5 text-slate-500">
+                        <span className="orch-thinking" aria-hidden="true">
+                          <span className="orch-thinking-dot" />
+                          <span className="orch-thinking-dot" />
+                          <span className="orch-thinking-dot" />
+                        </span>
                         {t('chat.thinking')}
                       </div>
                     </div>
@@ -1213,53 +1569,107 @@ export default function Index() {
               TAB 10: USER PROFILE
              ======================================================== */}
           {activeTab === 'profile' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-300">
+            <div className="space-y-8 animate-in fade-in-50 duration-300 max-w-2xl">
+
+              {/* Header */}
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
                   <User className="w-7 h-7 text-orchia-turquoise" />
                   {t('profile.title')}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  {t('profile.subtitle')}
-                </p>
+                <p className="text-xs sm:text-sm text-slate-400">{t('profile.subtitle')}</p>
               </div>
 
-              <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-orchia-card space-y-6 max-w-2xl">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-orchia-gradient flex items-center justify-center text-white text-xl font-bold shadow-orchia">
-                    OA
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-orchia-violet dark:text-white">{t('profile.userName')}</h3>
-                    <p className="text-xs text-slate-400">{t('profile.userEmail')}</p>
-                  </div>
+              {/* Avatar header */}
+              <div className="orch-glass rounded-3xl p-6 sm:p-7 flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]">
+                  {initials}
                 </div>
-
-                <Separator className="dark:bg-slate-800" />
-
-                {/* Language Switcher in Profile */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold">{t('profile.language')}</span>
-                  <LanguageSwitcher variant="select" />
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                    <span className="text-slate-500">{t('profile.registeredPlants')}</span>
-                    <strong className="font-semibold">{t('profile.plantsCount', { count: plants.length })}</strong>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                    <span className="text-slate-500">{t('profile.aiCore')}</span>
-                    <strong className="font-semibold text-emerald-600">{t('profile.aiCoreValue')}</strong>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <span className="text-slate-500">{t('profile.systemDiagnostics')}</span>
-                    <Link to="/admin/ai-diagnostics" className="text-orchia-purple hover:underline font-semibold">
-                      {t('profile.openConsole')}
-                    </Link>
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold text-white truncate">{displayName}</h3>
+                  <p className="text-xs text-slate-400 truncate">{displayEmail}</p>
                 </div>
               </div>
+
+              {/* Personal */}
+              <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.personalInfo')}</h2>
+                <div className="orch-glass rounded-2xl divide-y divide-white/10">
+                  <ProfileRow icon={User} label={t('profile.name')} value={displayName} />
+                  <ProfileRow icon={LogOut} label={t('profile.email')} value={displayEmail} />
+                </div>
+              </section>
+
+              {/* Preferences */}
+              <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.preferences')}</h2>
+                <div className="orch-glass rounded-2xl divide-y divide-white/10">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                    <div className="flex items-center gap-3 text-sm">
+                      <Feather className="w-4 h-4 text-orchia-purple" />
+                      <span className="text-white">{t('profile.language')}</span>
+                    </div>
+                    <LanguageSwitcher variant="select" />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
+                    <div className="flex items-center gap-3">
+                      <Bell className="w-4 h-4 text-orchia-pink" />
+                      <span className="text-white">{t('profile.notifications')}</span>
+                    </div>
+                    <span className="text-xs text-slate-400">{t('common.enabled')}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
+                    <div className="flex items-center gap-3">
+                      <Settings className="w-4 h-4 text-emerald-300" />
+                      <span className="text-white">{t('profile.appearance')}</span>
+                    </div>
+                    <span className="text-xs text-slate-300 capitalize">{t('profile.darkMode')}</span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Security */}
+              <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.security')}</h2>
+                <div className="orch-glass rounded-2xl">
+                  <Link
+                    to="/settings/security"
+                    className="flex items-center gap-3 px-4 py-3.5 text-sm text-white hover:bg-white/5 rounded-2xl transition-colors"
+                  >
+                    <Lock className="w-4 h-4 text-amber-300" />
+                    <span>{t('profile.password')}</span>
+                  </Link>
+                </div>
+              </section>
+
+              {/* About */}
+              <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.section.about')}</h2>
+                <div className="orch-glass rounded-2xl p-4 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <OrchiaLogo size="sm" />
+                    <span className="text-sm font-bold text-white">ORCHIA AI</span>
+                  </div>
+                  <p className="text-xs text-slate-400">{t('profile.founderInfo')}</p>
+                  <p className="text-xs text-slate-500">{t('profile.version', { version: '2.5.0' })}</p>
+                </div>
+              </section>
+
+              {/* Account */}
+              <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.account')}</h2>
+                <div className="orch-glass rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-sm text-rose-300 hover:bg-rose-500/10 rounded-2xl transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{t('profile.logout')}</span>
+                  </button>
+                </div>
+              </section>
+
             </div>
           )}
 
@@ -1286,7 +1696,7 @@ export default function Index() {
 
         {/* Center Floating AI Scan FAB */}
         <button
-          onClick={() => setActiveTab('doctor')}
+          onClick={() => setActiveTab('scanner')}
           className="relative -top-5 p-3.5 rounded-full bg-orchia-gradient text-white shadow-orchia-glow flex items-center justify-center transition-transform active:scale-95"
         >
           <Camera className="w-6 h-6" />
@@ -1309,6 +1719,479 @@ export default function Index() {
         </button>
       </div>
 
+      {/* ===== DELETE CONFIRMATION MODAL ===== */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('collection.deleteTitle')}
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="orch-glass rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-orchia-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-300">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">{t('collection.deleteTitle')}</h3>
+                  <p className="text-xs text-slate-400 truncate max-w-[16rem]">{deleteTarget.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                aria-label={t('common.close')}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-300 leading-relaxed">{t('collection.deleteDesc')}</p>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <Button variant="outline" onClick={() => setDeleteTarget(null)} className="border-white/15 text-slate-200 hover:bg-white/10">
+                {t('common.cancel')}
+              </Button>
+              <Button onClick={handleDeletePlant} disabled={deleteBusy} className="bg-rose-500/90 hover:bg-rose-500 text-white disabled:opacity-60">
+                {deleteBusy ? t('common.loading') : t('common.delete')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== AI LIMIT EXHAUSTED MODAL ===== */}
+      {limitBlocked && (
+        <div
+          className="fixed inset-0 z-[92] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('premium.limitTitle')}
+          onClick={() => setLimitBlocked(false)}
+        >
+          <div
+            className="orch-glass rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-orchia-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-amber-500/15 text-amber-300">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">{t('premium.limitTitle')}</h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLimitBlocked(false)}
+                aria-label={t('common.close')}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-300 leading-relaxed">{t('premium.limitDesc')}</p>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch justify-end gap-2.5">
+              <Button variant="outline" onClick={() => setLimitBlocked(false)} className="border-white/15 text-slate-200 hover:bg-white/10">
+                {t('common.cancel')}
+              </Button>
+              <Link to="/premium" className="inline-flex">
+                <Button onClick={() => setLimitBlocked(false)} className="orchia-gradient-btn w-full">
+                  {t('premium.goPremium')}
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== ADD ORCHID WIZARD (multi-step) ===== */}
+      {showAddWizard && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('collection.addOrchid')}
+          onClick={() => setShowAddWizard(false)}
+        >
+          <div
+            className="orch-glass rounded-3xl w-full max-w-2xl my-auto p-6 sm:p-8 space-y-6 shadow-orchia-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-orchia-violet/20 text-orchia-purple">
+                  <Flower2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white">{t('collection.addOrchid')}</h3>
+                  <p className="text-xs text-slate-400">{t('add.step1Desc')}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddWizard(false)}
+                aria-label={t('common.close')}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Step indicator */}
+            <div className="flex items-center gap-2">
+              {([1, 2, 3] as const).map((s) => (
+                <div key={s} className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      addStep >= s ? 'bg-gradient-to-r from-orchia-purple to-emerald-400' : ''
+                    }`}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* -------- STEP 1: Photo upload -------- */}
+            {addStep === 1 && (
+              <div className="space-y-5">
+                <p className="text-sm text-slate-300 font-medium">{t('add.step1')}</p>
+                <label
+                  className={`block w-full cursor-pointer rounded-3xl border-2 border-dashed transition-colors overflow-hidden ${
+                    addImage
+                      ? 'border-emerald-400/40 bg-emerald-400/5'
+                      : 'border-white/15 bg-white/5 hover:border-orchia-purple/50'
+                  }`}
+                >
+                  {addImage ? (
+                    <div className="relative h-64 w-full group">
+                      <img src={addImage} alt={t('add.step1')} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                          <ImagePlus className="w-4 h-4" /> {t('doctor.changePhoto')}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+                      <div className="p-4 rounded-2xl bg-orchia-violet/15 text-orchia-purple">
+                        <ImageIcon className="w-8 h-8" />
+                      </div>
+                      <p className="text-base font-semibold text-white">{t('add.dragDrop')}</p>
+                      <p className="text-xs text-slate-400">{t('add.step1Desc')}</p>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <Button
+                          type="button"
+                          onClick={handleAddUpload}
+                          className="bg-orchia-violet/20 hover:bg-orchia-violet/30 text-white border border-white/10"
+                        >
+                          <Upload className="w-4 h-4 mr-2" /> {t('add.upload')}
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={handleAddUpload}
+                          className="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-white/10"
+                        >
+                          <Camera className="w-4 h-4 mr-2" /> {t('add.takePhoto')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAddUpload} />
+                </label>
+
+                {addImage && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddDetect}
+                    disabled={addDetecting}
+                    className="w-full border-white/15 text-slate-200 hover:bg-white/10"
+                  >
+                    {addDetecting ? (
+                      <span className="flex items-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin" /> {t('doctor.analyzing')}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4" /> {t('add.aiDetected')}
+                      </span>
+                    )}
+                  </Button>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowAddWizard(false)}
+                    className="border-white/15 text-slate-200 hover:bg-white/10"
+                  >
+                    {t('common.cancel')}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => addImage && setAddStep(2)}
+                    disabled={!addImage}
+                    className="orchia-gradient-btn text-white"
+                  >
+                    {t('common.continue')} <ChevronRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* -------- STEP 2: Plant information -------- */}
+            {addStep === 2 && (
+              <div className="space-y-4">
+                <p className="text-sm text-slate-300 font-medium">{t('add.step2')}</p>
+
+                {addDetected && (
+                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-200 text-xs">
+                    <Sparkles className="w-4 h-4 text-emerald-300" />
+                    {t('add.aiDetected')}: {addDetected.genus || ''} {addDetected.species || ''}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label={t('add.name')} required>
+                    <Input
+                      value={addInfo.name}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, name: e.target.value }))}
+                      placeholder={t('add.name')}
+                      className="orch-input"
+                    />
+                  </Field>
+                  <Field label={t('add.species')}>
+                    <Input
+                      value={addInfo.species}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, species: e.target.value }))}
+                      placeholder={t('add.species')}
+                      className="orch-input"
+                    />
+                  </Field>
+                  <Field label={t('add.acquired')}>
+                    <Input
+                      type="date"
+                      value={addInfo.acquired}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, acquired: e.target.value }))}
+                      className="orch-input"
+                    />
+                  </Field>
+                  <Field label={t('add.location')}>
+                    <Input
+                      value={addInfo.location}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, location: e.target.value }))}
+                      placeholder={t('add.location')}
+                      className="orch-input"
+                    />
+                  </Field>
+                  <Field label={t('add.potSize')}>
+                    <Input
+                      value={addInfo.potSize}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, potSize: e.target.value }))}
+                      placeholder={t('add.potSize')}
+                      className="orch-input"
+                    />
+                  </Field>
+                  <Field label={t('add.substrate')}>
+                    <Input
+                      value={addInfo.substrate}
+                      onChange={(e) => setAddInfo((v) => ({ ...v, substrate: e.target.value }))}
+                      placeholder={t('add.substrate')}
+                      className="orch-input"
+                    />
+                  </Field>
+                </div>
+                <Field label={t('add.notes')}>
+                  <Input
+                    value={addInfo.notes}
+                    onChange={(e) => setAddInfo((v) => ({ ...v, notes: e.target.value }))}
+                    placeholder={t('add.notes')}
+                    className="orch-input"
+                  />
+                </Field>
+
+                <div className="flex items-center justify-between gap-2.5 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddStep(1)}
+                    className="border-white/15 text-slate-200 hover:bg-white/10"
+                  >
+                    <ChevronLeft className="w-4 h-4 mr-1.5" /> {t('common.back')}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setAddStep(3)}
+                    disabled={!addInfo.name.trim()}
+                    className="orchia-gradient-btn text-white"
+                  >
+                    {t('common.continue')} <ChevronRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+
+            {/* -------- STEP 3: Confirmation -------- */}
+            {addStep === 3 && (
+              <div className="space-y-5">
+                <p className="text-sm text-slate-300 font-medium">{t('add.step3')}</p>
+
+                <div className="flex items-center gap-4 p-4 rounded-3xl bg-white/5 border border-white/10">
+                  {addImage ? (
+                    <img src={addImage} alt={addInfo.name} className="w-20 h-20 rounded-2xl object-cover" />
+                  ) : (
+                    <div className="w-20 h-20 rounded-2xl bg-orchia-violet/20 flex items-center justify-center text-3xl">
+                      🌱
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-lg font-bold text-white truncate">{addInfo.name || '—'}</p>
+                    <p className="text-xs text-slate-400 truncate">{addInfo.species || '—'}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                    <span className="text-slate-400">{t('add.initialHealth')}</span>
+                    {addDetected?.health_score != null ? (
+                      <span className="flex items-center gap-2 font-semibold">
+                        <span
+                          className={`w-2 h-2 rounded-full shadow-[0_0_8px_currentColor] ${
+                            addDetected.health_score >= 80
+                              ? 'bg-emerald-400 text-emerald-400'
+                              : addDetected.health_score >= 60
+                              ? 'bg-amber-400 text-amber-400'
+                              : 'bg-rose-400 text-rose-400'
+                          }`}
+                        />
+                        <span className="text-white">{addDetected.health_score} / 100</span>
+                        <span className="text-xs capitalize text-slate-400">
+                          {t(`status.${addDetected.health_status || 'healthy'}`)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2 text-emerald-300 font-semibold">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_currentColor]" />
+                        75 / 100
+                      </span>
+                    )}
+                  </div>
+                  {addDetected?.confidence != null && (
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                      <span className="text-slate-400">{t('add.aiConfidence')}</span>
+                      <span className="text-white font-semibold">
+                        {Math.round(addDetected.confidence * 100)}%
+                      </span>
+                    </div>
+                  )}
+                  {addDetected?.uncertainty && (
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                      <span className="text-slate-400">{t('add.aiUncertainty')}</span>
+                      <span className="text-white font-semibold">{addDetected.uncertainty}</span>
+                    </div>
+                  )}
+                  {addDetected?.detected_signs?.length ? (
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                      <span className="text-slate-400">{t('add.aiSigns')}</span>
+                      <span className="text-white text-right">{addDetected.detected_signs.slice(0, 3).join(', ')}</span>
+                    </div>
+                  ) : null}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                    <span className="text-slate-400">{t('add.careProfile')}</span>
+                    <span className="text-white font-semibold">{t('health.title')}</span>
+                  </div>
+                  {addInfo.location && (
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
+                      <span className="text-slate-400">{t('add.location')}</span>
+                      <span className="text-white truncate">{addInfo.location}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2.5 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddStep(2)}
+                    className="border-white/15 text-slate-200 hover:bg-white/10"
+                  >
+                    <ChevronLeft className="w-4 h-4 mr-1.5" /> {t('common.back')}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleAddSave}
+                    disabled={addSaving}
+                    className="orchia-gradient-btn text-white"
+                  >
+                    {addSaving ? (
+                      <span className="flex items-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin" /> {t('add.adding')}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <Plus className="w-4 h-4" /> {t('add.toCollection')}
+                      </span>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+        {label}
+        {required && <span className="text-rose-400"> *</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function ProfileRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5 text-sm">
+      <Icon className="w-4 h-4 text-slate-500" />
+      <div className="flex-1 flex items-center justify-between gap-3 min-w-0">
+        <span className="text-slate-300">{label}</span>
+        <span className="text-white truncate">{value || '—'}</span>
+      </div>
+    </div>
+  );
+}
+

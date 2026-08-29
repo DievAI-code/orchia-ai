@@ -1,3 +1,3 @@
 project_id = "fvnooxlcmzmkbqbbyued"
 [functions.gemini-proxy]
-verify_jwt = false
+verify_jwt = true
