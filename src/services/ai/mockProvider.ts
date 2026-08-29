@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, DoctorConsultContext, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, ScanImageInput, WateringAISuggestion } from './types';
 
 export class MockProvider implements AIProvider {
   public name: 'mock' = 'mock';
@@ -238,6 +238,11 @@ export class MockProvider implements AIProvider {
       model: 'orchia-mock-v1',
       latency_ms: 30,
     };
+  }
+
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    const first = images && images[0];
+    return this.scanOrchidWithGate(first?.base64 || '', first?.mimeType || 'image/jpeg', language);
   }
 
 }

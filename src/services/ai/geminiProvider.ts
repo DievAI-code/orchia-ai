@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, DoctorConsultContext, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, ScanImageInput, WateringAISuggestion } from './types';
 import { AIException, logAISecure, parseAIError } from './errors';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -367,12 +367,29 @@ Return ONLY valid JSON. Values below are neutral placeholders - set the REAL val
    * whole pipeline costs one scan usage per photo, never two.
    */
   async scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
-    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    // M16: the original single-photo scanner now delegates to the multi-photo
+    // pipeline with a single image. Pipeline behavior is otherwise unchanged.
+    return this.scanOrchidWithGateMulti([{ base64: imageBase64, mimeType }], language);
+  }
+
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    const validImages = (Array.isArray(images) ? images : []).filter((img) => img && img.base64);
+    if (validImages.length === 0) {
+      throw new AIException({
+        provider: 'gemini',
+        code: 'INVALID_REQUEST',
+        message: 'At least one image is required for the AI Doctor consultation.',
+        retryable: false,
+      });
+    }
+    const cleanBase64 = validImages[0].base64.replace(/^data:image\/\w+;base64,/, '');
     const langNote = getLanguageInstruction(language);
 
     // Stage 1 prompt — ORCHID GATE. Minimal, deterministic rules, no KB, no species guess.
     const gatePrompt =
-`Determine whether the photographed plant is an orchid (family: Orchidaceae).
+`Determine whether the photographed plant(s) are orchids (family: Orchidaceae).
+
+Important: Decide ONLY from the image evidence. If a user text description is attached, ignore it for this gate decision (a user could claim it is an orchid, but the photo may show a rose).
 
 Answer ONLY this "is it an orchid?" question. Do NOT identify the species or variety. Do NOT assess health. Do NOT use any external knowledge base.
 
@@ -384,6 +401,7 @@ RULE 4: If the photo contains several plants and you cannot be confident about a
 RULE 5: If the plant is cropped, the image is blurry/poor quality, or there is not enough visual evidence — do NOT guess "orchid".
 RULE 6: NEVER use a knowledge base to decide is_orchid.
 RULE 7: Do NOT assume it is an orchid just because the user opened an Orchid Scanner.
+RULE 8 (multi-photo): All images show the SAME single plant from different angles. If the plant is clearly an orchid in the key views, is_orchid=true.
 
 Typical orchid traits to confirm an orchid: bilaterally symmetric flowers with three sepals and three petals where one petal forms a lip (labellum), and/or aerial roots covered with silvery velamen, and/or a monopodial/pseudobulb growth habit with thick waxy leaves. Only an orchid gets is_orchid=true.
 
@@ -397,6 +415,29 @@ The "confidence" field describes how confident you are in this orchid-gate decis
   "reason": "Bilaterally symmetric flowers with a prominent lip and silvery velamen-covered aerial roots clearly indicate an orchid."
 }`.trim();
 
+    // Build the multi-image + user context parts. The gemini-proxy 'orchid-scan'
+    // action forwards every parts element (inline_data and text) to Gemini in a
+    // single request — so many photos are analyzed together as ONE orchid plant.
+    const imageParts = validImages.map((img) => ({
+      inline_data: {
+        mime_type: img.mimeType || 'image/jpeg',
+        data: img.base64.replace(/^data:image\/\w+;base64,/, ''),
+      },
+    }));
+    const contextLines: string[] = [];
+    if (consult?.plant?.name) {
+      contextLines.push(
+        `Selected plant: ${consult.plant.name}${consult.plant.species ? ` (${consult.plant.species})` : ''}`
+      );
+    }
+    if (consult?.userDescription && consult.userDescription.trim()) {
+      contextLines.push(`User description: ${consult.userDescription.trim()}`);
+    }
+    const parts = imageParts;
+    if (contextLines.length) {
+      parts.push({ text: contextLines.join('\n') });
+    }
+
     // The proxy does ONE consume_ai_usage('scan') reservation for the whole
     // pipeline. It returns the gate first, and only runs Stage 2 when is_orchid===true.
     const res = await this.callProxy({
@@ -404,9 +445,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
       contents: [
         {
           role: 'user',
-          parts: [
-            { inline_data: { mime_type: mimeType, data: cleanBase64 } },
-          ],
+          parts,
         },
       ],
       gatePrompt,
@@ -422,7 +461,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
     let gate: OrchidGateResult;
     let scan: OrchidScanResult | null = null;
     console.info(
-      '[ORCHIA SCAN] action=orchid-scan imageAttached=' + (cleanBase64.length > 0) +
+      '[ORCHIA SCAN] action=orchid-scan(consult) images=' + validImages.length +
       ' payloadBytes=' + cleanBase64.length
     );
     try {
@@ -669,10 +708,18 @@ Return ONLY valid JSON (no markdown):
  */
 function buildScanSystemPrompt(lang?: string): string {
   const langNote = getLanguageInstruction(lang);
-  return `Analyze this single orchid photo and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
+  return `Analyze this orchid and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
+
+## MULTI-PHOTO ANALYSIS
+The user may provide MULTIPLE photos of the SAME single orchid (different angles: overall view, leaves, base/roots, problem area, underside of a leaf). Treat ALL photos as complementary views of ONE plant. Combine observations across all images into ONE diagnosis. Do NOT diagnose each image independently and do NOT return separate diagnoses per photo.
+
+## USER REPORTED VS VISUALLY CONFIRMED
+If a "User description" was attached, use it as ADDITIONAL CONTEXT ONLY, and ALWAYS distinguish what is VISUALLY CONFIRMED in the photos from what is merely USER REPORTED. Never present a user-reported symptom as a visually confirmed fact.
+- If the user says "the roots are rotting" but no roots are visible in the photos, you MUST NOT assert the roots are rotting. Instead note: "The owner reports a possible root problem, but roots are not visible in the provided images."
+- Mark visually confirmed findings in detected_signs. Treat user-reported items that are not visibly confirmed as context, not as a detected sign.
 
 ## DEEP VISUAL DIAGNOSTIC PROTOCOL
-Analyze the photo strictly and sequentially. Record ONLY what is actually visible in the image. Do NOT guess hidden parts.
+Analyze the photos strictly and sequentially. Record ONLY what is actually visible in the image. Do NOT guess hidden parts.
 
 A. LEAVES — check for: yellowing, browning, black spots, necrotic areas, translucent/water-soaked areas, wrinkles, limpness, curling, holes, mechanical damage, sunburn, unusual coloration, leaf drop, fungal/bacterial-looking lesions, pest signs. If ANY clearly abnormal leaf is visible set visual_observations.leaves_abnormal=true and describe the concrete sign in detected_signs.
 B. ROOTS — assess roots ONLY if they are actually visible. Determine: green / silver-white / brown / black / mushy-looking / dry-shriveled / damaged. If roots are NOT visible set visual_observations.roots_visible=false and NEVER claim the roots are healthy.

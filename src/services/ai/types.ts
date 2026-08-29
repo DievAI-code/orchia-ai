@@ -140,6 +140,37 @@ export interface OrchidScanPipelineResult {
 }
 
 /**
+ * M16 — one photo of a single plant. Multiple photos are treated as
+ * complementary views of the SAME plant and analyzed together in one request.
+ */
+export interface ScanImageInput {
+  base64: string;
+  mimeType?: string;
+}
+
+/**
+ * Lightweight plant handle passed along the AI Doctor consultation so the model
+ * knows which orchid in the user's collection is being analyzed.
+ */
+export interface DoctorPlantHandle {
+  id: string;
+  name?: string;
+  species?: string | null;
+  genus?: string | null;
+  notes?: string | null;
+}
+
+/**
+ * Context for an AI Doctor consultation used by scanOrchidWithGateMulti.
+ * userDescription = free-form text the owner typed ("what bothers you").
+ * plant = the selected collection plant, if the request came from Plant Detail.
+ */
+export interface DoctorConsultContext {
+  userDescription?: string;
+  plant?: DoctorPlantHandle;
+}
+
+/**
  * Combined result of a single Orchid Scanner vision request.
  * One scan == one AI request == one 'scan' usage action.
  * Contains identification, health analysis and care recommendations together.
@@ -208,6 +239,16 @@ export interface AIProvider {
   scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>>;
   /** Two-stage pipeline: ORCHID GATE (is_orchid?) → full diagnostic. One 'scan' usage. */
   scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
+  /**
+   * M16 — multi-photo AI Doctor consultation. All images are analyzed in ONE
+   * request (Gate + diagnostic), with the user's free-text description and
+   * optional plant context. One 'scan' usage for the whole consultation.
+   */
+  scanOrchidWithGateMulti(
+    images: ScanImageInput[],
+    language?: string,
+    consult?: DoctorConsultContext
+  ): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
   analyzeRoots(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<RootAnalysisResult>>;
   generateCarePlan(plantContext: PlantContext): Promise<AIProviderResponse<CarePlanResult>>;
   recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>>;

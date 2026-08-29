@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, DoctorConsultContext, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, ScanImageInput, WateringAISuggestion } from './types';
 import { GeminiProvider } from './geminiProvider';
 import { MockProvider } from './mockProvider';
 import { AIException, logAISecure } from './errors';
@@ -81,6 +81,14 @@ export class AIRouter {
 
   async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
     return this.executeWithFallback('scanOrchidWithGate', (p) => p.scanOrchidWithGate(imageBase64, mimeType, language));
+  }
+
+  /**
+   * M16 — multi-photo AI Doctor consultation. All images + optional user
+   * description + selected plant are analyzed in ONE request (Gate + diagnostic).
+   */
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    return this.executeWithFallback('scanOrchidWithGateMulti', (p) => p.scanOrchidWithGateMulti(images, language, consult));
   }
 
   async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<RootAnalysisResult>> {
