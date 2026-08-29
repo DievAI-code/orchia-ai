@@ -67,7 +67,7 @@ export interface OrchidIdentificationResult {
 
 export interface OrchidVisualObservations {
   yellow_leaves?: boolean;
-  yellow_leaf_count?: number;
+  yellow_leaf_count?: number | null;
   brown_spots?: boolean;
   black_spots?: boolean;
   wilting?: boolean;
@@ -80,7 +80,21 @@ export interface OrchidVisualObservations {
   bacterial_like_signs?: boolean;
   dehydration_signs?: boolean;
   overwatering_signs?: boolean;
-  overall_visual_condition?: 'healthy' | 'mild_concern' | 'moderate_concern' | 'severe_concern' | 'uncertain';
+  // M14 deep visual diagnostic fields
+  leaves_abnormal?: boolean;
+  leaves_wrinkled?: boolean;
+  necrosis_visible?: boolean;
+  root_condition?: string;
+  crown_visible?: boolean;
+  crown_abnormal?: boolean;
+  stem_pseudobulbs_abnormal?: boolean;
+  flower_issues?: boolean;
+  buds_abnormal?: boolean;
+  substrate_visible?: boolean;
+  substrate_abnormal?: boolean;
+  image_quality?: 'high' | 'medium' | 'low' | 'poor';
+  uncertainty_reasons?: string[];
+  overall_visual_condition?: 'healthy' | 'good_with_minor_concern' | 'mild_issue' | 'moderate_issue' | 'severe_issue' | 'critical' | 'mild_concern' | 'moderate_concern' | 'severe_concern' | 'uncertain';
 }
 
 export interface OrchidAnalysisResult {
@@ -101,6 +115,28 @@ export interface RootAnalysisResult {
   problematic_root_estimate: number;
   possible_issues: string[];
   recommendations: string[];
+}
+
+/**
+ * Stage 1 — ORCHID GATE result.
+ * A short, independent vision check that decides ONLY whether the photographed
+ * plant is an orchid. It never identifies species, never uses the Knowledge Base,
+ * and never runs health analysis. confidence refers to THIS gate decision.
+ */
+export interface OrchidGateResult {
+  is_orchid: boolean;
+  confidence: number;
+  reason: string;
+}
+
+/**
+ * Combined result of the two-stage Orchid Scanner pipeline:
+ *   Stage 1 (ORCHID GATE) + Stage 2 (full diagnostic) — one 'scan' usage.
+ * When the plant is NOT an orchid, `scan` is null and Stage 2 was not run.
+ */
+export interface OrchidScanPipelineResult {
+  gate: OrchidGateResult;
+  scan: OrchidScanResult | null;
 }
 
 /**
@@ -170,6 +206,8 @@ export interface AIProvider {
   identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>>;
   analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>>;
   scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>>;
+  /** Two-stage pipeline: ORCHID GATE (is_orchid?) → full diagnostic. One 'scan' usage. */
+  scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
   analyzeRoots(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<RootAnalysisResult>>;
   generateCarePlan(plantContext: PlantContext): Promise<AIProviderResponse<CarePlanResult>>;
   recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>>;

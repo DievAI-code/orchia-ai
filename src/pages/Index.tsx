@@ -212,9 +212,17 @@ export default function Index() {
     if (!addImage) return;
     setAddDetecting(true);
     try {
-      const res = await aiRouter.scanOrchid(addImage, 'image/jpeg', language);
-      const id = res.data.identification;
-      const analysis = res.data.analysis;
+      // Two-stage pipeline: ORCHID GATE first, full diagnostic + KB only when orchid.
+      const pipe = await aiRouter.scanOrchidWithGate(addImage, 'image/jpeg', language);
+      const gate = pipe.data.gate;
+      const scan = pipe.data.scan;
+      if (!gate.is_orchid || !scan) {
+        setAddDetected(null);
+        showError(t('doctor.notOrchidBlock'));
+        return;
+      }
+      const id = scan.identification;
+      const analysis = scan.analysis;
       setAddDetected({
         species: id.species,
         genus: id.genus,
@@ -324,6 +332,9 @@ export default function Index() {
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<OrchidAnalysisResult | null>(null);
   const [idResult, setIdResult] = useState<OrchidIdentificationResult | null>(null);
+  // M13 — ORCHID GATE (is this an orchid?) result and the safe non-orchid fallback UI.
+  const [gateDenied, setGateDenied] = useState(false);
+
   // Curated ORCHIA Knowledge Base enrichment for the identified orchid (M6.3).
   const [scanKnowledge, setScanKnowledge] = useState<string | null>(null);
 
@@ -393,17 +404,37 @@ export default function Index() {
     setScanLoading(true);
     const toastId = showLoading(t('doctor.analyzing'));
     try {
-      // Single AI vision request per scan: one request returns both identification
-      // and health analysis (saves tokens + one 'scan' usage reservation).
-      const scanRes = await aiRouter.scanOrchid(scanImage, 'image/jpeg', language);
-      setScanResult(scanRes.data.analysis);
-      setIdResult(scanRes.data.identification);
+      // M13 two-stage pipeline in ONE edge-function call (one 'scan' usage):
+      // Stage 1 = ORCHID GATE (is it an orchid?), Stage 2 = full diagnostic (only if orchid).
+      const scanRes = await aiRouter.scanOrchidWithGate(scanImage, 'image/jpeg', language);
+      const gate = scanRes.data.gate;
+      setGateDenied(false);
+
+      if (!gate.is_orchid) {
+        // NOT an orchid → stop. No identification, no health analysis, no KB.
+        setScanResult(null);
+        setIdResult(null);
+        setScanKnowledge(null);
+        setGateDenied(true);
+        dismissToast(toastId);
+        showSuccess(t('doctor.notOrchidTitle'));
+        return;
+      }
+
+      if (!scanRes.data.scan) {
+        showError(t('error.analysis'));
+        dismissToast(toastId);
+        return;
+      }
+
+      setScanResult(scanRes.data.scan.analysis);
+      setIdResult(scanRes.data.scan.identification);
 
       // Retrieval layer (fail-open): enrich the diagnosed orchid with curated
       // care/problems knowledge from the ORCHIA Knowledge Base. Never breaks the flow.
       let kbContext: string | null = null;
       try {
-        const identified = (scanRes.data.identification?.genus || '') + ' ' + (scanRes.data.identification?.species || '');
+        const identified = (scanRes.data.scan.identification?.genus || '') + ' ' + (scanRes.data.scan.identification?.species || '');
         const kb = await searchOrchidKnowledge(identified.trim());
         if (kb) kbContext = buildOrchidKnowledgeContext(kb, language);
       } catch {
@@ -412,7 +443,7 @@ export default function Index() {
       setScanKnowledge(kbContext);
 
       dismissToast(toastId);
-      showSuccess(t('doctor.scanSuccess', { score: scanRes.data.analysis.health_score }));
+      showSuccess(t('doctor.scanSuccess', { score: scanRes.data.scan.analysis.health_score }));
     } catch (err: any) {
       dismissToast(toastId);
       // The edge function returns 429 / LIMIT_REACHED when the monthly scan
@@ -1083,7 +1114,38 @@ export default function Index() {
 
                 {/* Results Card */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-orchia-card space-y-6">
-                  {scanResult || idResult ? (
+                  {gateDenied ? (
+                    <div className="space-y-5 text-center py-4">
+                      <div className="mx-auto w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                        <TriangleAlert className="w-8 h-8 text-slate-400" />
+                      </div>
+                      <div className="space-y-1">
+                        <strong className="block text-base font-bold text-orchia-violet dark:text-white">
+                          {t('doctor.notOrchidTitle')}
+                        </strong>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                          {t('doctor.notOrchidSub')}
+                        </p>
+                        <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                          {t('doctor.notOrchidHint')}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setGateDenied(false);
+                          setScanImage(null);
+                          setScanResult(null);
+                          setIdResult(null);
+                          setScanKnowledge(null);
+                        }}
+                        className="rounded-xl text-xs mx-auto"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                        {t('doctor.changePhoto')}
+                      </Button>
+                    </div>
+                  ) : scanResult || idResult ? (
                     <div className="space-y-6">
                       
                       {/* Botanical Specimen Identification */}
@@ -1099,60 +1161,159 @@ export default function Index() {
                         </div>
                       )}
 
-                      {/* Health Score Overview */}
+                      {/* Premium Diagnostic Result — M15 */}
                       {scanResult && (
-                        <div className="space-y-6">
-                          <div className="flex items-center justify-between">
-                            <div className="space-y-1">
+                        <div className="space-y-5">
+                          {/* Status and health score overview */}
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="space-y-1.5 min-w-0">
                               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t('doctor.assessment')}</span>
-                              <h4 className="text-lg font-bold capitalize text-slate-800 dark:text-slate-100">
-                                {scanResult.overall_status === 'healthy' ? t('doctor.healthyAndRobust') : t('status.attention')}
-                              </h4>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                                  scanResult.overall_status === 'healthy'
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                    : scanResult.overall_status === 'attention'
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                                    : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                                }`}>
+                                  {scanResult.overall_status === 'healthy' ? <Check className="w-3.5 h-3.5" /> : <TriangleAlert className="w-3.5 h-3.5" />}
+                                  {scanResult.overall_status === 'healthy' ? t('status.healthy') : scanResult.overall_status === 'attention' ? t('status.attention') : t('status.critical')}
+                                </span>
+                              </div>
                             </div>
-                            <HealthRing score={scanResult.health_score} size={90} strokeWidth={7} showLabel={false} />
+                            <HealthRing score={scanResult.health_score} size={96} strokeWidth={8} showLabel={false} />
                           </div>
 
-                          {/* Observed signs */}
-                          <div className="space-y-2">
-                            <strong className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase">{t('doctor.detectedSigns')}</strong>
-                            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                              {scanResult.detected_signs.map((sign, idx) => (
-                                <li key={idx} className="flex items-center gap-2">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-orchia-turquoise" />
-                                  {sign}
-                                </li>
-                              ))}
-                            </ul>
+                          {/* Health score + short explanation */}
+                          <div className="flex items-center gap-3">
+                            <div className="text-4xl font-black text-slate-800 dark:text-white leading-none">
+                              {scanResult.health_score}
+                              <span className="text-base font-bold text-slate-400">/100</span>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {scanResult.overall_status === 'healthy'
+                                ? t('doctor.healthyAndRobust')
+                                : t('doctor.damageSignsFound')}
+                            </p>
                           </div>
 
-                          {/* Actionable Recommendations */}
-                          <div className="p-4 rounded-2xl bg-orchia-soft/40 border border-orchia-turquoise/20 space-y-2">
-                            <strong className="text-xs font-bold text-orchia-violet dark:text-white block flex items-center gap-1.5">
-                              <Sparkles className="w-3.5 h-3.5 text-orchia-purple" />
-                              {t('doctor.expertCarePlan')}
-                            </strong>
-                            <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
-                              {scanResult.recommendations.map((rec, idx) => (
-                                <li key={idx} className="flex items-start gap-2">
-                                  <span className="text-orchia-turquoise font-bold">✓</span>
-                                  {rec}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          {/* Curated ORCHIA Knowledge Base (M6.3) */}
-                          {scanKnowledge && (
-                            <div className="p-4 rounded-2xl bg-orchia-soft/40 border border-orchia-violet/20 space-y-2">
-                              <strong className="text-xs font-bold text-orchia-violet dark:text-white block flex items-center gap-1.5">
-                                <BookOpen className="w-3.5 h-3.5 text-orchia-purple" />
-                                {t('doctor.knowledgeBase')}
-                              </strong>
-                              <pre className="whitespace-pre-wrap font-sans text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                                {scanKnowledge}
-                              </pre>
+                          {/* Detected signs */}
+                          {scanResult.detected_signs.length > 0 && (
+                            <div className="space-y-2">
+                              <strong className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase">{t('doctor.detectedSigns')}</strong>
+                              <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                                {scanResult.detected_signs.map((sign, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <TriangleAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                                    <span>{sign}</span>
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
                           )}
+
+
+                          {/* Confirmed visual observations */}
+                          {scanResult.visual_observations && (() => {
+                            const vo = scanResult.visual_observations;
+                            const obs: Array<[boolean | undefined, string]> = [
+                              [vo.yellow_leaves, t('doctor.observedYellowLeaf')],
+                              [vo.brown_spots, t('doctor.observedBrownSpots')],
+                              [vo.black_spots, t('doctor.observedBlackSpots')],
+                              [vo.wilting, t('doctor.observedWilting')],
+                              [vo.wrinkling, t('doctor.observedWrinkling')],
+                              [vo.root_rot_visible, t('doctor.observedRootRot')],
+                              [vo.pests_visible, t('doctor.observedPests')],
+                              [vo.sunburn_signs, t('doctor.observedSunburn')],
+                              [vo.fungal_like_signs, t('doctor.observedFungal')],
+                              [vo.bacterial_like_signs, t('doctor.observedBacterial')],
+                              [vo.dehydration_signs, t('doctor.observedDehydration')],
+                              [vo.overwatering_signs, t('doctor.observedOverwatering')],
+                            ];
+                            const shown = obs.filter(([v]) => v === true);
+                            if (!shown.length && vo.roots_visible !== false) {
+                              return null;
+                            }
+                            return (
+                              <div className="space-y-2">
+                                <strong className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase">{t('doctor.visualObservations')}</strong>
+                                {shown.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {shown.map(([, key]) => (
+                                      <span key={key} className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200/60 dark:border-red-800/40 px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300">
+                                        <TriangleAlert className="w-3 h-3" />
+                                        {key}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                {vo.roots_visible === false && (
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">{t('doctor.rootsNotVisible')}</p>
+                                )}
+                              </div>
+                            );
+                          })()}
+
+                          {/* Actionable Recommendations — what to do now */}
+                          {scanResult.recommendations.length > 0 && (
+                            <div className="p-4 rounded-2xl bg-orchia-soft/40 border border-orchia-turquoise/20 space-y-2">
+                              <strong className="text-xs font-bold text-orchia-violet dark:text-white block flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-orchia-purple" />
+                                {t('doctor.whatToDoNow')}
+                              </strong>
+                              <ol className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                                {scanResult.recommendations.map((rec, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <span className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full bg-orchia-turquoise/10 text-orchia-turquoise text-[10px] font-bold">{idx + 1}</span>
+                                    <span>{rec}</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            </div>
+                          )}
+
+                          {/* Possible causes (visual fact vs cause) — M14 */}
+                          {scanResult.possible_causes.length > 0 && (
+                            <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/40 space-y-2">
+                              <strong className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase">
+                                {t('doctor.possibleCauses')}
+                              </strong>
+                              <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                                {scanResult.possible_causes.map((cause, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                                    <span>{cause}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
+                                {t('doctor.causeNotConfirmed')}
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Accuracy / uncertainty — compact */}
+                          {(scanResult.visual_observations?.image_quality || (idResult?.uncertainty && idResult.uncertainty !== 'low')) && (
+                            <div className="rounded-2xl p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <Gauge className="w-3.5 h-3.5 text-slate-400" />
+                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">{t('doctor.accuracyAnalysis')}</span>
+                              </div>
+                              {scanResult.visual_observations?.image_quality === 'poor' || scanResult.visual_observations?.image_quality === 'low' ? (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('doctor.accuracyLow')}</p>
+                              ) : scanResult.visual_observations?.image_quality === 'medium' ? (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('doctor.accuracyMedium')}</p>
+                              ) : (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('doctor.accuracyGood')}</p>
+                              )}
+                              {idResult?.uncertainty && idResult.uncertainty !== 'low' && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                  <span className="font-medium">{t('doctor.uncertaintyLabel')}:</span> {idResult.uncertainty}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
 
                           <div className="text-[11px] text-slate-400">
                             {t('doctor.followUpDays', { days: scanResult.follow_up_days || 7 })}
@@ -1171,7 +1332,7 @@ export default function Index() {
                         {t('doctor.emptyDesc')}
                       </p>
                     </div>
-                  )}
+                    )}
                 </div>
 
               </div>

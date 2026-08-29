@@ -102,7 +102,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const { action, contents, systemInstruction, generationConfig } = payload;
+    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt } = payload;
 
     // =====================================================================
     // REQUIRED authentication: no anonymous access to Gemini.
@@ -194,7 +194,8 @@ serve(async (req: Request) => {
       action === 'analyze' ||
       action === 'test-vision' ||
       action === 'generate-care-plan' ||
-      action === 'identify'
+      action === 'identify' ||
+      action === 'orchid-scan' // M13 two-stage pipeline: ONE scan usage for gate + diagnostic.
         ? 'scan'
         : action === 'chat' ||
             action === 'generate-content' ||
@@ -282,6 +283,91 @@ serve(async (req: Request) => {
       }
     }
 
+
+    // Action: M13 two-stage ORCHID SCANNER (gate + diagnostic) — ONE scan usage.
+    if (action === 'orchid-scan') {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
+      const parts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
+
+      const callGemini = async (promptText: string) => {
+        if (!promptText || !promptText.trim()) {
+          throw new Error('Missing promptText');
+        }
+        const localParts = [...parts, { text: promptText.slice(0, MAX_PROMPT_LENGTH) }];
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: localParts }],
+            generationConfig: generationConfig ?? { temperature: 0.2 },
+          }),
+        });
+        const rawBody = await res.text();
+        let data: any = null;
+        if (rawBody) { try { data = JSON.parse(rawBody); } catch { data = null; } }
+        if (!res.ok) {
+          const gErr = (data && (data.error || {})) || null;
+          const safe = res.status === 429
+            ? 'AI usage limit reached'
+            : typeof gErr?.message === 'string' && gErr.message.trim()
+              ? gErr.message.trim().slice(0, 300)
+              : 'AI service temporarily unavailable';
+          throw new Error(safe);
+        }
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      };
+
+      // STAGE 1 — ORCHID GATE. Never identifies species, never uses KB.
+      const gateText = await callGemini(String(gatePrompt ?? ''));
+
+      // STAGE 2 — full diagnostic ONLY when the gate confirmed an orchid.
+      let scanText: string | null = null;
+      let gateObj: any = null;
+      // Gemini may wrap the gate answer in a Markdown JSON code fence (```json ... ```)
+      // or prepend prose. A raw JSON.parse would throw -> gateObj=null -> Stage 2 would
+      // be skipped even though the plant IS an orchid. Strip fences and grab the first
+      // balanced {...} object before parsing.
+      try {
+        let t = String(gateText || '');
+        t = t.replace(/^```(?:json)?\s*/i, '');
+        t = t.replace(/```\s*$/, '');
+        const start = t.indexOf('{');
+        const end = t.lastIndexOf('}');
+        if (start !== -1 && end !== -1 && end > start) {
+          gateObj = JSON.parse(t.slice(start, end + 1));
+        }
+        if (gateObj === null) {
+          gateObj = JSON.parse(t);
+        }
+      } catch { gateObj = null; }
+
+      // Diagnostic logging (safe: no keys, no JWT, no image base64).
+      console.log('[orchid-scan] action=orchid-scan');
+      console.log(`[orchid-scan] gate_raw_len=${String(gateText || '').length}`);
+      console.log(`[orchid-scan] gate_parse_ok=${gateObj !== null && typeof gateObj === 'object'}`);
+      console.log(`[orchid-scan] is_orchid=${gateObj?.is_orchid === true}`);
+
+      if (gateObj?.is_orchid === true) {
+        console.log('[orchid-scan] stage2=started');
+        scanText = await callGemini(String(scanPrompt ?? ''));
+        console.log(`[orchid-scan] stage2_text_len=${String(scanText || '').length}`);
+      } else {
+        console.log('[orchid-scan] stage2=skipped (gate not orchid)');
+      }
+
+      const latency_ms = Date.now() - startTime;
+      return new Response(
+        JSON.stringify({
+          success: true,
+          provider: 'gemini',
+          model,
+          latency_ms,
+          gate: gateText,
+          scan: scanText,
+        }),
+        { headers: buildCorsHeaders() }
+      );
+    }
 
     // Action 1: Diagnostic test
     if (action === 'test-connection') {

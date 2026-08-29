@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
 import { GeminiProvider } from './geminiProvider';
 import { MockProvider } from './mockProvider';
 import { AIException, logAISecure } from './errors';
@@ -77,6 +77,10 @@ export class AIRouter {
 
   async scanOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanResult>> {
     return this.executeWithFallback('scanOrchid', (p) => p.scanOrchid(imageBase64, mimeType));
+  }
+
+  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    return this.executeWithFallback('scanOrchidWithGate', (p) => p.scanOrchidWithGate(imageBase64, mimeType, language));
   }
 
   async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<RootAnalysisResult>> {

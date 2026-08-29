@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
 import { AIException, logAISecure, parseAIError } from './errors';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -268,15 +268,15 @@ Return ONLY valid JSON matching this schema:
     const prompt = `Diagnose this orchid's health from the image.
 ${langNote}
 ${plantContext ? `Plant Context: Name: ${plantContext.name}, Genus: ${plantContext.genus || 'Phalaenopsis'}, Notes: ${plantContext.notes || ''}` : ''}
-Return ONLY valid JSON:
+Return ONLY valid JSON. Values below are neutral placeholders - set the REAL values from the visible evidence in the image:
 {
-  "overall_status": "healthy" | "attention" | "critical",
-  "health_score": 85,
-  "detected_signs": ["плотные зеленые листья", "активные кончики корней", "нет вредителей"],
-  "possible_causes": ["правильный полив и освещение"],
-  "recommendations": ["поддерживать текущий график полива", "обеспечить циркуляцию воздуха"],
+  "overall_status": "attention" | "healthy" | "critical",
+  "health_score": <number 0-100 reflecting the severity of visible signs>,
+  "detected_signs": ["describe each concrete visual finding you can actually see, or empty array if none"],
+  "possible_causes": ["hypotheses only, or empty array"],
+  "recommendations": ["actionable advice"],
   "risk_level": "low" | "medium" | "high",
-  "follow_up_days": 7
+  "follow_up_days": <number>
 }`;
 
     const res = await this.callProxy({
@@ -285,31 +285,35 @@ Return ONLY valid JSON:
         {
           role: 'user',
           parts: [
-            {
-              inline_data: {
-                mime_type: mimeType,
-                data: cleanBase64,
-              },
-            },
+            { inline_data: { mime_type: mimeType, data: cleanBase64 } },
             { text: prompt },
           ],
         },
       ],
-      generationConfig: {
-        responseMimeType: 'application/json',
-      },
+      generationConfig: { responseMimeType: 'application/json' },
     });
 
     let parsedData: OrchidAnalysisResult;
     try {
-      parsedData = JSON.parse(res.text);
+      const raw = JSON.parse(res.text);
+      if (!raw || typeof raw !== 'object') throw new Error('non-object');
+      const status = ['healthy', 'attention', 'critical'].includes(raw.overall_status) ? raw.overall_status : 'attention';
+      parsedData = {
+        overall_status: status,
+        health_score: typeof raw.health_score === 'number' ? raw.health_score : 55,
+        detected_signs: Array.isArray(raw.detected_signs) ? raw.detected_signs : [],
+        possible_causes: Array.isArray(raw.possible_causes) ? raw.possible_causes : [],
+        recommendations: Array.isArray(raw.recommendations) ? raw.recommendations : [],
+        risk_level: ['low', 'medium', 'high'].includes(raw.risk_level) ? raw.risk_level : 'low',
+        follow_up_days: typeof raw.follow_up_days === 'number' ? raw.follow_up_days : 7,
+      };
     } catch {
       parsedData = {
-        overall_status: 'healthy',
-        health_score: 80,
-        detected_signs: ['Стабильное визуальное состояние орхидеи'],
-        possible_causes: ['Благоприятный микроклимат'],
-        recommendations: ['Соблюдайте регулярный полив и яркий рассеянный свет.'],
+        overall_status: 'attention',
+        health_score: 55,
+        detected_signs: ['Диагностический ответ не удалось полностью распознать - нужен повторный анализ вручную.'],
+        possible_causes: [],
+        recommendations: [],
         risk_level: 'low',
         follow_up_days: 7,
       };
@@ -325,82 +329,7 @@ Return ONLY valid JSON:
 
   async scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const langNote = getLanguageInstruction();
-    const prompt = `Analyze this single orchid photo and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
-
-## VISUAL DIAGNOSTIC PROTOCOL
-You MUST first perform a careful visual observation of the photo, then decide on health. Do not jump to a verdict.
-
-LEAVES: green / yellow / pale / brown / black; count clearly discolored leaves if visible; spots (brown, black, yellow), wet-looking lesions, dry lesions; wilting, wrinkling, curling, soft tissue, necrosis, abnormal yellowing, sunburn, mechanical damage, leaf loss.
-ROOTS: healthy green/silver roots, brown/black/mushy/dry roots, visible root rot, root loss, or roots NOT visible.
-STEM / CROWN: healthy, damaged, dark, soft, rot signs, wounds, discoloration.
-FLOWERS / BUDS: healthy, wilting, spots, abnormal dropping, abnormal development.
-PESTS: scale, mealybugs, mites, visible insects, webbing.
-Possible underlying stresses to CONSIDER (as hypotheses only): overwatering, underwatering, root problems, nutrient deficiency, sunburn, fungal-like signs, bacterial-like signs, pests, mechanical damage, natural aging.
-
-Distinguish a VISUALLY DETECTED SIGN from a PRESUMED CAUSE. Never state a presumed cause as a fact.
-
-## HONESTY RULES
-- Identification: use the photo as the ONLY source. Do NOT invent a species.
-- If the photo is blurry, cropped, dark, or the flower/keys are not clearly visible, set low confidence and explain why in "uncertainty".
-- "genus"/"species" may be generic (e.g. "Orchidaceae", "species uncertain") when confident identification is not possible.
-- "common_name" is optional; omit or leave empty if unknown.
-- Health: this is a VISUAL assessment, not a medical diagnosis. Use cautious wording: "possible", "likely", "signs consistent with". Do NOT present findings as confirmed facts.
-
-## ANTI-FALSE-HEALTHY RULES
-RULE A: If at least one clearly problem sign is visible (yellow leaf, brown/black lesion, severe wilting, obvious rot, obvious pest infestation, major dehydration), you MUST NOT return "healthy"; lower health_score and set analysis.overall_status="attention" or "critical", and explain the sign in detected_signs.
-RULE B: If a yellow leaf is visible, set visual_observations.yellow_leaves=true and estimate yellow_leaf_count when possible.
-RULE C: If the cause cannot be confirmed from the photo, do NOT invent one. Say the sign is visible and list possible causes, e.g. "visible yellowing; possible causes include natural aging, watering stress, root issues, or nutrient imbalance — cannot be confirmed from this image alone."
-RULE D: If roots are not visible, do NOT imply they are healthy; set visual_observations.roots_visible=false and do not claim roots are fine.
-RULE E: health_score must be consistent with what you actually observe: no visible problems -> high (85-100); minor cosmetic issues -> moderate reduction; notable symptoms -> substantial reduction; severe rot/pests/dehydration -> low (<=70).
-RULE F: Prefer the cautious wording for every finding you are not certain about.
-
-${langNote}
-Return ONLY valid JSON matching this schema:
-{
-  "identification": {
-    "genus": "Phalaenopsis",
-    "species": "amabilis",
-    "hybrid": "Harlequin",
-    "confidence": 0.94,
-    "common_name": "Moon Orchid",
-    "uncertainty": "low" ,
-    "visual_features": ["mottled leaves", "white-purple flowers with dark lip", "healthy aerial roots"],
-    "notes": ["Requires bright indirect light", "Water when roots turn silvery-gray"]
-  },
-  "analysis": {
-    "overall_status": "healthy",
-    "health_score": 85,
-    "detected_signs": ["плотные зеленые листья", "активные кончики корней", "нет вредителей"],
-    "possible_causes": ["правильный полив и освещение"],
-    "recommendations": ["поддерживать текущий график полива", "обеспечить циркуляцию воздуха"],
-    "risk_level": "low",
-    "follow_up_days": 7,
-    "visual_observations": {
-      "yellow_leaves": false,
-      "yellow_leaf_count": 0,
-      "brown_spots": false,
-      "black_spots": false,
-      "wilting": false,
-      "wrinkling": false,
-      "root_rot_visible": false,
-      "roots_visible": true,
-      "pests_visible": false,
-      "sunburn_signs": false,
-      "fungal_like_signs": false,
-      "bacterial_like_signs": false,
-      "dehydration_signs": false,
-      "overwatering_signs": false,
-      "overall_visual_condition": "healthy"
-    }
-  },
-  "color": "white with purple lip",
-  "flower_characteristics": ["multi-flowered arching spike", "waxy petals"],
-  "watering_recommendation": "Water when roots turn silvery-gray",
-  "light_recommendation": "Bright indirect light",
-  "humidity_recommendation": "Maintain 50-70% ambient humidity",
-  "temperature_recommendation": "18-24°C with slight night drop"
-}`;
+    const prompt = buildScanSystemPrompt();
 
     const res = await this.callProxy({
       action: 'analyze',
@@ -408,78 +337,123 @@ Return ONLY valid JSON matching this schema:
         {
           role: 'user',
           parts: [
-            {
-              inline_data: {
-                mime_type: mimeType,
-                data: cleanBase64,
-              },
-            },
+            { inline_data: { mime_type: mimeType, data: cleanBase64 } },
             { text: prompt },
           ],
         },
       ],
-      // NOTE: gemini-3.6-flash does not accept responseMimeType: application/json
-      // together with an inline image (it requires a responseSchema and rejects
-      // JSON mode for vision) -> Gemini would return HTTP 400. We keep the prompt's
-      // "Return ONLY valid JSON" instruction and parse the text response below.
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 2048,
-      },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
     });
 
-    let parsed: OrchidScanResult;
-    try {
-      const raw = JSON.parse(res.text);
-      const rawAnalysis = raw.analysis || {};
-      const rawVisuals = raw.visual_observations || rawAnalysis.visual_observations || null;
-      parsed = {
-        identification: raw.identification || {},
-        analysis: {
-          overall_status: ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
-            ? rawAnalysis.overall_status
-            : 'healthy',
-          health_score: typeof rawAnalysis.health_score === 'number' ? rawAnalysis.health_score : 80,
-          detected_signs: Array.isArray(rawAnalysis.detected_signs) ? rawAnalysis.detected_signs : [],
-          possible_causes: Array.isArray(rawAnalysis.possible_causes) ? rawAnalysis.possible_causes : [],
-          recommendations: Array.isArray(rawAnalysis.recommendations) ? rawAnalysis.recommendations : [],
-          risk_level: ['low', 'medium', 'high'].includes(rawAnalysis.risk_level) ? rawAnalysis.risk_level : 'low',
-          follow_up_days: typeof rawAnalysis.follow_up_days === 'number' ? rawAnalysis.follow_up_days : 7,
-          visual_observations: rawVisuals
-            ? (Object.keys(rawVisuals).length ? rawVisuals : undefined)
-            : undefined,
-        } as OrchidAnalysisResult,
-        color: raw.color,
-        flower_characteristics: raw.flower_characteristics,
-        watering_recommendation: raw.watering_recommendation,
-        light_recommendation: raw.light_recommendation,
-        humidity_recommendation: raw.humidity_recommendation,
-        temperature_recommendation: raw.temperature_recommendation,
-      } as OrchidScanResult;
-    } catch {
-      parsed = {
-        identification: {
-          genus: 'Phalaenopsis',
-          species: 'Orchidaceae sp.',
-          hybrid: 'Hybrid',
-          confidence: 0.85,
-          visual_features: ['Листва орхидеи', 'Характерная корневая система'],
-          notes: ['Применяйте общие правила ухода за тропическими орхидеями.'],
-        },
-        analysis: {
-          overall_status: 'healthy',
-          health_score: 80,
-          detected_signs: ['Стабильное визуальное состояние орхидеи'],
-          possible_causes: ['Благоприятный микроклимат'],
-          recommendations: ['Соблюдайте регулярный полив и яркий рассеянный свет.'],
-          risk_level: 'low',
-          follow_up_days: 7,
-        },
-      };
-    }
+    // Safe parse + deterministic validator (never returns a false \"healthy\").
+    const parsed = parseOrchidScan(res.text);
 
     return {
       data: parsed,
+      provider: 'gemini',
+      model: this.model,
+      latency_ms: res.latency_ms,
+    };
+  }
+
+  /**
+   * Two-stage ORCHID Scanner pipeline (M13).
+   * Stage 1 — ORCHID GATE: a short, independent vision check that decides ONLY
+   * whether the plant is an orchid (never identifies species, never uses KB).
+   * Stage 2 — full diagnostic — runs ONLY if is_orchid === true.
+   *
+   * Both stages are executed inside ONE edge-function call ('orchid-scan' action),
+   * which makes a SINGLE server-side consume_ai_usage('scan') reservation — so the
+   * whole pipeline costs one scan usage per photo, never two.
+   */
+  async scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const langNote = getLanguageInstruction(language);
+
+    // Stage 1 prompt — ORCHID GATE. Minimal, deterministic rules, no KB, no species guess.
+    const gatePrompt =
+`Determine whether the photographed plant is an orchid (family: Orchidaceae).
+
+Answer ONLY this "is it an orchid?" question. Do NOT identify the species or variety. Do NOT assess health. Do NOT use any external knowledge base.
+
+Strict rules:
+RULE 1: If the plant clearly looks like a rose (rosa) — is_orchid=false.
+RULE 2: If the plant clearly looks like a cactus — is_orchid=false.
+RULE 3: If the plant is a succulent, ficus, monstera, fern, tomato or any other non-orchid plant — is_orchid=false.
+RULE 4: If the photo contains several plants and you cannot be confident about an orchid — is_orchid=false (set low confidence).
+RULE 5: If the plant is cropped, the image is blurry/poor quality, or there is not enough visual evidence — do NOT guess "orchid".
+RULE 6: NEVER use a knowledge base to decide is_orchid.
+RULE 7: Do NOT assume it is an orchid just because the user opened an Orchid Scanner.
+
+Typical orchid traits to confirm an orchid: bilaterally symmetric flowers with three sepals and three petals where one petal forms a lip (labellum), and/or aerial roots covered with silvery velamen, and/or a monopodial/pseudobulb growth habit with thick waxy leaves. Only an orchid gets is_orchid=true.
+
+${langNote}
+
+ANSWER FORMAT (ONLY valid JSON, no markdown):
+The "confidence" field describes how confident you are in this orchid-gate decision (0-100), NOT species confidence.
+{
+  "is_orchid": true,
+  "confidence": 99,
+  "reason": "Bilaterally symmetric flowers with a prominent lip and silvery velamen-covered aerial roots clearly indicate an orchid."
+}`.trim();
+
+    // The proxy does ONE consume_ai_usage('scan') reservation for the whole
+    // pipeline. It returns the gate first, and only runs Stage 2 when is_orchid===true.
+    const res = await this.callProxy({
+      action: 'orchid-scan',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { inline_data: { mime_type: mimeType, data: cleanBase64 } },
+          ],
+        },
+      ],
+      gatePrompt,
+      scanPrompt: buildScanSystemPrompt(language),
+      // Localization of the Stage 2 prompt (RU vs EN) happens inside the proxy,
+      // which receives the raw scanPrompt and picks content by the image/language.
+      generationConfig: {
+        temperature: 0.2,
+      },
+    });
+
+    // Parse Stage 1 gate.
+    let gate: OrchidGateResult;
+    let scan: OrchidScanResult | null = null;
+    console.info(
+      '[ORCHIA SCAN] action=orchid-scan imageAttached=' + (cleanBase64.length > 0) +
+      ' payloadBytes=' + cleanBase64.length
+    );
+    try {
+      // Single shared extractor (M15 Task 1): strips Markdown fences (```json ... ```),
+      // ignores leading/trailing prose and returns the first balanced {...} object.
+      // A raw JSON.parse would throw on the fence and flip is_orchid to false, which
+      // would skip Stage 2 even though the plant IS an orchid.
+      const gateRaw = extractJsonObject(typeof res.gate === 'string' ? res.gate : (res.gate || {}));
+      if (!gateRaw || typeof gateRaw !== 'object') {
+        throw new Error('invalid gate shape');
+      }
+      gate = {
+        is_orchid: gateRaw.is_orchid === true,
+        confidence: typeof gateRaw.confidence === 'number' ? gateRaw.confidence : 0,
+        reason: typeof gateRaw.reason === 'string' ? gateRaw.reason : '',
+      };
+    } catch {
+      gate = { is_orchid: false, confidence: 0, reason: 'Could not parse the orchid gate result.' };
+    }
+    console.info('[ORCHIA SCAN] Gate: is_orchid=' + gate.is_orchid + ' confidence=' + gate.confidence + ' reason="' + gate.reason + '"');
+
+    // Stage 2 only when the gate confirmed an orchid.
+    if (gate.is_orchid && typeof res.scan === 'string' && res.scan.trim()) {
+      scan = parseOrchidScan(res.scan);
+      console.info('[ORCHIA SCAN] Stage 2: executed, scan bytes=' + res.scan.length + ' status=' + scan.analysis.overall_status + ' score=' + scan.analysis.health_score);
+    } else {
+      console.info('[ORCHIA SCAN] Stage 2: skipped (gate=' + gate.is_orchid + ' or empty scan)');
+    }
+
+    return {
+      data: { gate, scan },
       provider: 'gemini',
       model: this.model,
       latency_ms: res.latency_ms,
@@ -684,3 +658,363 @@ Return ONLY valid JSON (no markdown):
     };
   }
 }
+
+// =====================================================================
+// Module-scope helpers shared by scanOrchid and the two-stage gate pipeline.
+// =====================================================================
+
+/**
+ * Stage-2 diagnostic SYSTEM prompt (M12 visual protocol). Localized RU/EN.
+ * Returns a single prompt string for the 'analyze' / 'orchid-scan' proxy actions.
+ */
+function buildScanSystemPrompt(lang?: string): string {
+  const langNote = getLanguageInstruction(lang);
+  return `Analyze this single orchid photo and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
+
+## DEEP VISUAL DIAGNOSTIC PROTOCOL
+Analyze the photo strictly and sequentially. Record ONLY what is actually visible in the image. Do NOT guess hidden parts.
+
+A. LEAVES — check for: yellowing, browning, black spots, necrotic areas, translucent/water-soaked areas, wrinkles, limpness, curling, holes, mechanical damage, sunburn, unusual coloration, leaf drop, fungal/bacterial-looking lesions, pest signs. If ANY clearly abnormal leaf is visible set visual_observations.leaves_abnormal=true and describe the concrete sign in detected_signs.
+B. ROOTS — assess roots ONLY if they are actually visible. Determine: green / silver-white / brown / black / mushy-looking / dry-shriveled / damaged. If roots are NOT visible set visual_observations.roots_visible=false and NEVER claim the roots are healthy.
+C. CROWN / GROWTH POINT — check: discoloration, softness, rot-like appearance, damaged central leaf, trapped water, abnormal tissue. If this zone is hidden, state that it was NOT assessed.
+D. STEM / PSEUDOBULBS — check (as applicable to the orchid type): discoloration, rot, shriveling, damage, abnormal growth.
+E. FLOWERS / BUDS — check: bud blast, flower discoloration, premature dropping, deformation, visible pests.
+F. PESTS — look ONLY for visually confirmed signs: scale, mealybugs, aphids, thrips, spider-mite-like webbing/damage. Never assert a specific pest without visual proof; otherwise set pests_visible=false.
+G. POT / SUBSTRATE — if visible: waterlogged or decomposed substrate, algae, poor drainage, standing water, inappropriate container. Treat this as an additional observation, NOT as a proven cause.
+
+## FACT VS CAUSE
+Separate a VISUAL FACT (what you truly see, e.g. "One lower leaf has significant yellow discoloration") from POSSIBLE CAUSES (e.g. natural aging, watering stress, root problems, nutrient imbalance, environmental stress). Never present a presumed cause as a confirmed diagnosis from a photo alone. Use wording like "possible causes include...", "cannot be confirmed from this image", "additional inspection is needed".
+
+## DO NOT HALLUCINATE HIDDEN PARTS
+If an object is not visible — roots, crown, lower plant, or substrate — do NOT assess it. Never invent the state of hidden parts.
+
+## IMAGE QUALITY
+Evaluate image quality. If the photo is too dark, blurry, framed too far away, partially occluded, the symptom is too small, or a key zone is out of frame: lower confidence, increase uncertainty, and do NOT try to guess missing information. Set visual_observations.image_quality to low/poor when applicable.
+
+## HONESTY RULES
+- Identification: use the photo as the ONLY source. Do NOT invent a species.
+- If the photo is blurry, cropped, dark, or the flower/keys are not clearly visible, set low confidence and explain why in "uncertainty".
+- "genus"/"species" may be generic (e.g. "Orchidaceae", "species uncertain") when confident identification is not possible.
+- Confidence refers to how sure you are about what you observed / identified; uncertainty reflects poor photo quality, hidden parts, ambiguous symptoms, or inability to determine a cause from one image. Do not hide uncertainty.
+- Health: this is a VISUAL assessment, not a medical diagnosis. Use cautious wording: "possible", "likely", "signs consistent with". Do NOT present findings as confirmed facts.
+
+## ABSOLUTE HEALTH RULE
+A plant MUST NOT be classified as "healthy" if the image contains ANY clearly visible abnormality. Examples: one clearly yellow leaf, black/brown lesion, obvious rot, visible pest infestation, severely wrinkled leaves, obvious dehydration, damaged crown, or abnormal root condition.
+Even ONE clearly abnormal visible symptom FORBIDS overall_status="healthy" and FORBIDS descriptions like "Healthy and strong plant" or "Stable visual condition".
+In that case use an intermediate status in visual_observations.overall_visual_condition, such as "good_with_minor_concern", "mild_issue", "moderate_issue", "severe_issue", or "critical", and set analysis.overall_status to "attention" (or "critical" for severe/critical cases).
+
+## YELLOW LEAF RULE
+If a yellow leaf is genuinely visible in the photo, you MUST set visual_observations.yellow_leaves=true. If you can determine the count, set yellow_leaf_count to that number; otherwise set it to null. NEVER set yellow_leaves=false when a yellow leaf is visually present. detected_signs MUST contain the concrete observation (e.g. "One lower leaf is visibly yellowing"), NOT "Stable visual condition".
+
+## HEALTH SCORE
+health_score must reflect the actual visible observations — never default to 85 and never return 100+"healthy" when an abnormality is present:
+- completely healthy visible plant -> high score (80-100);
+- one mild abnormality -> below the healthy range (e.g. 60-79);
+- multiple abnormalities -> substantially lower (e.g. 40-60);
+- severe visible damage -> low (e.g. 25-40);
+- critical visible condition -> very low (below 25).
+
+## ANTI-FALSE-HEALTHY RULES
+RULE A: If at least one clearly problem sign is visible (yellow leaf, brown/black lesion, severe wilting, obvious rot, obvious pest infestation, major dehydration), you MUST NOT return "healthy"; lower health_score and set analysis.overall_status="attention" or "critical", and explain the sign in detected_signs.
+RULE B: If a yellow leaf is visible, set visual_observations.yellow_leaves=true and estimate yellow_leaf_count when possible (null otherwise).
+RULE C: If the cause cannot be confirmed from the photo, do NOT invent one. Say the sign is visible and list possible causes, e.g. "visible yellowing; possible causes include natural aging, watering stress, root issues, or nutrient imbalance — cannot be confirmed from this image alone."
+RULE D: If roots are not visible, do NOT imply they are healthy; set visual_observations.roots_visible=false and do not claim roots are fine.
+RULE E: Prefer the cautious wording for every finding you are not certain about.
+
+${langNote}
+Return ONLY valid JSON following fully to this structure based on REAL visual evidence. The placeholders below are just shape examples, NOT the answer:
+{
+  "identification": {
+    "genus": "Phalaenopsis",
+    "species": null,
+    "hybrid": null,
+    "confidence": 0.6,
+    "common_name": null,
+    "uncertainty": "medium",
+    "visual_features": ["<observed leaf feature>", "<observed root feature>"],
+    "notes": ["<cautious, evidence-based note>"],
+  },
+  "analysis": {
+    "overall_status": "attention",
+    "health_score": 62,
+    "detected_signs": ["<concrete visual observation, e.g. visible leaf yellowing>", "<another concrete observation if any>"],
+    "possible_causes": ["<hypothesis, phrased as possible>"],
+    "recommendations": ["<next safe step>"],
+    "risk_level": "medium",
+    "follow_up_days": 7,
+    "visual_observations": {
+      "leaves_abnormal": false,
+      "yellow_leaves": false,
+      "yellow_leaf_count": null,
+      "brown_spots": false,
+      "black_spots": false,
+      "leaves_wrinkled": false,
+      "necrosis_visible": false,
+      "wilting": false,
+      "root_rot_visible": false,
+      "roots_visible": true,
+      "root_condition": "<observed or null>",
+      "crown_visible": true,
+      "crown_abnormal": false,
+      "stem_pseudobulbs_abnormal": false,
+      "flower_issues": false,
+      "buds_abnormal": false,
+      "pests_visible": false,
+      "substrate_visible": false,
+      "image_quality": "medium",
+      "uncertainty_reasons": [],
+      "dehydration_signs": false,
+      "overwatering_signs": false,
+      "overall_visual_condition": "mild_issue"
+    }
+  },
+  "color": "<observed or null>",
+  "flower_characteristics": ["<observed>"],
+  "watering_recommendation": "<cautious advice or null>",
+  "light_recommendation": "<cautious advice or null>",
+  "humidity_recommendation": "<cautious advice or null>",
+  "temperature_recommendation": "<cautious advice or null>"
+}
+}`;
+}
+
+/**
+ * SAFE single JSON-object extractor for raw Gemini text (M15 Task 1).
+ * Strips Markdown fences (```json ... ```), ignores leading/trailing prose, and
+ * returns the FIRST balanced {...} object parsed as JSON. Returns null when no
+ * valid JSON object can be extracted. Never throws. Used for BOTH Stage 1 Gate
+ * and Stage 2 scan parsing, so there is only one parsing implementation.
+ */
+function extractJsonObject(text: string): any | null {
+  if (typeof text !== 'string' || !text.trim()) return null;
+  let t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const s = t.indexOf('{');
+  if (s === -1) return null;
+  let depth = 0;
+  let inString = false;
+  let esc = false;
+  for (let i = s; i < t.length; i++) {
+    const ch = t[i];
+    if (inString) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        const candidate = t.slice(s, i + 1);
+        try {
+          return JSON.parse(candidate);
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses the Stage-2 diagnostic Gemini text into an OrchidScanResult.
+ * SAFE-ON-FAIL: never defaults to a false "healthy". Broken/incomplete input
+ * becomes a guarded "attention" result with a low/neutral score and an explicit
+ * uncertainty note, NOT a healthy verdict.
+ */
+function parseOrchidScan(text: string): OrchidScanResult {
+  let raw: any;
+  try {
+    raw = extractJsonObject(text);
+  } catch {
+    raw = null;
+  }
+  if (!raw || typeof raw !== 'object') {
+    return guardedFallback('The diagnostic AI response could not be interpreted. Additional inspection is needed.');
+  }
+
+  const rawAnalysis = (raw && typeof raw === 'object' && raw.analysis) || {};
+  const rawVisuals = raw.visual_observations || rawAnalysis.visual_observations || null;
+
+  const base: OrchidScanResult = {
+    identification: (raw && raw.identification) || {},
+    analysis: {
+      overall_status: ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
+        ? rawAnalysis.overall_status
+        : 'attention',
+      health_score: typeof rawAnalysis.health_score === 'number'
+        ? Math.max(1, Math.min(100, Math.round(rawAnalysis.health_score)))
+        : 45,
+      detected_signs: Array.isArray(rawAnalysis.detected_signs) ? rawAnalysis.detected_signs : [],
+      possible_causes: Array.isArray(rawAnalysis.possible_causes) ? rawAnalysis.possible_causes : [],
+      recommendations: Array.isArray(rawAnalysis.recommendations) ? rawAnalysis.recommendations : [],
+      risk_level: ['low', 'medium', 'high'].includes(rawAnalysis.risk_level) ? rawAnalysis.risk_level : 'medium',
+      follow_up_days: typeof rawAnalysis.follow_up_days === 'number' ? rawAnalysis.follow_up_days : 7,
+      visual_observations: rawVisuals && Object.keys(rawVisuals).length ? rawVisuals : undefined,
+    } as OrchidAnalysisResult,
+    color: raw.color,
+    flower_characteristics: raw.flower_characteristics,
+    watering_recommendation: raw.watering_recommendation,
+    light_recommendation: raw.light_recommendation,
+    humidity_recommendation: raw.humidity_recommendation,
+    temperature_recommendation: raw.temperature_recommendation,
+  } as OrchidScanResult;
+
+  return validateOrchidScanResult(base);
+}
+
+/**
+ * Deterministic, no-AI-call post-parse consistency guard. Prevents the scanner
+ * from ever claiming a visibly diseased plant is "healthy". Returns corrections
+ * as a list of human-readable reasons (for debug logging / uncertainty).
+ */
+function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
+  const corrections: string[] = [];
+  const vis = result.analysis.visual_observations || {};
+
+  const hasVisibleSymptom =
+    vis.yellow_leaves === true ||
+    vis.leaves_abnormal === true ||
+    vis.brown_spots === true ||
+    vis.black_spots === true ||
+    vis.necrosis_visible === true ||
+    vis.wilting === true ||
+    vis.root_rot_visible === true ||
+    vis.pests_visible === true ||
+    vis.dehydration_signs === true ||
+    vis.overwatering_signs === true ||
+    vis.crown_abnormal === true ||
+    vis.stem_pseudobulbs_abnormal === true ||
+    vis.flower_issues === true ||
+    vis.buds_abnormal === true;
+
+  // Rule 1 & 3: a visible symptom forbids a "healthy" verdict.
+  if (hasVisibleSymptom && result.analysis.overall_status === 'healthy') {
+    result.analysis.overall_status = 'attention';
+    corrections.push('visible symptom present but status was healthy -> forced attention');
+  }
+
+  // Rule 8: "healthy" stated but detected_signs describe pathology -> attention.
+  if (result.analysis.overall_status === 'healthy') {
+    const signal = (result.analysis.detected_signs || []).join(' ').toLowerCase();
+    const suspicious = ['yellow', 'пожелт', 'brown', 'бел', 'black', 'rot', 'вред', 'wilting', 'pest', 'lesion', 'damage', 'necros', 'желт'];
+    if (signal && suspicious.some((w) => signal.includes(w))) {
+      result.analysis.overall_status = 'attention';
+      corrections.push('pathology words found in detected_signs while healthy -> forced attention');
+    }
+  }
+
+  // Rule 5: yellow_leaf_count > 0 implies yellow_leaves === true.
+  if (typeof vis.yellow_leaf_count === 'number' && vis.yellow_leaf_count > 0) {
+    if (vis.yellow_leaves !== true) {
+      vis.yellow_leaves = true;
+      corrections.push('yellow_leaf_count>0 but yellow_leaves was not true -> corrected');
+    }
+  }
+
+  // Rule 4: yellow_leaves but no concrete detected_sign -> add observation.
+  if (vis.yellow_leaves === true) {
+    const hasYellowSign = (result.analysis.detected_signs || []).some((s) =>
+      /yellow|пожелт|желт/i.test(s)
+    );
+    if (!hasYellowSign) {
+      const count = typeof vis.yellow_leaf_count === 'number' && vis.yellow_leaf_count > 0
+        ? `${vis.yellow_leaf_count} `
+        : '';
+      result.analysis.detected_signs = [
+        `${count}leaf visibly yellowing (visible symptom)`,
+        ...(result.analysis.detected_signs || []),
+      ];
+      corrections.push('yellow_leaves true but no concrete sign -> added yellow observation');
+    }
+  }
+
+  // Rule 6: roots not visible -> neutralise any claim that roots are healthy.
+  if (vis.roots_visible === false) {
+    const neutralize = (arr?: string[]) =>
+      (arr || []).map((s) =>
+        /healthy root|healthy roots|healthy root|здоровые корни|активные корни|здоровых корней/i.test(s)
+          ? 'Roots were not visible in the photo; their condition is unknown.'
+          : s
+      );
+    result.identification.visual_features = neutralize(result.identification.visual_features);
+    result.analysis.detected_signs = neutralize(result.analysis.detected_signs);
+    result.identification.notes = neutralize(result.identification.notes);
+    // Ensure explicit honesty for the "roots not visible" case.
+    if (!(result.analysis.detected_signs || []).some((s) => /not visible|не видн/i.test(s))) {
+      result.analysis.detected_signs = [
+        'Roots were not visible in the photo; their condition cannot be assessed.',
+        ...(result.analysis.detected_signs || []),
+      ];
+    }
+    corrections.push('roots not visible -> claims of healthy roots neutralized');
+    // Force roots_visible attribute (already false).
+  }
+
+  // Rule 7: low/poor image quality -> lower confidence + explicit uncertainty.
+  const quality = vis.image_quality || 'high';
+  if (quality === 'low' || quality === 'poor') {
+    const id = result.identification as any;
+    if (typeof id.confidence === 'number' && id.confidence > 0.6) {
+      id.confidence = Math.round((id.confidence - 0.25) * 100) / 100;
+      corrections.push(`low image quality -> confidence reduced`);
+    }
+    if (!id.uncertainty) {
+      id.uncertainty = 'Image quality is low/poor; findings may be unreliable.';
+      corrections.push('low image quality -> uncertainty set');
+    }
+  }
+
+  // Apply visual_observations back.
+  result.analysis.visual_observations = vis;
+
+  // Surface corrections as uncertainty note when something was corrected.
+  if (corrections.length) {
+    if (!result.analysis.detected_signs.length) {
+      result.analysis.detected_signs = ['AI diagnostic response required automated correction; inspect the plant directly.'];
+    }
+    const prevU = (result.identification as any).uncertainty;
+    (result.identification as any).uncertainty = (prevU ? prevU + ' ' : '') + `[auto-corrected: ${corrections.join('; ')}]`;
+  }
+
+  if (corrections.length) {
+    // eslint-disable-next-line no-console
+    console.info('[ORCHIA VALIDATOR] corrections:', corrections);
+  }
+
+  return result;
+}
+
+/**
+ * Guarded fallback when Stage-2 Gemini JSON is malformed: attention-level,
+ * neutral score, explicit uncertainty — never a false "healthy".
+ */
+function guardedFallback(reason: string): OrchidScanResult {
+  return {
+    identification: {
+      genus: 'Orchidaceae',
+      species: '',
+      hybrid: '',
+      confidence: 0.35,
+      uncertainty: reason,
+      visual_features: [],
+      notes: [],
+    },
+    analysis: {
+      overall_status: 'attention',
+      health_score: 45,
+      detected_signs: [`${reason} No reliable signs could be extracted.`],
+      possible_causes: ['Unable to determine from the provided image.'],
+      recommendations: [
+        'Retake a clear photo of the whole orchid in good lighting and try again.',
+        'Check the roots, crown and leaves for visible damage or disease.',
+      ],
+      risk_level: 'medium',
+      follow_up_days: 7,
+    } as OrchidAnalysisResult,
+  } as OrchidScanResult;
+}
+
+

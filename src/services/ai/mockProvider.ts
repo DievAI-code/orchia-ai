@@ -1,4 +1,4 @@
-import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
+import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, WateringAISuggestion } from './types';
 
 export class MockProvider implements AIProvider {
   public name: 'mock' = 'mock';
@@ -221,4 +221,23 @@ export class MockProvider implements AIProvider {
       latency_ms: 10,
     };
   }
+
+  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    const isRu = this.isRussian();
+    const gate: OrchidGateResult = {
+      is_orchid: true,
+      confidence: 99,
+      reason: isRu
+        ? 'На фото — орхидея: характерные цветы с губой и воздушные корни с веламеном.'
+        : 'The photo shows an orchid: characteristic flowers with a lip and velamen-covered aerial roots.',
+    };
+    const scan = await this.scanOrchid(imageBase64, mimeType);
+    return {
+      data: { gate, scan: scan.data },
+      provider: 'mock',
+      model: 'orchia-mock-v1',
+      latency_ms: 30,
+    };
+  }
+
 }
