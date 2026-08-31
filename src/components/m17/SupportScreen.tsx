@@ -81,15 +81,15 @@ export const SupportScreen: React.FC = () => {
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">{t('support.phone')}</span>
-              <span className="text-white font-bold text-base tracking-wider">8 913 883-06-59</span>
+              <span className="text-white font-bold text-base tracking-wider">+7 912 991-93-70</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-400">{t('support.recipient')}</span>
-              <span className="text-white font-medium">Дмитрий Сергеевич</span>
+              <span className="text-white font-medium">Екатерина Валериевна</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-400">{t('support.bank')}</span>
-              <span className="text-white font-medium">УРАЛСИБ</span>
+              <span className="text-white font-medium">СБП — Сбер</span>
             </div>
           </div>
           <p className="text-[11px] text-slate-500 italic">
