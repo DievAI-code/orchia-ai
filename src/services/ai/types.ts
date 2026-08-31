@@ -234,24 +234,27 @@ export interface AIProvider {
   name: 'gemini' | 'mock';
   isConfigured(): Promise<boolean>;
   chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>>;
-  identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>>;
-  analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>>;
-  scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>>;
+  identifyOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>>;
+  analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>>;
+  scanOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanResult>>;
   /** Two-stage pipeline: ORCHID GATE (is_orchid?) → full diagnostic. One 'scan' usage. */
-  scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
+  scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
   /**
    * M16 — multi-photo AI Doctor consultation. All images are analyzed in ONE
    * request (Gate + diagnostic), with the user's free-text description and
    * optional plant context. One 'scan' usage for the whole consultation.
+   * `knowledgeContext` (optional) is reference material from the ORCHIA Knowledge
+   * Base to improve identification/care/diagnosis accuracy — FAIL-OPEN.
    */
   scanOrchidWithGateMulti(
     images: ScanImageInput[],
     language?: string,
-    consult?: DoctorConsultContext
+    consult?: DoctorConsultContext,
+    knowledgeContext?: string
   ): Promise<AIProviderResponse<OrchidScanPipelineResult>>;
   analyzeRoots(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<RootAnalysisResult>>;
   generateCarePlan(plantContext: PlantContext): Promise<AIProviderResponse<CarePlanResult>>;
-  recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>>;
+  recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }, knowledgeContext?: string): Promise<AIProviderResponse<WateringAISuggestion>>;
   testConnection(): Promise<DiagnosticResult>;
   testVision(imageBase64: string, mimeType: string): Promise<DiagnosticResult>;
 }

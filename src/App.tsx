@@ -3,17 +3,21 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { I18nProvider } from "@/i18n";
 import Index from "./pages/Index";
-import AdminDiagnostics from "./pages/AdminDiagnostics";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
-import Founder from "./pages/Founder";
-import WateringPage from "./pages/WateringPage";
-import Premium from "./pages/Premium";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { FounderRoute } from "@/components/FounderRoute";
+
+// Lazy-load heavy, non-critical routes so they don't inflate the initial bundle.
+// Index (main app) and Auth (entry) stay in the critical chunk.
+const AdminDiagnostics = lazy(() => import("./pages/AdminDiagnostics"));
+const Founder = lazy(() => import("./pages/Founder"));
+const WateringPage = lazy(() => import("./pages/WateringPage"));
+const Premium = lazy(() => import("./pages/Premium"));
 
 const queryClient = new QueryClient();
 
@@ -25,16 +29,18 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <Routes>
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-              <Route path="/founder" element={<FounderRoute><Founder /></FounderRoute>} />
-              <Route path="/admin/ai-diagnostics" element={<ProtectedRoute><AdminDiagnostics /></ProtectedRoute>} />
-              <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
-              <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/founder" element={<FounderRoute><Founder /></FounderRoute>} />
+                <Route path="/admin/ai-diagnostics" element={<ProtectedRoute><AdminDiagnostics /></ProtectedRoute>} />
+                <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
+                <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

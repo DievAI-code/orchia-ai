@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/i18n';
-import { Sparkles, Clock, Droplet, MoreVertical, Pencil, Calendar, Activity, Trash2, ChevronRight } from 'lucide-react';
+import { Sparkles, Clock, Droplet, MoreVertical, Pencil, Calendar, Activity, Trash2, ChevronRight, Heart } from 'lucide-react';
 
 export interface OrchidPlant {
   id: string;
@@ -9,17 +9,22 @@ export interface OrchidPlant {
   species: string;
   variety?: string;
   genus?: string;
+  notes?: string;
   health_score: number;
   health_status: 'healthy' | 'attention' | 'critical';
   bloom_status: 'blooming' | 'budding' | 'resting' | 'not_blooming' | 'unknown';
   cover_image?: string;
   next_care?: string;
   last_watered?: string;
+  last_analysis?: string;
+  addedAt?: string;
   source?: 'supabase' | 'demo';
 }
 
 interface OrchidCardProps {
   plant: OrchidPlant;
+  isFavorite?: boolean;
+  onToggleFavorite?: (plant: OrchidPlant) => void;
   onSelect?: (plant: OrchidPlant) => void;
   onScan?: (plant: OrchidPlant) => void;
   onWatering?: (plant: OrchidPlant) => void;
@@ -53,6 +58,8 @@ const MenuItem = ({
 
 export const OrchidCard: React.FC<OrchidCardProps> = ({
   plant,
+  isFavorite,
+  onToggleFavorite,
   onSelect,
   onScan,
   onWatering,
@@ -69,6 +76,13 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
       : plant.health_score >= 70
         ? 'text-amber-300'
         : 'text-rose-300';
+
+  const healthBarClass =
+    plant.health_score >= 85
+      ? 'bg-emerald-400'
+      : plant.health_score >= 70
+        ? 'bg-amber-400'
+        : 'bg-rose-400';
 
   const healthLabel = () => {
     if (plant.health_score >= 85) return t('pd.excellent');
@@ -127,10 +141,36 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c1a] via-transparent to-black/30" />
 
         {/* Top badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-          <Badge variant="outline" className={`backdrop-blur-md font-medium text-xs rounded-full px-2.5 py-0.5 border ${bloom.style}`}>
-            {bloom.text}
-          </Badge>
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {onToggleFavorite && (
+              <button
+                type="button"
+                aria-label={isFavorite ? t('gallery.unfavorite') : t('gallery.favorite')}
+                title={isFavorite ? t('gallery.unfavorite') : t('gallery.favorite')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(plant);
+                }}
+                className={`p-2 rounded-full backdrop-blur-md border transition-all duration-200 ${
+                  isFavorite
+                    ? 'bg-orchia-pink/25 border-orchia-pink/60 text-orchia-pink shadow-[0_0_12px_-2px_rgba(245,155,200,0.7)]'
+                    : 'bg-black/35 border-white/15 text-white/80 hover:text-orchia-pink'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            )}
+            {plant.health_score < 70 && (
+              <Badge variant="outline" className="backdrop-blur-md font-semibold text-xs rounded-full px-2.5 py-0.5 border-rose-400/40 bg-rose-500/20 text-rose-100">
+                <Activity className="w-3 h-3 mr-1" />
+                {t('collection.statusAttention')}
+              </Badge>
+            )}
+            <Badge variant="outline" className={`backdrop-blur-md font-medium text-xs rounded-full px-2.5 py-0.5 border ${bloom.style}`}>
+              {bloom.text}
+            </Badge>
+          </div>
 
           <div className={`flex items-center gap-1.5 backdrop-blur-md bg-black/35 px-2.5 py-1 rounded-full text-xs font-bold border border-white/15 ${healthTone}`}>
             <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-emerald-400' : plant.health_score >= 70 ? 'bg-amber-400' : 'bg-rose-400'} shadow-[0_0_8px_currentColor]`} />
@@ -173,10 +213,15 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
           </div>
         </div>
 
-        {/* Name overlay */}
+          {/* Name overlay */}
         <div className="absolute bottom-3 left-4 right-4 text-white">
-          <h3 className="text-xl font-bold tracking-tight drop-shadow leading-tight">{plant.name}</h3>
-          <p className="text-xs text-white/80 italic font-light truncate">
+          <div className="flex items-center gap-2 mb-1">
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${bloom.style}`}>
+              {bloom.text}
+            </span>
+          </div>
+          <h3 className="text-xl font-bold tracking-tight drop-shadow leading-tight orch-break-word">{plant.name}</h3>
+          <p className="text-xs text-white/80 italic font-light orch-scientific-name">
             {plant.species}
             {plant.variety ? ` • ${plant.variety}` : ''}
           </p>
@@ -185,25 +230,64 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
 
       {/* Body */}
       <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-        <div className="flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-orchia-purple" />
-            <span className="truncate">{wateringLine}</span>
+        {/* Health score bar */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="inline-flex items-center gap-1.5 text-slate-400">
+              <Activity className="w-3.5 h-3.5 text-orchia-purple" />
+              {healthLabel()}
+            </span>
+            <span className={`font-bold ${healthTone}`}>{plant.health_score}%</span>
           </div>
-          <span className={`text-[10px] font-semibold uppercase tracking-wide ${healthTone}`}>{healthLabel()}</span>
+          <div className="h-1.5 w-full rounded-full bg-black/40 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${healthBarClass}`}
+              style={{ width: `${Math.min(100, Math.max(0, plant.health_score))}%` }}
+            />
+          </div>
         </div>
 
-        <div className="flex items-center justify-between pt-1 border-t border-white/10">
+        {/* Inline detail row */}
+        <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center gap-1.5 min-w-0 truncate">
+            <Clock className="w-3.5 h-3.5 text-orchia-purple shrink-0" />
+            <span className="truncate">{wateringLine}</span>
+          </div>
+        </div>
+
+        {/* Last AI analysis */}
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <Sparkles className="w-3 h-3 text-orchia-turquoise shrink-0" />
+          <span className="truncate">
+            {t('collection.lastAnalysis')}: {plant.last_analysis ? plant.last_analysis : '—'}
+          </span>
+        </div>
+
+        {/* Action row */}
+        <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/10">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect?.(plant);
+            }}
+            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-white/90 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg py-1.5 transition-colors"
+          >
+            <ChevronRight className="w-3 h-3" />
+            <span>{t('collection.open')}</span>
+          </button>
+
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onScan?.(plant);
             }}
-            className="flex items-center gap-1 text-xs font-semibold text-orchia-purple hover:text-orchia-pink transition-colors py-1.5"
+            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-orchia-turquoise bg-orchia-turquoise/10 hover:bg-orchia-turquoise/20 rounded-lg py-1.5 transition-colors"
+            title={t('doctor.title')}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t('home.scanOrchid')}</span>
+            <Sparkles className="w-3 h-3" />
+            <span>{t('nav.doctor')}</span>
           </button>
 
           <button
@@ -212,16 +296,11 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
               e.stopPropagation();
               onWatering?.(plant);
             }}
-            className="flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition-colors py-1.5"
+            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg py-1.5 transition-colors"
           >
-            <Droplet className="w-3.5 h-3.5" />
-            <span>{t('pd.watering')}</span>
+            <Droplet className="w-3 h-3" />
+            <span>{t('pd.care')}</span>
           </button>
-
-          <div className="flex items-center gap-1 text-xs text-white/90" onClick={(e) => e.stopPropagation()}>
-            <span>{t('collection.open')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
         </div>
       </div>
     </div>

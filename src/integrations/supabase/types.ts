@@ -4,476 +4,863 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
-export interface Database {
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
-      profiles: {
-        Row: {
-          id: string;
-          name: string | null;
-          avatar_url: string | null;
-          plan: string | null;
-          ai_limit_override: number | null;
-          created_at: string | null;
-          updated_at: string | null;
-        };
-        Insert: {
-          id: string;
-          name?: string | null;
-          avatar_url?: string | null;
-          plan?: string | null;
-          ai_limit_override?: number | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          name?: string | null;
-          avatar_url?: string | null;
-          plan?: string | null;
-          ai_limit_override?: number | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      plants: {
-        Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          species: string | null;
-          variety: string | null;
-          genus: string | null;
-          acquired_at: string | null;
-          birth_date: string | null;
-          health_score: number | null;
-          health_status: string | null;
-          bloom_status: string | null;
-          notes: string | null;
-          cover_image_url: string | null;
-          created_at: string | null;
-          updated_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          name: string;
-          species?: string | null;
-          variety?: string | null;
-          genus?: string | null;
-          acquired_at?: string | null;
-          birth_date?: string | null;
-          health_score?: number | null;
-          health_status?: string | null;
-          bloom_status?: string | null;
-          notes?: string | null;
-          cover_image_url?: string | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          species?: string | null;
-          variety?: string | null;
-          genus?: string | null;
-          acquired_at?: string | null;
-          birth_date?: string | null;
-          health_score?: number | null;
-          health_status?: string | null;
-          bloom_status?: string | null;
-          notes?: string | null;
-          cover_image_url?: string | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      plant_photos: {
-        Row: {
-          id: string;
-          plant_id: string;
-          user_id: string;
-          image_url: string;
-          caption: string | null;
-          taken_at: string | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          plant_id: string;
-          user_id: string;
-          image_url: string;
-          caption?: string | null;
-          taken_at?: string | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          plant_id?: string;
-          user_id?: string;
-          image_url?: string;
-          caption?: string | null;
-          taken_at?: string | null;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "plant_photos_plant_id_fkey";
-            columns: ["plant_id"];
-            referencedRelation: "plants";
-            referencedColumns: ["id"];
-          }
-        ];
-      };
-      plant_scans: {
-        Row: {
-          id: string;
-          plant_id: string | null;
-          user_id: string;
-          image_url: string | null;
-          scan_type: string;
-          health_score: number | null;
-          status: string | null;
-          analysis: Json | null;
-          recommendations: Json | null;
-          risk_level: string | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          plant_id?: string | null;
-          user_id: string;
-          image_url?: string | null;
-          scan_type: string;
-          health_score?: number | null;
-          status?: string | null;
-          analysis?: Json | null;
-          recommendations?: Json | null;
-          risk_level?: string | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          plant_id?: string | null;
-          user_id?: string;
-          image_url?: string | null;
-          scan_type?: string;
-          health_score?: number | null;
-          status?: string | null;
-          analysis?: Json | null;
-          recommendations?: Json | null;
-          risk_level?: string | null;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
-      care_tasks: {
-        Row: {
-          id: string;
-          plant_id: string | null;
-          user_id: string;
-          task_type: string;
-          title: string;
-          due_at: string;
-          completed: boolean | null;
-          source: string | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          plant_id?: string | null;
-          user_id: string;
-          task_type: string;
-          title: string;
-          due_at: string;
-          completed?: boolean | null;
-          source?: string | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          plant_id?: string | null;
-          user_id?: string;
-          task_type?: string;
-          title?: string;
-          due_at?: string;
-          completed?: boolean | null;
-          source?: string | null;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
-      plant_events: {
-        Row: {
-          id: string;
-          plant_id: string;
-          user_id: string;
-          event_type: string;
-          title: string | null;
-          description: string | null;
-          event_date: string | null;
-          metadata: Json | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          plant_id: string;
-          user_id: string;
-          event_type: string;
-          title?: string | null;
-          description?: string | null;
-          event_date?: string | null;
-          metadata?: Json | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          plant_id?: string;
-          user_id?: string;
-          event_type?: string;
-          title?: string | null;
-          description?: string | null;
-          event_date?: string | null;
-          metadata?: Json | null;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
       ai_messages: {
         Row: {
-          id: string;
-          user_id: string;
-          plant_id: string | null;
-          role: string;
-          content: string;
-          created_at: string | null;
-        };
+          content: string
+          created_at: string | null
+          id: string
+          plant_id: string | null
+          role: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          plant_id?: string | null;
-          role: string;
-          content: string;
-          created_at?: string | null;
-        };
+          content: string
+          created_at?: string | null
+          id?: string
+          plant_id?: string | null
+          role: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          plant_id?: string | null;
-          role?: string;
-          content?: string;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
-      subscriptions: {
-        Row: {
-          id: string;
-          user_id: string;
-          plan: string;
-          status: string;
-          started_at: string | null;
-          expires_at: string | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          plan: string;
-          status: string;
-          started_at?: string | null;
-          expires_at?: string | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          plan?: string;
-          status?: string;
-          started_at?: string | null;
-          expires_at?: string | null;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
+          content?: string
+          created_at?: string | null
+          id?: string
+          plant_id?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_usage: {
         Row: {
-          id: string;
-          user_id: string;
-          period: string;
-          scan_count: number | null;
-          chat_count: number | null;
-          created_at: string | null;
-          updated_at: string | null;
-        };
+          chat_count: number | null
+          created_at: string | null
+          id: string
+          period: string
+          scan_count: number | null
+          updated_at: string | null
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          period: string;
-          scan_count?: number | null;
-          chat_count?: number | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
+          chat_count?: number | null
+          created_at?: string | null
+          id?: string
+          period: string
+          scan_count?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          period?: string;
-          scan_count?: number | null;
-          chat_count?: number | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      watering_schedules: {
+          chat_count?: number | null
+          created_at?: string | null
+          id?: string
+          period?: string
+          scan_count?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      care_tasks: {
         Row: {
-          id: string;
-          user_id: string;
-          plant_id: string;
-          interval_days: number | null;
-          min_interval_days: number | null;
-          max_interval_days: number | null;
-          reminder_enabled: boolean;
-          reminder_time: string | null;
-          next_watering_at: string | null;
-          last_watered_at: string | null;
-          source: 'ai' | 'user' | 'default' | 'adaptive';
-          ai_recommendation: string | null;
-          notes: string | null;
-          created_at: string | null;
-          updated_at: string | null;
-        };
+          completed: boolean | null
+          created_at: string | null
+          due_at: string
+          id: string
+          plant_id: string
+          source: string | null
+          task_type: string
+          title: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          plant_id: string;
-          interval_days?: number | null;
-          min_interval_days?: number | null;
-          max_interval_days?: number | null;
-          reminder_enabled?: boolean;
-          reminder_time?: string | null;
-          next_watering_at?: string | null;
-          last_watered_at?: string | null;
-          source?: 'ai' | 'user' | 'default' | 'adaptive';
-          ai_recommendation?: string | null;
-          notes?: string | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
+          completed?: boolean | null
+          created_at?: string | null
+          due_at: string
+          id?: string
+          plant_id: string
+          source?: string | null
+          task_type: string
+          title: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          plant_id?: string;
-          interval_days?: number | null;
-          min_interval_days?: number | null;
-          max_interval_days?: number | null;
-          reminder_enabled?: boolean;
-          reminder_time?: string | null;
-          next_watering_at?: string | null;
-          last_watered_at?: string | null;
-          source?: 'ai' | 'user' | 'default' | 'adaptive';
-          ai_recommendation?: string | null;
-          notes?: string | null;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
+          completed?: boolean | null
+          created_at?: string | null
+          due_at?: string
+          id?: string
+          plant_id?: string
+          source?: string | null
+          task_type?: string
+          title?: string
+          user_id?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "watering_schedules_plant_id_fkey";
-            columns: ["plant_id"];
-            referencedRelation: "plants";
-            referencedColumns: ["id"];
-          }
-        ];
-      };
+            foreignKeyName: "care_tasks_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          founder_id: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          founder_id: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          founder_id?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      knowledge_sources: {
+        Row: {
+          attribution: string | null
+          created_at: string
+          id: string
+          license: string | null
+          source_name: string | null
+          source_url: string | null
+        }
+        Insert: {
+          attribution?: string | null
+          created_at?: string
+          id?: string
+          license?: string | null
+          source_name?: string | null
+          source_url?: string | null
+        }
+        Update: {
+          attribution?: string | null
+          created_at?: string
+          id?: string
+          license?: string | null
+          source_name?: string | null
+          source_url?: string | null
+        }
+        Relationships: []
+      }
+      orchid_care: {
+        Row: {
+          created_at: string
+          fertilizer: string | null
+          flowering: string | null
+          humidity: string | null
+          id: string
+          light: string | null
+          repotting: string | null
+          species_id: string | null
+          substrate: string | null
+          temperature: string | null
+          watering: string | null
+        }
+        Insert: {
+          created_at?: string
+          fertilizer?: string | null
+          flowering?: string | null
+          humidity?: string | null
+          id?: string
+          light?: string | null
+          repotting?: string | null
+          species_id?: string | null
+          substrate?: string | null
+          temperature?: string | null
+          watering?: string | null
+        }
+        Update: {
+          created_at?: string
+          fertilizer?: string | null
+          flowering?: string | null
+          humidity?: string | null
+          id?: string
+          light?: string | null
+          repotting?: string | null
+          species_id?: string | null
+          substrate?: string | null
+          temperature?: string | null
+          watering?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orchid_care_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "orchid_species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orchid_problems: {
+        Row: {
+          created_at: string
+          id: string
+          possible_causes: string | null
+          problem_name: string | null
+          severity: string | null
+          species_id: string | null
+          symptoms: string | null
+          treatment: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          possible_causes?: string | null
+          problem_name?: string | null
+          severity?: string | null
+          species_id?: string | null
+          symptoms?: string | null
+          treatment?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          possible_causes?: string | null
+          problem_name?: string | null
+          severity?: string | null
+          species_id?: string | null
+          symptoms?: string | null
+          treatment?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orchid_problems_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "orchid_species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orchid_species: {
+        Row: {
+          created_at: string
+          description: string | null
+          distribution: string | null
+          family: string | null
+          genus: string | null
+          habitat: string | null
+          id: string
+          image_url: string | null
+          scientific_name: string
+          source: string | null
+          source_license: string | null
+          species_name: string | null
+          synonyms: string[] | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          distribution?: string | null
+          family?: string | null
+          genus?: string | null
+          habitat?: string | null
+          id?: string
+          image_url?: string | null
+          scientific_name: string
+          source?: string | null
+          source_license?: string | null
+          species_name?: string | null
+          synonyms?: string[] | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          distribution?: string | null
+          family?: string | null
+          genus?: string | null
+          habitat?: string | null
+          id?: string
+          image_url?: string | null
+          scientific_name?: string
+          source?: string | null
+          source_license?: string | null
+          species_name?: string | null
+          synonyms?: string[] | null
+        }
+        Relationships: []
+      }
+      plant_events: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          event_date: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          plant_id: string
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          event_date?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          plant_id: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          event_date?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          plant_id?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plant_events_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plant_photos: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          id: string
+          image_url: string
+          plant_id: string
+          taken_at: string | null
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          image_url: string
+          plant_id: string
+          taken_at?: string | null
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          image_url?: string
+          plant_id?: string
+          taken_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plant_photos_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plant_scans: {
+        Row: {
+          analysis: Json | null
+          created_at: string | null
+          health_score: number | null
+          id: string
+          image_url: string
+          plant_id: string
+          recommendations: Json | null
+          risk_level: string | null
+          scan_type: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          analysis?: Json | null
+          created_at?: string | null
+          health_score?: number | null
+          id?: string
+          image_url: string
+          plant_id: string
+          recommendations?: Json | null
+          risk_level?: string | null
+          scan_type: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          analysis?: Json | null
+          created_at?: string | null
+          health_score?: number | null
+          id?: string
+          image_url?: string
+          plant_id?: string
+          recommendations?: Json | null
+          risk_level?: string | null
+          scan_type?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plant_scans_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plants: {
+        Row: {
+          acquired_at: string | null
+          birth_date: string | null
+          bloom_status: string | null
+          cover_image_url: string | null
+          created_at: string | null
+          genus: string | null
+          health_score: number | null
+          health_status: string | null
+          id: string
+          name: string
+          notes: string | null
+          species: string | null
+          updated_at: string | null
+          user_id: string
+          variety: string | null
+        }
+        Insert: {
+          acquired_at?: string | null
+          birth_date?: string | null
+          bloom_status?: string | null
+          cover_image_url?: string | null
+          created_at?: string | null
+          genus?: string | null
+          health_score?: number | null
+          health_status?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          species?: string | null
+          updated_at?: string | null
+          user_id: string
+          variety?: string | null
+        }
+        Update: {
+          acquired_at?: string | null
+          birth_date?: string | null
+          bloom_status?: string | null
+          cover_image_url?: string | null
+          created_at?: string | null
+          genus?: string | null
+          health_score?: number | null
+          health_status?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          species?: string | null
+          updated_at?: string | null
+          user_id?: string
+          variety?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          ai_limit_override: number | null
+          avatar_url: string | null
+          created_at: string | null
+          id: string
+          name: string | null
+          plan: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ai_limit_override?: number | null
+          avatar_url?: string | null
+          created_at?: string | null
+          id: string
+          name?: string | null
+          plan?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ai_limit_override?: number | null
+          avatar_url?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string | null
+          plan?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          plan: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          plan: string
+          started_at?: string | null
+          status: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          plan?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       watering_logs: {
         Row: {
-          id: string;
-          user_id: string;
-          plant_id: string;
-          watered_at: string;
-          interval_before_days: number | null;
-          ai_recommended_interval_days: number | null;
-          notes: string | null;
-          created_at: string | null;
-        };
+          ai_recommended_interval_days: number | null
+          created_at: string
+          id: string
+          interval_before_days: number | null
+          notes: string | null
+          plant_id: string
+          user_id: string
+          watered_at: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          plant_id: string;
-          watered_at?: string;
-          interval_before_days?: number | null;
-          ai_recommended_interval_days?: number | null;
-          notes?: string | null;
-          created_at?: string | null;
-        };
+          ai_recommended_interval_days?: number | null
+          created_at?: string
+          id?: string
+          interval_before_days?: number | null
+          notes?: string | null
+          plant_id: string
+          user_id: string
+          watered_at?: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          plant_id?: string;
-          watered_at?: string;
-          interval_before_days?: number | null;
-          ai_recommended_interval_days?: number | null;
-          notes?: string | null;
-          created_at?: string | null;
-        };
+          ai_recommended_interval_days?: number | null
+          created_at?: string
+          id?: string
+          interval_before_days?: number | null
+          notes?: string | null
+          plant_id?: string
+          user_id?: string
+          watered_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "watering_logs_plant_id_fkey";
-            columns: ["plant_id"];
-            referencedRelation: "plants";
-            referencedColumns: ["id"];
-          }
-        ];
-      };
-    };
-    Views: {};
+            foreignKeyName: "watering_logs_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watering_schedules: {
+        Row: {
+          ai_recommendation: string | null
+          created_at: string
+          id: string
+          interval_days: number | null
+          last_watered_at: string | null
+          max_interval_days: number | null
+          min_interval_days: number | null
+          next_watering_at: string | null
+          notes: string | null
+          plant_id: string
+          reminder_enabled: boolean
+          reminder_time: string | null
+          source: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_recommendation?: string | null
+          created_at?: string
+          id?: string
+          interval_days?: number | null
+          last_watered_at?: string | null
+          max_interval_days?: number | null
+          min_interval_days?: number | null
+          next_watering_at?: string | null
+          notes?: string | null
+          plant_id: string
+          reminder_enabled?: boolean
+          reminder_time?: string | null
+          source?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_recommendation?: string | null
+          created_at?: string
+          id?: string
+          interval_days?: number | null
+          last_watered_at?: string | null
+          max_interval_days?: number | null
+          min_interval_days?: number | null
+          next_watering_at?: string | null
+          notes?: string | null
+          plant_id?: string
+          reminder_enabled?: boolean
+          reminder_time?: string | null
+          source?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watering_schedules_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: true
+            referencedRelation: "plants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
     Functions: {
-      consume_ai_usage: {
-        Args: { p_action: string; p_user_id: string };
-        Returns: {
-          allowed: boolean;
-          chat_count: number;
-          plan: string;
-          remaining: number | null;
-          scan_count: number;
-          ai_limit: number;
-        }[];
-      };
-      is_founder: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
       admin_founder_status: {
-        Args: Record<PropertyKey, never>;
+        Args: never
         Returns: {
-          is_founder: boolean;
-        }[];
-      };
+          is_founder: boolean
+        }[]
+      }
+      admin_get_user_usage: { Args: { p_user_id: string }; Returns: Json }
       admin_list_users: {
-        Args: { p_page?: number; p_per_page?: number; p_search?: string };
-        Returns: Json;
-      };
-      admin_get_user_usage: {
-        Args: { p_user_id: string };
-        Returns: Json;
-      };
-      admin_set_user_plan: {
-        Args: { p_user_id: string; p_plan: string };
-        Returns: undefined;
-      };
+        Args: { p_page?: number; p_per_page?: number; p_search?: string }
+        Returns: Json
+      }
       admin_set_user_limit: {
-        Args: { p_user_id: string; p_limit: number };
-        Returns: undefined;
-      };
-    };
-    Enums: {};
-    CompositeTypes: {};
-  };
+        Args: { p_limit: number; p_user_id: string }
+        Returns: undefined
+      }
+      admin_set_user_plan: {
+        Args: { p_plan: string; p_user_id: string }
+        Returns: undefined
+      }
+      consume_ai_usage: {
+        Args: { p_action: string; p_user_id: string }
+        Returns: {
+          ai_limit: number
+          allowed: boolean
+          chat_count: number
+          plan: string
+          remaining: number
+          scan_count: number
+        }[]
+      }
+      is_founder: { Args: never; Returns: boolean }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
 }
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const

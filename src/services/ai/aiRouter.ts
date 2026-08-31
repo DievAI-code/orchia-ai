@@ -67,28 +67,30 @@ export class AIRouter {
     return this.executeWithFallback('chat', (p) => p.chat(messages, plantContext));
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
-    return this.executeWithFallback('identifyOrchid', (p) => p.identifyOrchid(imageBase64, mimeType));
+  async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+    return this.executeWithFallback('identifyOrchid', (p) => p.identifyOrchid(imageBase64, mimeType, knowledgeContext));
   }
 
-  async analyzeOrchid(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
-    return this.executeWithFallback('analyzeOrchid', (p) => p.analyzeOrchid(imageBase64, mimeType, plantContext));
+  async analyzeOrchid(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
+    return this.executeWithFallback('analyzeOrchid', (p) => p.analyzeOrchid(imageBase64, mimeType, plantContext, knowledgeContext));
   }
 
-  async scanOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanResult>> {
-    return this.executeWithFallback('scanOrchid', (p) => p.scanOrchid(imageBase64, mimeType));
+  async scanOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanResult>> {
+    return this.executeWithFallback('scanOrchid', (p) => p.scanOrchid(imageBase64, mimeType, knowledgeContext));
   }
 
-  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
-    return this.executeWithFallback('scanOrchidWithGate', (p) => p.scanOrchidWithGate(imageBase64, mimeType, language));
+  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    return this.executeWithFallback('scanOrchidWithGate', (p) => p.scanOrchidWithGate(imageBase64, mimeType, language, knowledgeContext));
   }
 
   /**
    * M16 — multi-photo AI Doctor consultation. All images + optional user
    * description + selected plant are analyzed in ONE request (Gate + diagnostic).
+   * `knowledgeContext` (optional) feeds the existing Knowledge Base retrieval
+   * layer into the Stage-2 diagnostic as reference material — FAIL-OPEN.
    */
-  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
-    return this.executeWithFallback('scanOrchidWithGateMulti', (p) => p.scanOrchidWithGateMulti(images, language, consult));
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+    return this.executeWithFallback('scanOrchidWithGateMulti', (p) => p.scanOrchidWithGateMulti(images, language, consult, knowledgeContext));
   }
 
   async analyzeRoots(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<RootAnalysisResult>> {
@@ -99,8 +101,8 @@ export class AIRouter {
     return this.executeWithFallback('generateCarePlan', (p) => p.generateCarePlan(plantContext));
   }
 
-  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>> {
-    return this.executeWithFallback('recommendWatering', (p) => p.recommendWatering(plantContext, recommendation));
+  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }, knowledgeContext?: string): Promise<AIProviderResponse<WateringAISuggestion>> {
+    return this.executeWithFallback('recommendWatering', (p) => p.recommendWatering(plantContext, recommendation, knowledgeContext));
   }
 }
 

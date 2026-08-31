@@ -205,11 +205,12 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
     };
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+  async identifyOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const langNote = getLanguageInstruction();
     const prompt = `Analyze this orchid photo and identify its genus, species, hybrid name if recognizable, key visual features, and care notes.
 ${langNote}
+${buildKnowledgeReferenceBlock(knowledgeContext)}
 Return ONLY valid JSON matching this schema:
 {
   "genus": "Phalaenopsis",
@@ -262,12 +263,13 @@ Return ONLY valid JSON matching this schema:
     };
   }
 
-  async analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>> {
+  async analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const langNote = getLanguageInstruction();
     const prompt = `Diagnose this orchid's health from the image.
 ${langNote}
 ${plantContext ? `Plant Context: Name: ${plantContext.name}, Genus: ${plantContext.genus || 'Phalaenopsis'}, Notes: ${plantContext.notes || ''}` : ''}
+${buildKnowledgeReferenceBlock(knowledgeContext)}
 Return ONLY valid JSON. Values below are neutral placeholders - set the REAL values from the visible evidence in the image:
 {
   "overall_status": "attention" | "healthy" | "critical",
@@ -327,9 +329,9 @@ Return ONLY valid JSON. Values below are neutral placeholders - set the REAL val
     };
   }
 
-  async scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>> {
+  async scanOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const prompt = buildScanSystemPrompt();
+    const prompt = `${buildScanSystemPrompt()}\n${buildKnowledgeReferenceBlock(knowledgeContext)}`;
 
     const res = await this.callProxy({
       action: 'analyze',
@@ -366,13 +368,13 @@ Return ONLY valid JSON. Values below are neutral placeholders - set the REAL val
    * which makes a SINGLE server-side consume_ai_usage('scan') reservation — so the
    * whole pipeline costs one scan usage per photo, never two.
    */
-  async scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+  async scanOrchidWithGate(imageBase64: string, mimeType: string, language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
     // M16: the original single-photo scanner now delegates to the multi-photo
     // pipeline with a single image. Pipeline behavior is otherwise unchanged.
-    return this.scanOrchidWithGateMulti([{ base64: imageBase64, mimeType }], language);
+    return this.scanOrchidWithGateMulti([{ base64: imageBase64, mimeType }], language, undefined, knowledgeContext);
   }
 
-  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
     const validImages = (Array.isArray(images) ? images : []).filter((img) => img && img.base64);
     if (validImages.length === 0) {
       throw new AIException({
@@ -433,7 +435,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
     if (consult?.userDescription && consult.userDescription.trim()) {
       contextLines.push(`User description: ${consult.userDescription.trim()}`);
     }
-    const parts = imageParts;
+    const parts: Array<{ inline_data: { mime_type: string; data: string } } | { text: string }> = [...imageParts];
     if (contextLines.length) {
       parts.push({ text: contextLines.join('\n') });
     }
@@ -449,7 +451,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
         },
       ],
       gatePrompt,
-      scanPrompt: buildScanSystemPrompt(language),
+      scanPrompt: `${buildScanSystemPrompt(language)}\n${buildKnowledgeReferenceBlock(knowledgeContext)}`,
       // Localization of the Stage 2 prompt (RU vs EN) happens inside the proxy,
       // which receives the raw scanPrompt and picks content by the image/language.
       generationConfig: {
@@ -598,7 +600,7 @@ Return ONLY valid JSON:
     };
   }
 
-  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>> {
+  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }, knowledgeContext?: string): Promise<AIProviderResponse<WateringAISuggestion>> {
     const baseMin = recommendation?.minIntervalDays ?? 7;
     const baseMax = recommendation?.maxIntervalDays ?? 14;
     const langNote = getLanguageInstruction();
@@ -624,6 +626,7 @@ Plant:
 
 The safe base window for this species is ${baseMin}-${baseMax} days (starting point, not a strict rule).
 ${langNote}
+${buildKnowledgeReferenceBlock(knowledgeContext)}
 
 Adjust the recommended interval based on: species, growing conditions (warm/dry = shorter, cool/humid = longer), recent history, and current interval. Stay within a sensible window; never recommend watering more than once every ${Math.max(1, baseMin - 2)} days.
 
@@ -701,6 +704,22 @@ Return ONLY valid JSON (no markdown):
 // =====================================================================
 // Module-scope helpers shared by scanOrchid and the two-stage gate pipeline.
 // =====================================================================
+
+/**
+ * M23.2 — build the optional KNOWLEDGE CONTEXT reference block for the AI
+ * Doctor. Returns an empty string when `knowledgeContext` is absent/empty so
+ * the existing prompts behave EXACTLY as before (FAIL-OPEN).
+ *
+ * The knowledge is framed explicitly as REFERENCE MATERIAL, NOT authoritative
+ * truth: final species/health decisions always come from the photo evidence in
+ * the existing Gemini vision pipeline, so the model is not forced to pick a
+ * species merely because it appears in the ORCHIA Knowledge Base.
+ */
+function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
+  const kc = (knowledgeContext || '').trim();
+  if (!kc) return '';
+  return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below to inform your identification, diagnosis and care recommendations, but do NOT treat it as proof of the species or of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
+}
 
 /**
  * Stage-2 diagnostic SYSTEM prompt (M12 visual protocol). Localized RU/EN.

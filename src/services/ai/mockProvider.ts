@@ -63,7 +63,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+  async identifyOrchid(imageBase64: string, mimeType: string, _knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     const isRu = this.isRussian();
     return {
       data: {
@@ -84,7 +84,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext): Promise<AIProviderResponse<OrchidAnalysisResult>> {
+  async analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext, _knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
     const isRu = this.isRussian();
     return {
       data: {
@@ -114,7 +114,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async scanOrchid(imageBase64: string, mimeType: string): Promise<AIProviderResponse<OrchidScanResult>> {
+  async scanOrchid(imageBase64: string, mimeType: string, _knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanResult>> {
     const isRu = this.isRussian();
     return {
       data: {
@@ -201,7 +201,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }): Promise<AIProviderResponse<WateringAISuggestion>> {
+  async recommendWatering(plantContext: PlantContext, recommendation?: { minIntervalDays: number; maxIntervalDays: number }, _knowledgeContext?: string): Promise<AIProviderResponse<WateringAISuggestion>> {
     const isRu = this.isRussian();
     const min = recommendation?.minIntervalDays ?? 7;
     const max = recommendation?.maxIntervalDays ?? 14;
@@ -222,7 +222,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+  async scanOrchidWithGate(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, _knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
     const isRu = this.isRussian();
     const gate: OrchidGateResult = {
       is_orchid: true,
@@ -240,9 +240,9 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
+  async scanOrchidWithGateMulti(images: ScanImageInput[], language?: string, consult?: DoctorConsultContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanPipelineResult>> {
     const first = images && images[0];
-    return this.scanOrchidWithGate(first?.base64 || '', first?.mimeType || 'image/jpeg', language);
+    return this.scanOrchidWithGate(first?.base64 || '', first?.mimeType || 'image/jpeg', language, knowledgeContext);
   }
 
 }

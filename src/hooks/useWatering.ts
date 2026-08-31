@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { wateringService } from '@/services/wateringService';
-import type { WateringLogRow, WateringScheduleRow, WateringStatus } from '@/types/watering';
+import type { WateringLogRow, WateringScheduleRow, WateringSource, WateringStatus } from '@/types/watering';
+
+const WATERING_SOURCES: readonly WateringSource[] = ['ai', 'user', 'default', 'adaptive'];
+
+/** Runtime-validated narrowing: the DB column is `text`, so stored values must
+ *  be checked against the known WateringSource literals before use. */
+function isWateringSource(value: string | null | undefined): value is WateringSource {
+  return typeof value === 'string' && WATERING_SOURCES.some((s) => s === value);
+}
 
 /**
  * React binding for the watering schedule system of a single plant.
@@ -83,7 +91,7 @@ export function useWatering(plantId: string) {
           max_interval_days: input.max_interval_days ?? schedule?.max_interval_days ?? null,
           reminder_enabled: input.reminder_enabled ?? schedule?.reminder_enabled ?? true,
           reminder_time: input.reminder_time ?? schedule?.reminder_time ?? null,
-          source: input.source ?? (input.interval_days ? 'user' : schedule?.source ?? 'default'),
+          source: input.source ?? (input.interval_days ? 'user' : isWateringSource(schedule?.source) ? schedule?.source : 'default'),
           ai_recommendation: input.ai_recommendation !== undefined ? input.ai_recommendation : schedule?.ai_recommendation ?? null,
           notes: input.notes !== undefined ? input.notes : schedule?.notes ?? null,
           next_watering_at: nextWateringAt ?? schedule?.next_watering_at ?? null,

@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import type { OrchidPlant } from '@/components/OrchidCard';
 import { Camera, Upload, X, Sparkles, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { compressImageFile } from '@/utils/image';
 
 interface IdentifyResult {
   genus: string;
@@ -34,28 +35,25 @@ export const AddOrchidModal: React.FC<AddOrchidModalProps> = ({ onCancel, onIden
   const cameraRef = useRef<HTMLInputElement>(null);
 
   const readFile = useCallback(
-    (file: File) => {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const url = String(reader.result);
-        setImage(url);
-        if (aiResult) setAiResult(null);
-        // Run existing AI identification pipeline if the image is a data URL
-        if (url.startsWith('data:image')) {
-          setIdentifying(true);
-          try {
-            const res = await onIdentify(url);
-            if (res) {
-              setAiResult(res);
-              setSpecies(res.genus && res.species ? `${res.genus} ${res.species}` : res.species);
-            }
-          } finally {
-            setIdentifying(false);
+    async (file: File) => {
+      // Downscale + compress before AI identification (smaller payload, faster request).
+      const url = await compressImageFile(file);
+      setImage(url);
+      if (aiResult) setAiResult(null);
+      // Run existing AI identification pipeline if the image is a data URL
+      if (url.startsWith('data:image')) {
+        setIdentifying(true);
+        try {
+          const res = await onIdentify(url);
+          if (res) {
+            setAiResult(res);
+            setSpecies(res.genus && res.species ? `${res.genus} ${res.species}` : res.species);
           }
+        } finally {
+          setIdentifying(false);
         }
-        setStep(2);
-      };
-      reader.readAsDataURL(file);
+      }
+      setStep(2);
     },
     [aiResult, onIdentify]
   );

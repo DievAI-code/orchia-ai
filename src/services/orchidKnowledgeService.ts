@@ -33,6 +33,8 @@ export interface OrchidCareRow {
 }
 
 export interface OrchidProblemRow {
+  /** Present in the live schema (uuid pk); kept optional for read-only typing. */
+  id?: string;
   species_id: string;
   problem_name: string;
   symptoms: string | null;
@@ -45,75 +47,403 @@ export interface OrchidKnowledge {
   species: OrchidSpeciesRow | null;
   care: OrchidCareRow | null;
   problems: OrchidProblemRow[];
+  /**
+   * Optional compact reference row(s) that co-ranked with the primary `species`
+   * (used for genus searches). Rendered as short lines, never a full dump.
+   * This is additive and non-breaking: existing callers ignore it.
+   */
+  relatedSpecies?: { scientific_name: string; genus: string | null }[];
+  /**
+   * Which retrieval tier produced this result. Used for QA/debug and for the
+   * compact related-species annotation; not rendered to the end user.
+   */
+  matchedBy?:
+    | 'scientific_name'
+    | 'species_name'
+    | 'synonym'
+    | 'genus'
+    | 'problem'
+    | 'description';
 }
 
 /**
- * Search the ORCHIA Knowledge Base for a species by scientific_name or genus.
- * Returns the species (with linked care + problems) matched case-insensitively.
- * Returns null when nothing relevant is found so callers can fall back to the
- * existing AI flow unchanged.
+ * Search the ORCHIA Knowledge Base using deterministic, tiered ranking.
+ *
+ * Priority (highest first):
+ *   1. exact scientific_name
+ *   2. exact species_name
+ *   3. synonym (existing `orchid_species.synonyms` text[] via array containment)
+ *   4. exact genus (preferring a species that actually has care/problems)
+ *   5. real orchid_problem / symptom match (problem fields, not description)
+ *   6. guarded description fallback — only for name-shaped queries
+ *
+ * Returns an `OrchidKnowledge` for the single best match (with linked care +
+ * problems) or `null` when nothing reliable is found / on any error (fail-open).
+ * When the match is genus-level, a compact `relatedSpecies` reference list is
+ * attached so the caller can show several candidates without a huge context.
  */
 export async function searchOrchidKnowledge(query: string): Promise<OrchidKnowledge | null> {
   const q = (query || '').trim();
   if (!q) return null;
 
-  // Prefer an exact-ish match on the full phrase across the searchable columns.
-  let species = await findSpeciesByTerm(q);
+  // 1) Exact scientific_name.
+  const byScientific = await findSpeciesByExact('scientific_name', q);
+  if (byScientific) return enrichSpecies(byScientific, 'scientific_name');
 
-  // Fall back to matching common orchid names / genus tokens inside the text
-  // (e.g. "Почему у Ванды не растут корни?" -> token "Ванда" -> genus Vanda).
-  // This covers natural-language questions instead of requiring a species name.
-  if (!species && /\s/.test(q)) {
-    const used = new Set<string>();
-    for (const word of q.split(/\s+/)) {
-      const token = word.replace(/[^\p{L}0-9-]/gu, '').trim();
-      if (!token || token.length < 3) continue;
-      const key = token.toLowerCase();
-      if (used.has(key)) continue;
-      used.add(key);
-      species = await findSpeciesByTerm(token);
-      if (species) break;
-    }
+  // 2) Exact species_name.
+  const bySpeciesName = await findSpeciesByExact('species_name', q);
+  if (bySpeciesName) return enrichSpecies(bySpeciesName, 'species_name');
+
+  // 3) Synonym (full phrase inside the synonyms text[] array).
+  const bySynonym = await findSpeciesBySynonym(q);
+  if (bySynonym) return enrichSpecies(bySynonym, 'synonym');
+
+  // 4) Exact genus — expand to several candidates, prefer care-bearing ones.
+  const genusCandidates = await findSpeciesByExactGenus(q);
+  if (genusCandidates.length > 0) {
+    return enrichGenus(genusCandidates);
   }
 
-  if (!species) return null;
+  // 5) Real problem / symptom match (orchid_problems fields only).
+  const problemMatch = await findProblemMatch(q);
+  if (problemMatch) {
+    return enrichSpecies(problemMatch.species, 'problem');
+  }
 
-  const speciesId = species.id;
-  const fetched = species as unknown as OrchidSpeciesRow;
+  // 6) Guarded description fallback — ONLY for name-shaped queries (so a phrase
+  // like "root rot" can never randomly collide with a description).
+  const nameShape = await findNameShaped(q);
+  if (nameShape) return enrichSpecies(nameShape, 'description');
 
-  const [careRes, problemsRes] = await Promise.all([
-    supabase.from('orchid_care').select('*').eq('species_id', speciesId).maybeSingle(),
-    supabase.from('orchid_problems').select('*').eq('species_id', speciesId).limit(6),
-  ]);
-
-  return {
-    species: fetched,
-    care: (careRes.error ? null : (careRes.data as unknown as OrchidCareRow)) || null,
-    problems: problemsRes.error ? [] : ((problemsRes.data || []) as unknown as OrchidProblemRow[]),
-  };
+  return null;
 }
 
 /**
- * Match a single term (scientific_name / genus / species_name / description)
- * case-insensitively. Returns the raw species row or null.
+ * Pick a single, deterministic best row: prefer a curated (care-bearing) source,
+ * then alphabetical by scientific_name. Used to avoid a random LIMIT-1 result.
  */
-async function findSpeciesByTerm(term: string): Promise<Record<string, unknown> | null> {
-  const t = `%${term}%`;
+function pickBest<T extends { scientific_name: string; source?: string | null }>(rows: T[]): T | null {
+  if (!rows || rows.length === 0) return null;
+  const sorted = [...rows].sort((a, b) => {
+    const aCurated = (a.source ?? '').toLowerCase().includes('curated') ? 1 : 0;
+    const bCurated = (b.source ?? '').toLowerCase().includes('curated') ? 1 : 0;
+    if (aCurated !== bCurated) return bCurated - aCurated;
+    return (a.scientific_name || '').localeCompare(b.scientific_name || '');
+  });
+  return sorted[0];
+}
+
+/** Load care + problems for a species and build the final OrchidKnowledge. */
+async function enrichSpecies(
+  species: OrchidSpeciesRow,
+  matchedBy: NonNullable<OrchidKnowledge['matchedBy']>
+): Promise<OrchidKnowledge> {
+  const [careRes, problemsRes] = await Promise.all([
+    supabase.from('orchid_care').select('*').eq('species_id', species.id).maybeSingle(),
+    supabase.from('orchid_problems').select('*').eq('species_id', species.id).limit(6),
+  ]);
+  return {
+    species,
+    care: careRes.error ? null : ((careRes.data as unknown as OrchidCareRow) || null),
+    problems: problemsRes.error ? [] : ((problemsRes.data || []) as unknown as OrchidProblemRow[]),
+    matchedBy,
+  };
+}
+
+/** Genus result: best species + a compact list of other species in the genus. */
+async function enrichGenus(candidates: OrchidSpeciesRow[]): Promise<OrchidKnowledge | null> {
+  const best = pickBest(candidates);
+  if (!best) return null;
+  const base = await enrichSpecies(best, 'genus');
+  const relatedSpecies = candidates
+    .filter((c) => c.id !== best.id)
+    .sort((a, b) => (a.scientific_name || '').localeCompare(b.scientific_name || ''))
+    .slice(0, 4)
+    .map((c) => ({ scientific_name: c.scientific_name, genus: c.genus }));
+  return { ...base, relatedSpecies };
+}
+
+/** Exact (case-insensitive) match on a single species column. */
+async function findSpeciesByExact(
+  column: 'scientific_name' | 'species_name',
+  value: string
+): Promise<OrchidSpeciesRow | null> {
+  if (!value) return null;
   const { data, error } = await supabase
     .from('orchid_species')
     .select('*')
-    .or(
-      `scientific_name.ilike.${escapeLiteral(t)},genus.ilike.${escapeLiteral(t)},species_name.ilike.${escapeLiteral(t)},description.ilike.${escapeLiteral(t)}`
-    )
-    .limit(1)
-    .maybeSingle();
+    .ilike(column, value)
+    .limit(10)
+    .order('scientific_name');
 
   if (error) {
-    // Fail-open: retrieval errors must never break chat/scanner.
-    console.warn('[ORCHIA Knowledge] search error:', error.message);
+    console.warn('[ORCHIA Knowledge] exact search error:', error.message);
     return null;
   }
-  return data || null;
+  const rows = (data || []) as unknown as OrchidSpeciesRow[];
+  return pickBest(rows);
+}
+
+/**
+ * M23.8 — find a species whose `synonyms` (text[]) array contains a case-insensitive
+ * exact element match. Uses PostgREST's jsonb containment on the text[] column,
+ * so only a genuine synonym hits — no partial/LIKE false positives.
+ */
+async function findSpeciesBySynonym(value: string): Promise<OrchidSpeciesRow | null> {
+  if (!value) return null;
+  const { data, error } = await supabase
+    .from('orchid_species')
+    .select('*')
+    .contains('synonyms', [value])
+    .limit(10)
+    .order('scientific_name');
+
+  if (error) {
+    console.warn('[ORCHIA Knowledge] synonym search error:', error.message);
+    return null;
+  }
+  const rows = (data || []) as unknown as OrchidSpeciesRow[];
+  return pickBest(rows);
+}
+
+/**
+ * Genus lookup returning all species (deterministic, curated-first ordering
+ * happens later in enrichGenus via pickBest).
+ */
+async function findSpeciesByExactGenus(genus: string): Promise<OrchidSpeciesRow[] | null> {
+  const { data, error } = await supabase
+    .from('orchid_species')
+    .select('*')
+    .eq('genus', genus)
+    .limit(5)
+    .order('scientific_name');
+
+  if (error) {
+    console.warn('[ORCHIA Knowledge] genus search error:', error.message);
+    return null;
+  }
+  const rows = (data || []) as unknown as OrchidSpeciesRow[];
+  return rows.length ? rows : null;
+}
+
+/**
+ * Split a free-text query into lower-cased, punctuation-stripped tokens.
+ * Used by problem and guarded description searches.
+ */
+function tokenize(input: string): string[] {
+  return (input || '')
+    .toLocaleLowerCase()
+    .split(/[^\p{L}\p{N}_-]+/u)
+    .filter((tk) => tk.length > 0);
+}
+
+/**
+ * M23.8 — guarded, deterministic description fallback for NAME-Shaped queries
+ * (e.g. "Phal species", a misspelled genus). Returns null when the query does
+ * not look like a botanical name or only short/noise tokens remain, so a phrase
+ * like "root rot" can never randomly collide with a species description.
+ */
+async function findNameShaped(query: string): Promise<OrchidSpeciesRow | null> {
+  const tokens = tokenize(query);
+  if (tokens.length === 0) return null;
+
+  // A botanical name is "Word[…] word" — require >= 2 words, or a single
+  // capitalized-looking token (genus). Pure symptom phrases won't look like names.
+  const looksLikeName =
+    tokens.length >= 2 ||
+    (/^[A-Z]/.test(query.trim()) && /^[A-Z][a-z]+$/.test(tokens[0]));
+  if (!looksLikeName) return null;
+
+  const meaningful = tokens.filter((tk) => tk.length >= 4);
+  if (meaningful.length === 0) return null;
+
+  const probe = [...meaningful].sort((a, b) => b.length - a.length).slice(0, 3);
+  let best: OrchidSpeciesRow | null = null;
+  for (const tk of probe) {
+    const g = escapeLiteral(tk);
+    const gSub = `*${g}*`;
+    const { data, error } = await supabase
+      .from('orchid_species')
+      .select('*')
+      .or(
+        `scientific_name.ilike.${gSub},genus.ilike.${gSub},species_name.ilike.${gSub},description.ilike.${gSub}`
+      )
+      .limit(10)
+      .order('scientific_name');
+    if (!error && (data || []).length > 0) {
+      const rows = (data || []) as unknown as OrchidSpeciesRow[];
+      const curatedCand = rows.filter((r) => (r.source || '').toLowerCase().includes('curated'));
+      if (curatedCand.length > 0) return pickBest(curatedCand);
+      if (!best) best = pickBest(rows);
+    }
+  }
+  return best;
+}
+
+/**
+ * M23.8 — search orchid_problems by problem_name / symptoms / possible_causes /
+ * treatment (exact real schema fields). Returns the single best row (exact
+ * problem_name beats symptom text match), or null when only a weak/description
+ * keyword happened to appear.
+ */
+async function findProblemsByTerm(
+  needle: string,
+  rawTokens: string[]
+): Promise<OrchidProblemRow | null> {
+  const len = needle.length;
+  const g = (x: string) => escapeLiteral(x);
+
+  // 1. Exact problem_name (deterministic priority).
+  const { data: nameHits, error: nameErr } = await supabase
+    .from('orchid_problems')
+    .select('*')
+    .ilike('problem_name', needle)
+    .order('severity');
+
+  if (nameErr) {
+    console.warn('[ORCHIA Knowledge] problem_name search error:', nameErr.message);
+    return null;
+  }
+  const nameRows = (nameHits || []) as unknown as OrchidProblemRow[];
+  if (nameRows.length > 0) return nameRows[0];
+
+  // 2. Substring match on a meaningful multi-char needle (min length 4)
+  // appearing verbatim in symptoms / possible_causes / treatment.
+  if (len >= 4) {
+    const sub = `*${g(needle)}*`;
+    const { data: symHits, error: symErr } = await supabase
+      .from('orchid_problems')
+      .select('*')
+      .or(`symptoms.ilike.${sub},possible_causes.ilike.${sub},treatment.ilike.${sub}`)
+      .order('severity');
+    if (!symErr && (symHits || []).length > 0) {
+      const hit = (symHits as unknown as OrchidProblemRow[])[0];
+      const hay = [hit.symptoms, hit.possible_causes, hit.treatment].filter(Boolean).join(' ').toLocaleLowerCase();
+      if (needle.toLocaleLowerCase().length >= 4 && hay.includes(needle.toLocaleLowerCase())) return hit;
+      return null;
+    }
+  }
+
+  // 3. Multiple meaningful tokens present in the same problem row (min 2),
+  // including a meaningful token of length >= 4. Helps RU free-text queries.
+  // Count per-token matches (a unique row matching >= 2 distinct tokens), so the
+  // multi-token tier is not defeated by result de-duplication across tokens.
+  const byTokenRow = new Map<string, Map<string, OrchidProblemRow>>();
+  for (const tk of rawTokens) {
+    const t = tk.toLocaleLowerCase();
+    if (t.length < 2) continue;
+    const tkSub = `*${g(tk)}*`;
+    const { data: rows, error } = await supabase
+      .from('orchid_problems')
+      .select('*')
+      .or(`problem_name.ilike.${tkSub},symptoms.ilike.${tkSub},possible_causes.ilike.${tkSub},treatment.ilike.${tkSub}`)
+      .limit(30);
+    if (error || !rows) continue;
+    const tokenMap = byTokenRow.get(t) || new Map<string, OrchidProblemRow>();
+    for (const r of rows as unknown as OrchidProblemRow[]) tokenMap.set(r.id as string, r);
+    byTokenRow.set(t, tokenMap);
+  }
+
+  // Deterministic ordering for tie-breaking: severity rank then id.
+  const severityRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const rankRow = (a: OrchidProblemRow) => {
+    const s = String(a.severity || '').toLocaleLowerCase();
+    const rank = severityRank[s] ?? 3;
+    return `${rank}_${String(a.id ?? '')}`;
+  };
+
+  // Collect every candidate row once, then score it by how many distinct
+  // meaningful tokens(>=4 chars) from the query land in that same row.
+  const rowIndex = new Map<string, OrchidProblemRow>();
+  for (const tokenMap of byTokenRow.values()) for (const [idString, row] of tokenMap) if (!rowIndex.has(idString)) rowIndex.set(idString, row);
+
+  let best: OrchidProblemRow | null = null;
+  let bestMeaningful = 0;
+  for (const [idString, row] of rowIndex) {
+    const meaningfulHits = rawTokens.filter((tk) => {
+      const t = tk.toLocaleLowerCase();
+      const tokenMap = byTokenRow.get(t);
+      if (t.length < 4 || !tokenMap || !tokenMap.has(idString)) return false;
+      return [row.problem_name, row.symptoms, row.possible_causes, row.treatment].filter(Boolean).some((f) =>
+        String(f).toLocaleLowerCase().includes(t));
+    }).length;
+    if (meaningfulHits >= 2 && meaningfulHits >= bestMeaningful) {
+      if (meaningfulHits > bestMeaningful || rankRow(row) < rankRow(best!)) {
+        bestMeaningful = meaningfulHits;
+        best = row;
+      }
+    }
+  }
+  if (best) return best;
+
+  // 4. No confident problem match.
+  return null;
+}
+
+/**
+ * M23.8 — problem-diagnosis branch of the retrieval. Searches `orchid_problems`
+ * using real schema fields (problem_name / symptoms / possible_causes /
+ * treatment), then resolves the owning species — without ever inventing care or
+ * pulling random species just because a keyword appears in a description.
+ */
+async function findProblemMatch(query: string): Promise<{ species: OrchidSpeciesRow } | null> {
+  const needle = (query || '').trim();
+  if (!needle) return null;
+  const tokens = tokenize(needle);
+  const problem = await findProblemsByTerm(needle, tokens);
+  if (!problem) return null;
+
+  const { data, error } = await supabase
+    .from('orchid_species')
+    .select('*')
+    .eq('id', problem.species_id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { species: data as unknown as OrchidSpeciesRow };
+}
+
+/**
+ * M23.2 — compact, FAIL-OPEN retrieval helper for the AI Doctor pipeline.
+ * Wraps searchOrchidKnowledge + buildOrchidKnowledgeContext into a single call
+ * that queries the Knowledge Base by species (exact match) and, if nothing was
+ * found, falls back to searching the natural-language symptom/description text.
+ *
+ * Returns a short, prompt-ready string of reference material to hand Gemini, or
+ * null when nothing relevant exists (or the Knowledge Base is unavailable/empty).
+ * Returning null keeps the existing AI flow 100% unchanged — never a hard failure.
+ */
+export interface KnowledgeRetrievalInput {
+  /** Scientific name / genus of the plant, when a collection plant is selected. */
+  species?: string | null;
+  /** Free-form user symptom description (used as a fallback search term). */
+  symptoms?: string;
+  /** UI locale used to localize the human-readable labels in the context. */
+  language?: 'ru' | 'en';
+}
+
+export async function fetchKnowledgeContext(input: KnowledgeRetrievalInput): Promise<string | null> {
+  const speciesTerm = (input.species || '').trim();
+  const symptomsTerm = (input.symptoms || '').trim();
+  const language: 'ru' | 'en' = input.language === 'ru' ? 'ru' : 'en';
+
+  try {
+    // 1. Prefer the species name (highest precision for care/diagnosis by kind).
+    if (speciesTerm) {
+      const kb = await searchOrchidKnowledge(speciesTerm);
+      if (kb) return buildOrchidKnowledgeContext(kb, language);
+    }
+    // 2. Fall back to the symptom text (matches genus/common names inside it).
+    if (symptomsTerm) {
+      const kb = await searchOrchidKnowledge(symptomsTerm);
+      if (kb) return buildOrchidKnowledgeContext(kb, language);
+    }
+  } catch (err) {
+    // Fail-open: retrieval errors must never break the AI Doctor consultation.
+    console.warn('[ORCHIA Knowledge] fetchKnowledgeContext error:', err);
+    return null;
+  }
+
+  return null;
 }
 
 /**
@@ -170,6 +500,13 @@ export function buildOrchidKnowledgeContext(
     }
   }
 
+  if (data.relatedSpecies && data.relatedSpecies.length > 0) {
+    lines.push(`${L.related}:`);
+    for (const rel of data.relatedSpecies) {
+      lines.push(`  - ${rel.scientific_name}`);
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -193,6 +530,7 @@ const EN_LABELS = {
   symptoms: 'Symptoms',
   causes: 'Causes',
   treatment: 'Treatment',
+  related: 'Varieties in this genus (reference)',
 };
 
 // Russian labels (localized, deterministic).
@@ -215,6 +553,7 @@ const RU_LABELS: typeof EN_LABELS = {
   symptoms: 'Симптомы',
   causes: 'Возможные причины',
   treatment: 'Лечение',
+  related: 'Другие виды этого рода (справочно)',
 };
 
 /**

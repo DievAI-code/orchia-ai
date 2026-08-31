@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { aiRouter } from '@/services/ai/aiRouter';
 import { Camera, Upload, Sparkles, Check, ChevronRight, ChevronLeft, ImagePlus } from 'lucide-react';
+import { compressImageFile } from '@/utils/image';
 
 export interface NewPlantData {
   name: string;
@@ -31,6 +32,7 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
   const [preview, setPreview] = useState('');
   const [identifying, setIdentifying] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     name: '',
@@ -43,13 +45,9 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
     notes: '',
   });
 
-  const toBase64 = useCallback((file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+  const toBase64 = useCallback(async (file: File): Promise<string> => {
+    // Downscale + compress before AI identification (smaller payload, faster request).
+    return compressImageFile(file);
   }, []);
 
   const handleFile = useCallback(
@@ -82,6 +80,10 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) handleFile(file);
+  };
+
+  const handleTakePhoto = () => {
+    cameraRef.current?.click();
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -135,6 +137,7 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
             <p className="text-sm text-slate-400">{t('add.step1Desc')}</p>
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleUpload} />
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
@@ -159,13 +162,14 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
                 <Button variant="glass" size="sm" onClick={handleTakePhoto} className="flex items-center gap-2">
                   <Camera className="w-4 h-4" /> {t('add.takePhoto')}
                 </Button>
-                <Button variant="glass" size="sm" onClick={handleTakePhoto} className="flex items-center gap-2">
+                <Button variant="glass" size="sm" onClick={() => fileRef.current?.click()} className="flex items-center gap-2">
                   <Upload className="w-4 h-4" /> {t('add.upload')}
                 </Button>
               </div>
             </div>
           </div>
         </div>
+      )}
 
       {/* STEP 2 — Plant info */}
       {step === 2 && (
@@ -308,4 +312,4 @@ function HealthPill({ score, label }: { score: number; label: string }) {
     </div>
   );
 }
-      )}
+

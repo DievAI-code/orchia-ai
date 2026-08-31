@@ -54,6 +54,7 @@ export function toOrchidPlant(row: PlantRow): OrchidPlant {
     cover_image: row.cover_image_url || undefined,
     next_care: '',
     last_watered: createdAt,
+    addedAt: createdAt,
     source: 'supabase',
   };
 }
