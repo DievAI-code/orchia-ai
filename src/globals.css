@@ -62,7 +62,37 @@
 
     --border: 260 30% 18%;
     --input: 260 30% 18%;
-    --ring: 174 73% 48%;
+        --ring: 174 73% 48%;
+
+    /* --- ORCHIA: LIVING HERBARIUM tokens --- */
+    --orchia-obsidian: 240 30% 6%;
+    --orchia-ink: 236 30% 9%;
+    --orchia-charcoal: 100 15% 16%;
+    --orchia-orchid: 258 45% 52%;
+    --orchia-moss: 160 18% 48%;
+    --orchia-copper: 25 50% 58%;
+    --orchia-bone: 50 30% 95%;
+    --orchia-bone-warm: 45 32% 92%;
+    --orchia-ai-violet: 260 52% 68%;
+    /* botanical status accents */
+    --orchia-accent-bloom: 265 48% 62%;
+    --orchia-accent-health: 160 20% 58%;
+    --orchia-accent-care: 30 58% 56%;
+  }
+
+  .dark {
+    --orchia-obsidian: 236 30% 4%;
+    --orchia-ink: 235 30% 6%;
+    --orchia-charcoal: 240 22% 11%;
+    --orchia-orchid: 258 45% 62%;
+    --orchia-moss: 160 18% 54%;
+    --orchia-copper: 25 55% 62%;
+    --orchia-bone: 50 30% 93%;
+    --orchia-bone-warm: 45 32% 90%;
+    --orchia-ai-violet: 260 52% 72%;
+    --orchia-accent-bloom: 265 48% 64%;
+    --orchia-accent-health: 160 20% 60%;
+    --orchia-accent-care: 30 58% 58%;
   }
 }
 
