@@ -495,7 +495,7 @@ export default function Index() {
         cover_image_url: addImage || null,
         health_score: addDetected?.health_score ?? 75,
         health_status: addDetected?.health_status ?? 'healthy',
-        bloom_status: 'unknown',
+        bloom_status: 'resting',
         notes:
           [addInfo.location, addInfo.potSize, addInfo.substrate, addInfo.notes].filter(Boolean).join(' · ') || null,
       });
