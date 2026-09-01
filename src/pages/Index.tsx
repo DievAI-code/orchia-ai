@@ -4,8 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 
 import { aiRouter } from '@/services/ai/aiRouter';
 import { supabaseService } from '@/services/supabaseService';
+import { profileService } from '@/services/profileService';
 import { wateringService } from '@/services/wateringService';
 import { founderService } from '@/services/founderService';
+import { validateNickname } from '@/utils/nicknameValidation';
 import { searchOrchidKnowledge, buildOrchidKnowledgeContext, fetchKnowledgeContext, OrchidKnowledge } from '@/services/orchidKnowledgeService';
 import type { WateringStatus, WateringLogRow } from '@/types/watering';
 import { toOrchidPlant } from '@/services/plantAdapter';
@@ -73,6 +75,8 @@ import {
   Lock,
   Info,
   Feather,
+  Globe,
+  Loader2,
   ImagePlus,
   ClipboardList,
   Droplets,
@@ -120,7 +124,7 @@ function localizeSign(ctx: LocalizeCtx, sign: string): string {
 export default function Index() {
   const { t, language } = useTranslation();
 
-  const { user, signOut } = useAuth();
+  const { user, session, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -197,7 +201,7 @@ export default function Index() {
 
   // Profile display helpers (derived from the authenticated user).
   const displayName =
-    (user?.user_metadata?.full_name as string) || user?.email?.split('@')[0] || t('profile.userName');
+    (user?.user_metadata?.full_name as string) || user?.email?.split('@')[0] || t('profile.guestName');
   const displayEmail = user?.email || '';
   const initials =
     (displayName
@@ -205,6 +209,129 @@ export default function Index() {
       .map((p) => (p[0] || '').toUpperCase())
       .slice(0, 2)
       .join('') || 'OA');
+
+  // ===== Real user profile (profiles table, created by handle_new_user trigger) =====
+  const [profileRow, setProfileRow] = useState<Database['public']['Tables']['profiles']['Row'] | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  // Edit form state
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editNickname, setEditNickname] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [editVisibility, setEditVisibility] = useState<'public' | 'private'>('public');
+  const [nicknameError, setNicknameError] = useState<string | null>(null);
+
+  const profileName = profileRow?.name || displayName;
+  const profileNickname = profileRow?.nickname ?? null;
+  const profileInitials =
+    (profileName
+      .split(' ')
+      .map((p) => (p[0] || '').toUpperCase())
+      .slice(0, 2)
+      .join('') || initials || 'OA');
+
+  const loadProfile = useMemo(
+    () =>
+      async function () {
+        if (!user) {
+          setProfileRow(null);
+          setProfileLoading(false);
+          return;
+        }
+        setProfileLoading(true);
+        setProfileError(null);
+        try {
+          const row = await profileService.getCurrentProfile();
+          if (!row) {
+            setProfileRow(null);
+            setProfileError(t('profile.missingProfile'));
+          } else {
+            setProfileRow(row);
+          }
+        } catch (e) {
+          console.error('[ORCHIA] loadProfile error', e);
+          setProfileError(t('profile.loadFailed'));
+        } finally {
+          setProfileLoading(false);
+        }
+      },
+    [user, t]
+  );
+
+  useEffect(() => {
+    loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadProfile, user]);
+
+  const resetEditForm = (row: NonNullable<typeof profileRow>) => {
+    setEditName(row.name ?? '');
+    setEditNickname(row.nickname ?? '');
+    setEditBio(row.bio ?? '');
+    setEditVisibility(row.visibility === 'private' ? 'private' : 'public');
+    setNicknameError(null);
+  };
+
+  const handleStartEdit = () => {
+    if (!profileRow) return;
+    resetEditForm(profileRow);
+    setIsEditingProfile(true);
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditingProfile(false);
+    setNicknameError(null);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!profileRow) return;
+    setNicknameError(null);
+
+    // Validate nickname via the single reusable helper.
+    let nicknameToSave: string | null = null;
+    if (editNickname.trim() !== '') {
+      const nickResult = validateNickname(editNickname);
+      if (nickResult.status === 'ok') {
+        nicknameToSave = nickResult.value;
+      } else {
+        if (nickResult.reason === 'invalid_chars') setNicknameError(t('profile.error.nicknameInvalid'));
+        else if (nickResult.reason === 'too_short') setNicknameError(t('profile.error.nicknameTooShort'));
+        else if (nickResult.reason === 'too_long') setNicknameError(t('profile.error.nicknameTooLong'));
+        return;
+      }
+    }
+
+    setIsSavingProfile(true);
+    try {
+      const result = await profileService.updateCurrentProfile({
+        name: editName.trim() || null,
+        nickname: nicknameToSave,
+        bio: editBio.trim() || null,
+        avatar_url: profileRow.avatar_url,
+        visibility: editVisibility,
+      });
+
+      if (result.ok) {
+        setProfileRow(result.profile);
+        setIsEditingProfile(false);
+        showSuccess(t('profile.saved'));
+      } else if (result.code === 'nickname_taken') {
+        setNicknameError(t('profile.error.nicknameTaken'));
+      } else if (result.code === 'missing_profile') {
+        setProfileError(t('profile.missingProfile'));
+      } else if (result.code === 'unauthenticated') {
+        setProfileError(t('profile.loadFailed'));
+      } else {
+        showError(t('error.generic'));
+      }
+    } catch {
+      showError(t('error.generic'));
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const [selectedPlant, setSelectedPlant] = useState<OrchidPlant | null>(null);
 
@@ -853,7 +980,7 @@ export default function Index() {
   };
 
   // M17 Information Architecture — grouped destinations with section labels.
-  const navGroups: { section: string | null; items: { id: TabId; label: string; icon: typeof Home; badge?: string }[] }[] = [
+  const navGroups: { section: string | null; items: { id: TabId; label: string; icon: typeof Home; badge?: string; route?: string }[] }[] = [
     // MAIN
     {
       section: t('m17.groupMain'),
@@ -2850,21 +2977,141 @@ export default function Index() {
               {/* Avatar header */}
               <div className="orch-glass rounded-3xl p-6 sm:p-7 flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]">
-                  {initials}
+                  {isEditingProfile && editName.trim()
+                    ? (editName.trim().split(' ').map((p) => (p[0] || '').toUpperCase()).slice(0, 2).join('') || 'OA')
+                    : profileInitials}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-lg font-bold text-white truncate">{displayName}</h3>
-                  <p className="text-xs text-slate-400 truncate">{displayEmail}</p>
+                  <h3 className="text-lg font-bold text-white truncate">
+                    {isEditingProfile ? editName.trim() || '—' : profileName}
+                  </h3>
+                  <p className="text-xs text-slate-400 truncate">
+                    {profileNickname ? `@${profileNickname}` : displayEmail}
+                  </p>
                 </div>
               </div>
 
               {/* Personal */}
               <section className="space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.personalInfo')}</h2>
-                <div className="orch-glass rounded-2xl divide-y divide-white/10">
-                  <ProfileRow icon={User} label={t('profile.name')} value={displayName} />
-                  <ProfileRow icon={LogOut} label={t('profile.email')} value={displayEmail} />
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.personalInfo')}</h2>
+                  {!isEditingProfile && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleStartEdit}
+                      className="border-white/15 text-slate-200 hover:bg-white/10 rounded-xl h-8 text-xs"
+                    >
+                      {t('profile.edit')}
+                    </Button>
+                  )}
                 </div>
+
+                {isEditingProfile ? (
+                  <div className="orch-glass rounded-2xl p-4 space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400">{t('profile.name')}</label>
+                      <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="liquid-input" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400">{t('profile.nickname')}</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">@</span>
+                        <Input
+                          value={editNickname}
+                          onChange={(e) => setEditNickname(e.target.value.replace(/^@+/, ''))}
+                          className="liquid-input pl-7"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500">{t('profile.nicknameHint')}</p>
+                      {nicknameError && (
+                        <p className="text-xs text-rose-300 flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5" /> {nicknameError}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400">{t('profile.bio')}</label>
+                      <Textarea
+                        value={editBio}
+                        onChange={(e) => setEditBio(e.target.value)}
+                        className="liquid-input min-h-[80px]"
+                        placeholder={t('profile.bioPlaceholder')}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400">{t('profile.visible')}</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditVisibility('public')}
+                          className={`rounded-2xl p-3 text-left border transition-colors ${
+                            editVisibility === 'public'
+                              ? 'border-orchia-turquoise bg-orchia-turquoise/10'
+                              : 'border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="text-sm font-bold text-white flex items-center gap-1.5">
+                            <Globe className="w-3.5 h-3.5" /> {t('profile.visibility.public')}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.publicDesc')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditVisibility('private')}
+                          className={`rounded-2xl p-3 text-left border transition-colors ${
+                            editVisibility === 'private'
+                              ? 'border-orchia-turquoise bg-orchia-turquoise/10'
+                              : 'border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="text-sm font-bold text-white flex items-center gap-1.5">
+                            <Lock className="w-3.5 h-3.5" /> {t('profile.visibility.private')}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.privateDesc')}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2.5 pt-1">
+                      <Button
+                        variant="outline"
+                        onClick={handleCancelEdit}
+                        disabled={isSavingProfile}
+                        className="border-white/15 text-slate-200 hover:bg-white/10 rounded-xl"
+                      >
+                        {t('common.cancel')}
+                      </Button>
+                      <Button
+                        onClick={handleSaveProfile}
+                        disabled={isSavingProfile}
+                        className="orchia-gradient-btn rounded-xl disabled:opacity-60"
+                      >
+                        {isSavingProfile && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                        {isSavingProfile ? t('profile.saving') : t('common.save')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="orch-glass rounded-2xl divide-y divide-white/10">
+                    <ProfileRow icon={User} label={t('profile.name')} value={profileName} />
+                    {profileNickname ? (
+                      <ProfileRow icon={User} label={t('profile.nickname')} value={`@${profileNickname}`} />
+                    ) : null}
+                    {profileRow?.bio ? (
+                      <ProfileRow icon={Feather} label={t('profile.bio')} value={profileRow.bio} />
+                    ) : null}
+                    <ProfileRow
+                      icon={profileRow?.visibility === 'private' ? Lock : Globe}
+                      label={t('profile.visible')}
+                      value={profileRow?.visibility === 'private' ? t('profile.visibility.private') : t('profile.visibility.public')}
+                    />
+                    <ProfileRow icon={LogOut} label={t('profile.email')} value={displayEmail} />
+                  </div>
+                )}
               </section>
 
               {/* Preferences */}
@@ -2892,20 +3139,6 @@ export default function Index() {
                     </div>
                     <span className="text-xs text-slate-300 capitalize">{t('profile.darkMode')}</span>
                   </div>
-                </div>
-              </section>
-
-              {/* Security */}
-              <section className="space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.security')}</h2>
-                <div className="orch-glass rounded-2xl">
-                  <Link
-                    to="/settings/security"
-                    className="flex items-center gap-3 px-4 py-3.5 text-sm text-white hover:bg-white/5 rounded-2xl transition-colors"
-                  >
-                    <Lock className="w-4 h-4 text-amber-300" />
-                    <span>{t('profile.password')}</span>
-                  </Link>
                 </div>
               </section>
 

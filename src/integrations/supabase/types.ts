@@ -493,6 +493,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
           variety: string | null
+          visibility: string
         }
         Insert: {
           acquired_at?: string | null
@@ -510,6 +511,7 @@ export type Database = {
           updated_at?: string | null
           user_id: string
           variety?: string | null
+          visibility?: string
         }
         Update: {
           acquired_at?: string | null
@@ -527,36 +529,142 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           variety?: string | null
+          visibility?: string
         }
         Relationships: []
+      }
+      conversation_participants: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string | null
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          created_at: string
+          conversation_id: string
+          edited_at: string | null
+          id: string
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          conversation_id: string
+          edited_at?: string | null
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          conversation_id?: string
+          edited_at?: string | null
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
           ai_limit_override: number | null
           avatar_url: string | null
+          bio: string | null
           created_at: string | null
           id: string
           name: string | null
+          nickname: string | null
           plan: string | null
           updated_at: string | null
+          visibility: string
         }
         Insert: {
           ai_limit_override?: number | null
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
           id: string
           name?: string | null
+          nickname?: string | null
           plan?: string | null
           updated_at?: string | null
+          visibility?: string
         }
         Update: {
           ai_limit_override?: number | null
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
           id?: string
           name?: string | null
+          nickname?: string | null
           plan?: string | null
           updated_at?: string | null
+          visibility?: string
         }
         Relationships: []
       }
@@ -729,6 +837,33 @@ export type Database = {
         }[]
       }
       is_founder: { Args: never; Returns: boolean }
+      list_my_conversations: {
+        Args: never
+        Returns: {
+          conversation_id: string
+          other_user_id: string
+          other_name: string | null
+          other_nickname: string | null
+          other_avatar_url: string | null
+          last_message: string | null
+          last_message_at: string | null
+        }[]
+      }
+      start_conversation: { Args: { p_other_user_id: string }; Returns: string }
+      get_conversation_messages: {
+        Args: { p_conversation_id: string }
+        Returns: {
+          id: string
+          conversation_id: string
+          sender_id: string
+          sender_name: string | null
+          sender_nickname: string | null
+          sender_avatar_url: string | null
+          body: string
+          created_at: string
+          edited_at: string | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

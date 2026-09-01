@@ -18,6 +18,9 @@ const AdminDiagnostics = lazy(() => import("./pages/AdminDiagnostics"));
 const Founder = lazy(() => import("./pages/Founder"));
 const WateringPage = lazy(() => import("./pages/WateringPage"));
 const Premium = lazy(() => import("./pages/Premium"));
+const ExplorePage = lazy(() => import("./pages/Explore"));
+const MessagesPage = lazy(() => import("./pages/Messages"));
+const UserPublicProfilePage = lazy(() => import("./pages/UserPublicProfile"));
 
 const queryClient = new QueryClient();
 
@@ -34,9 +37,12 @@ const App = () => (
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/founder" element={<FounderRoute><Founder /></FounderRoute>} />
-                <Route path="/admin/ai-diagnostics" element={<ProtectedRoute><AdminDiagnostics /></ProtectedRoute>} />
+                <Route path="/admin/ai-diagnostics" element={<FounderRoute><AdminDiagnostics /></FounderRoute>} />
                 <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
                 <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />
+                <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
+                <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+                <Route path="/u/:nickname" element={<ProtectedRoute><UserPublicProfilePage /></ProtectedRoute>} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
