@@ -47,11 +47,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
       <div className="flex flex-col flex-1 min-h-0 p-4">
         {/* Brand */}
         <div className="flex items-center justify-between px-1.5 pt-0.5">
-          <OrchiaLogo size="md" />
+          <OrchiaLogo size="md" animate="rest" />
           <LanguageSwitcher />
         </div>
 
-        {/* Navigation */}
+        {/* Navigation — Living Herbarium specimen nav */}
         <div className="flex-1 min-h-0 overflow-y-auto orch-scroll-thin space-y-4 mt-4">
           <nav className="space-y-0.5" aria-label="Main">
             {main.map((item) => {
@@ -63,29 +63,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
                   type="button"
                   onClick={() => onNavigate(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`orch-nav-item ${isActive ? 'orch-nav-item-active' : ''} ${item.primary && !isActive ? 'orch-nav-primary' : ''}`}
+                  className={`herb-nav-item ${isActive ? 'herb-nav-item-active' : ''}`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'orch-nav-icon' : ''}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[var(--orchia-orchid)]' : ''}`} />
                   <span className="truncate">{item.label}</span>
-                  {item.primary && (
-                    <span className="ml-auto orch-nav-dot" />
-                  )}
+                  {item.primary && isActive && <span className="orch-nav-dot" />}
                 </button>
               );
             })}
           </nav>
 
           <div className="pt-1 border-t border-white/5">
-            <div className="orch-nav-group-label px-2.5 pb-1.5 pt-2">
+            <div className="herb-specimen-meta px-2.5 pb-1.5 pt-2">
               {t('language') === 'ru' ? 'Настройки' : 'Settings'}
             </div>
             <nav className="space-y-0.5">
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
-                className={`orch-nav-item ${active === 'profile' ? 'orch-nav-item-active' : ''}`}
+                className={`herb-nav-item ${active === 'profile' ? 'herb-nav-item-active' : ''}`}
               >
-                <User className="w-4 h-4" />
+                <User className={`w-4 h-4 ${active === 'profile' ? 'text-[var(--orchia-orchid)]' : ''}`} />
                 <span>{t('profile.title')}</span>
               </button>
             </nav>
@@ -105,8 +103,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
             </button>
           )}
           <div className="flex items-center gap-2 px-3 text-[11px] text-slate-500">
-            <Leaf className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="truncate">ORCHIA AI</span>
+            <Leaf className="w-3.5 h-3.5 text-[var(--orchia-moss)]" />
+            <span className="truncate">ORCHIA · Living Herbarium</span>
           </div>
         </div>
       </div>

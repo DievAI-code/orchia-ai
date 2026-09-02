@@ -4,12 +4,15 @@ interface OrchiaLogoProps {
   variant?: 'full' | 'icon' | 'monochrome' | 'gradient';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  /** Living Herbarium animation state (optional; defaults to 'rest'). */
+  animate?: 'rest' | 'bloom' | 'ai' | 'success' | 'loading' | 'static';
 }
 
 export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({
   variant = 'full',
   size = 'md',
   className = '',
+  animate = 'rest',
 }) => {
   const sizeMap = {
     sm: { icon: 24, text: 'text-lg', sub: 'text-[9px]' },
@@ -20,10 +23,18 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({
 
   const { icon: iconSize, text: textSize, sub: subSize } = sizeMap[size];
 
+  // Living Herbarium emblem state -> CSS class (all in globals.css, reduced-motion safe).
+  const stateClass =
+    animate === 'rest' ? 'orchia-breathe'
+    : animate === 'bloom' ? 'orchia-bloom'
+    : animate === 'ai' ? 'orchia-ai-state'
+    : animate === 'success' ? 'orchia-success-pulse'
+    : animate === 'loading' ? 'orchia-loading-form' : '';
+
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      {/* Orchid Flower & Neural Spark SVG */}
-      <div className="relative flex items-center justify-center flex-shrink-0 orch-logo-breathe">
+      {/* Orchid Flower emblem */}
+      <div className={`relative flex items-center justify-center flex-shrink-0 ${stateClass || 'orch-logo-breathe'}`}>
         <svg
           width={iconSize}
           height={iconSize}
@@ -34,64 +45,25 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({
         >
           <defs>
             <linearGradient id="orchiaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#21D4C4" />
-              <stop offset="50%" stopColor="#F59BC8" />
-              <stop offset="100%" stopColor="#8B7CF6" />
+              <stop offset="0%" stopColor="#9D7198" />
+              <stop offset="100%" stopColor="#E8E5DF" />
             </linearGradient>
             <linearGradient id="orchiaPetalSoft" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#8CEFE4" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#B9A7F7" stopOpacity="0.8" />
+              <stop offset="0%" stopColor="#9D7198" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#E8E5DF" stopOpacity="0.6" />
             </linearGradient>
           </defs>
 
-          {/* Upper Dorsal Sepal */}
-          <path
-            d="M24 5C27 11 29 17 24 23C19 17 21 11 24 5Z"
-            fill="url(#orchiaGrad)"
-            opacity="0.95"
-          />
-
-          {/* Left Lateral Petal */}
-          <path
-            d="M10 16C16 16 22 20 22 25C17 26 11 24 10 16Z"
-            fill="url(#orchiaPetalSoft)"
-          />
-
-          {/* Right Lateral Petal */}
-          <path
-            d="M38 16C32 16 26 20 26 25C31 26 37 24 38 16Z"
-            fill="url(#orchiaPetalSoft)"
-          />
-
-          {/* Lower Left Sepal */}
-          <path
-            d="M13 27C17 29 20 35 22 39C17 38 14 34 13 27Z"
-            fill="url(#orchiaGrad)"
-            opacity="0.85"
-          />
-
-          {/* Lower Right Sepal */}
-          <path
-            d="M35 27C31 29 28 35 26 39C31 38 34 34 35 27Z"
-            fill="url(#orchiaGrad)"
-            opacity="0.85"
-          />
-
-          {/* Center Lip (Labellum) with elegant curves */}
-          <path
-            d="M20 25C20 29 22 34 24 36C26 34 28 29 28 25C26 27 22 27 20 25Z"
-            fill="#F59BC8"
-          />
-
-          {/* AI Neural Spark Core */}
+          <path d="M24 5C27 11 29 17 24 23C19 17 21 11 24 5Z" fill="url(#orchiaGrad)" opacity="0.95" />
+          <path d="M10 16C16 16 22 20 22 25C17 26 11 24 10 16Z" fill="url(#orchiaPetalSoft)" />
+          <path d="M38 16C32 16 26 20 26 25C31 26 37 24 38 16Z" fill="url(#orchiaPetalSoft)" />
+          <path d="M13 27C17 29 20 35 22 39C17 38 14 34 13 27Z" fill="url(#orchiaGrad)" opacity="0.85" />
+          <path d="M35 27C31 29 28 35 26 39C31 38 34 34 35 27Z" fill="url(#orchiaGrad)" opacity="0.85" />
+          <path d="M20 25C20 29 22 34 24 36C26 34 28 29 28 25C26 27 22 27 20 25Z" fill="#E8E5DF" />
           <circle cx="24" cy="24" r="2.8" fill="#FFFFFF" />
-          <circle cx="24" cy="24" r="1.5" fill="#21D4C4" />
-          
-          {/* Subtle sparkles */}
-          <path
-            d="M36 8L37 10L39 11L37 12L36 14L35 12L33 11L35 10L36 8Z"
-            fill="#21D4C4"
-          />
+          <circle cx="24" cy="24" r="1.5" fill="#9D7198" />
+          <path d="M36 8L37 10L39 11L37 12L36 14L35 12L33 11L35 10L36 8Z" fill="#A87C5E" />
+          {animate === 'ai' && <circle cx="24" cy="24" r="16" stroke="#7B6B9E" strokeWidth="1" strokeDasharray="3 5" fill="none" className="animate-[spin_4s_linear_infinite]" />}
         </svg>
       </div>
 
@@ -99,15 +71,15 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({
       {variant !== 'icon' && (
         <div className="flex flex-col leading-tight">
           <div className="flex items-center gap-1.5 font-bold tracking-wider">
-            <span className={`font-semibold tracking-[0.18em] text-orchia-violet dark:text-white ${textSize}`}>
+            <span className={`orch-title tracking-[0.14em] ${textSize}`}>
               ORCHIA
             </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orchia-soft text-orchia-purple border border-orchia-lilac/30">
+            <span className="herb-specimen-meta px-1.5 py-0.5 rounded-full border border-white/15 text-[9px]">
               AI
             </span>
           </div>
-          <span className={`tracking-widest uppercase font-medium text-slate-400 dark:text-slate-500 ${subSize}`}>
-            Botanical Intelligence
+          <span className={`herb-specimen-meta tracking-widest ${subSize}`}>
+            Living Herbarium
           </span>
         </div>
       )}

@@ -331,11 +331,11 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
       ) : (
         <div className="space-y-4">
           {visiblePosts.map((post) => (
-            <article key={post.id} className="orch-glass rounded-3xl p-5 space-y-3">
+            <article key={post.id} className="herb-specimen-frame space-y-3 p-5">
               <div className="flex items-center justify-between gap-3">
                 {post.author?.nickname ? (
                   <Link to={`/u/${encodeURIComponent(post.author.nickname)}`} className="flex items-center gap-3 min-w-0 group">
-                    <div className="w-9 h-9 rounded-full orchia-gradient-btn flex items-center justify-center text-white text-xs font-bold shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[var(--orchia-orchid)]/30 flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {authorName(post).charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">

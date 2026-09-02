@@ -145,6 +145,79 @@
     }
   }
 
+  /* ---- Living Herbarium: navigation ---- */
+  .herb-nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.55rem 0.9rem;
+    border-radius: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(var(--orch-c-text, 232, 229, 223), 0.72);
+    border-left: 2px solid transparent;
+    transition: color var(--orch-motion-normal), background var(--orch-motion-normal), border-color var(--orch-motion-normal);
+  }
+  .herb-nav-item:hover {
+    color: var(--orchia-bone);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .herb-nav-item-active {
+    color: var(--orchia-bone);
+    border-left-color: var(--orchia-orchid);
+    background: linear-gradient(90deg, rgba(157,113,152,0.16), rgba(157,113,152,0));
+  }
+  .herb-nav-item .orch-nav-dot {
+    margin-left: auto;
+    width: 4px; height: 4px;
+    border-radius: 9999px;
+    background: var(--orchia-copper);
+    opacity: 0.9;
+  }
+
+  /* ---- Living Herbarium: specimen record ---- */
+  .herb-specimen-frame {
+    position: relative;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid rgba(232,229,223,0.08);
+  }
+  .herb-specimen-meta {
+    font-family: 'Inter', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.62rem;
+    color: var(--orchia-copper);
+  }
+  .herb-specimen-id {
+    font-family: 'Playfair Display', serif;
+    letter-spacing: 0.04em;
+    color: rgba(232,229,223,0.55);
+  }
+
+  /* button actions flush, editorial */
+  .herb-action-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: rgba(232,229,223,0.8);
+    border: 1px solid rgba(232,229,223,0.12);
+    border-radius: 9999px;
+    padding: 0.3rem 0.75rem;
+    background: rgba(255,255,255,0.03);
+    transition: color var(--orch-motion-micro), border-color var(--orch-motion-micro), background var(--orch-motion-micro);
+  }
+  .herb-action-chip:hover {
+    color: var(--orchia-bone);
+    border-color: rgba(157,113,152,0.5);
+    background: rgba(157,113,152,0.12);
+  }
+
     --destructive: 345 82% 58%;
     --destructive-foreground: 0 0% 100%;
 

@@ -72,16 +72,16 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
 
   const healthTone =
     plant.health_score >= 85
-      ? 'text-emerald-300'
+      ? 'text-[var(--orchia-moss)]'
       : plant.health_score >= 70
-        ? 'text-amber-300'
+        ? 'text-[var(--orchia-copper)]'
         : 'text-rose-300';
 
   const healthBarClass =
     plant.health_score >= 85
-      ? 'bg-emerald-400'
+      ? 'bg-[var(--orchia-moss)]'
       : plant.health_score >= 70
-        ? 'bg-amber-400'
+        ? 'bg-[var(--orchia-copper)]'
         : 'bg-rose-400';
 
   const healthLabel = () => {
@@ -96,7 +96,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
       case 'blooming':
         return { text: t('bloom.blooming'), style: 'bg-pink-500/20 text-pink-200 border-pink-400/30' };
       case 'budding':
-        return { text: t('bloom.budding'), style: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/25' };
+        return { text: t('bloom.budding'), style: 'bg-[var(--orchia-moss)]/15 text-[var(--orchia-moss)] border-[var(--orchia-moss)]/30' };
       default:
         return { text: t('bloom.resting'), style: 'bg-slate-500/15 text-slate-300 border-slate-400/25' };
     }
@@ -173,7 +173,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
           </div>
 
           <div className={`flex items-center gap-1.5 backdrop-blur-md bg-black/35 px-2.5 py-1 rounded-full text-xs font-bold border border-white/15 ${healthTone}`}>
-            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-emerald-400' : plant.health_score >= 70 ? 'bg-amber-400' : 'bg-rose-400'} shadow-[0_0_8px_currentColor]`} />
+            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-\[var\(--orchia-moss\)\]' : plant.health_score >= 70 ? 'bg-\[var\(--orchia-copper\)\]' : 'bg-rose-400'} shadow-[0_0_8px_currentColor]`} />
             {plant.health_score}
           </div>
         </div>
@@ -296,7 +296,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
               e.stopPropagation();
               onWatering?.(plant);
             }}
-            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg py-1.5 transition-colors"
+            className="herb-action-chip"
           >
             <Droplet className="w-3 h-3" />
             <span>{t('pd.care')}</span>
