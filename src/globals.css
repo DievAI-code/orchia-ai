@@ -57,6 +57,94 @@
     --accent: 330 81% 78%;
     --accent-foreground: 260 45% 8%;
 
+  /* LIVING HERBARIUM DESIGN SYSTEM */
+  .dark {
+    --orchia-obsidian: #0A0A0A;
+    --orchia-ink: #111312;
+    --orchia-orchid: #9D7198;
+    --orchia-moss: #4A5B4D;
+    --orchia-copper: #A87C5E;
+    --orchia-bone: #E8E5DF;
+    --orchia-ai-violet: #7B6B9E;
+  }
+
+  /* Motion Tokens */
+  :root {
+    --orch-motion-micro: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --orch-motion-normal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    --orch-motion-organic: 800ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* Core Surfaces */
+  .orch-panel {
+    background: rgba(17, 19, 18, 0.7);
+    border: 1px solid rgba(157, 113, 152, 0.15);
+    box-shadow: inset 0 1px 0 rgba(232, 229, 223, 0.05), 0 4px 20px rgba(0,0,0,0.4);
+    backdrop-filter: blur(12px);
+    border-radius: 0.5rem;
+  }
+
+  .orch-specimen-card {
+    background: var(--orchia-ink);
+    border: 1px solid rgba(232, 229, 223, 0.08);
+    transition: transform var(--orch-motion-normal), border-color var(--orch-motion-normal);
+  }
+  .orch-specimen-card:hover {
+    border-color: rgba(157, 113, 152, 0.4);
+    transform: translateY(-2px);
+  }
+
+  /* Typography */
+  .orch-title {
+    font-family: 'Playfair Display', serif;
+    letter-spacing: -0.02em;
+    color: var(--orchia-bone);
+  }
+  
+  .orch-meta-label {
+    font-family: 'Inter', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--orchia-copper);
+  }
+
+  /* Emblem Animations */
+  @keyframes orchia-breathe {
+    0%, 100% { transform: scale(1); opacity: 0.8; filter: brightness(1); }
+    50% { transform: scale(1.02); opacity: 1; filter: brightness(1.2); }
+  }
+  .orchia-breathe {
+    animation: orchia-breathe 8s ease-in-out infinite;
+  }
+
+  @keyframes orchia-bloom {
+    0% { transform: scale(0.95); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .orchia-bloom {
+    animation: orchia-bloom 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  @keyframes orchia-scan {
+    0% { transform: translateY(-100%); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+  .orchia-scan-line {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent, rgba(123, 107, 158, 0.4), transparent);
+    animation: orchia-scan 2.5s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orchia-breathe, .orchia-bloom, .orchia-scan-line {
+      animation: none !important;
+      transform: none !important;
+    }
+  }
+
     --destructive: 345 82% 58%;
     --destructive-foreground: 0 0% 100%;
 
