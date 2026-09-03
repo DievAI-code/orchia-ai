@@ -120,10 +120,10 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
         }
       }}
       aria-label={`${plant.name} — ${plant.species}`}
-      className="orch-glass orch-glass-hover orch-card-lift group relative rounded-3xl overflow-hidden cursor-pointer flex flex-col"
+      className="orch-specimen-card group relative rounded-3xl overflow-hidden cursor-pointer flex flex-col"
     >
       {/* Cover Image */}
-      <div className="relative h-56 w-full overflow-hidden bg-slate-900/60">
+      <div className="relative h-56 w-full overflow-hidden bg-[var(--orchia-ink)]/40 backdrop-blur-sm">
         {plant.cover_image ? (
           <img
             src={plant.cover_image}
