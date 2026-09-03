@@ -1,155 +1,26 @@
-import React, { useState } from 'react';
-import { ShoppingBag, Search, Sparkles, Store } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ImagePlus, Loader2, Pencil, Plus, Search, Store, Trash2, X } from 'lucide-react';
 import { useTranslation } from '@/i18n';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { marketplaceService, type MarketplaceListing } from '@/services/marketplaceService';
+import { supabase } from '@/integrations/supabase/client';
 
-const CATEGORY_KEYS = [
-  'catOrchids',
-  'catPlants',
-  'catPots',
-  'catSubstrate',
-  'catLighting',
-  'catFertilizers',
-  'catHumidity',
-  'catTools',
-  'catAccessories',
-] as const;
-
-const CATEGORY_ICONS: Record<string, string> = {
-  catOrchids: '🌸',
-  catPlants: '🪴',
-  catPots: '🏺',
-  catSubstrate: '🪵',
-  catLighting: '💡',
-  catFertilizers: '🧪',
-  catHumidity: '💧',
-  catTools: '🧰',
-  catAccessories: '📦',
-};
-
-const ACTIONS = [
-  { key: 'actionBuy', sub: 'actionBuyDesc', icon: '🛒' },
-  { key: 'actionSell', sub: 'actionSellDesc', icon: '✨' },
-  { key: 'actionTrade', sub: 'actionTradeDesc', icon: '🤝' },
-  { key: 'actionGive', sub: 'actionGiveDesc', icon: '🎁' },
-] as const;
-
-interface MarketplaceProps {
-  /** Optional: navigate to AI Doctor. */
-  onAskDoctor?: () => void;
-}
-
-/**
- * M19 — ORCHIA Market (premium marketplace UX shell).
- * Buy · Sell · Trade · Give. UX is prepared for a future backend, but NO fake
- * listings, sellers or products are rendered. With no data the screen shows a
- * meaningful premium "ready to open" empty state.
- */
-export const Marketplace: React.FC<MarketplaceProps> = () => {
+export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string | null>(null);
-
-  return (
-    <div className="space-y-8 animate-in fade-in-50 duration-300">
-      {/* HERO */}
-      <div className="relative rounded-3xl overflow-hidden orch-glass border border-white/10 p-6 sm:p-10">
-        <div className="pointer-events-none absolute -top-24 -right-14 w-72 h-72 bg-orchia-purple/25 rounded-full blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-14 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl" />
-        <div className="relative max-w-2xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-orchia-turquoise backdrop-blur-md">
-            <Store className="w-3.5 h-3.5" />
-            <span>{t('marketplace.futureBadge')}</span>
-          </div>
-          <h1 className="orch-gradient-text text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            {t('marketplace.marketTitle')}
-          </h1>
-          <p className="text-sm sm:text-base text-slate-300 font-light leading-relaxed max-w-xl">
-            {t('marketplace.marketSubtitle')}
-          </p>
-
-          {/* Main actions — Buy / Sell / Trade / Give */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            {ACTIONS.map((a) => (
-              <button
-                key={a.key}
-                className="text-left rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all p-4 group"
-                aria-label={t(`marketplace.${a.key}`)}
-              >
-                <div className="text-xl mb-2">{a.icon}</div>
-                <div className="text-sm font-bold text-white">{t(`marketplace.${a.key}`)}</div>
-                <div className="text-[10px] text-slate-400 mt-1 leading-snug">{t(`marketplace.${a.sub}`)}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* PREMIUM SEARCH */}
-      <div className="relative max-w-xl">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('marketplace.searchPlaceholder2')}
-          aria-label={t('marketplace.searchPlaceholder2')}
-          className="orch-input pl-11 rounded-2xl h-12 text-sm"
-        />
-      </div>
-
-      {/* CATEGORIES */}
-      <div>
-        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">
-          {t('marketplace.categories')}
-        </h3>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('marketplace.categories')}>
-          {CATEGORY_KEYS.map((c) => {
-            const active = category === c;
-            return (
-              <button
-                key={c}
-                onClick={() => setCategory(active ? null : c)}
-                aria-pressed={active}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-all ${
-                  active
-                    ? 'orch-nav-active text-white'
-                    : 'bg-white/5 text-slate-400 hover:text-slate-100 hover:bg-white/10'
-                }`}
-              >
-                <span className="mr-1.5">{CATEGORY_ICONS[c]}</span>
-                {t(`marketplace.${c}`)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* QUOTE */}
-      <div className="orch-glass rounded-3xl px-6 py-5 text-center">
-        <p className="text-sm italic text-slate-200">{t('marketplace.quoteText')}</p>
-        <p className="text-[11px] text-slate-400 mt-1">{t('marketplace.quoteAuthor')}</p>
-      </div>
-
-      {/* PREMIUM EMPTY STATE */}
-      <div className="relative rounded-3xl overflow-hidden orch-glass border border-white/10 p-8 sm:p-12 text-center">
-        <div className="pointer-events-none absolute -top-16 left-1/3 w-64 h-64 bg-orchia-turquoise/10 rounded-full blur-3xl" />
-        <div className="relative mx-auto max-w-xl space-y-4">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-orchia-turquoise/15 flex items-center justify-center">
-            <ShoppingBag className="w-7 h-7 text-orchia-turquoise" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t('marketplace.readyTitle')}</h2>
-          <p className="text-sm text-slate-400 leading-relaxed">{t('marketplace.readyDesc')}</p>
-
-          {/* Future "From my collection" concept */}
-          <div className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300">
-            <Sparkles className="w-4 h-4 text-orchia-pink" />
-            <div className="text-left">
-              <div className="font-semibold text-white">{t('marketplace.fromCollection')}</div>
-              <div className="text-slate-400">{t('marketplace.fromCollectionDesc')}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const blank = { title: '', description: '', price: '', currency: 'USD', photos: [] as string[], status: 'active' };
+  const [items, setItems] = useState<MarketplaceListing[]>([]), [query, setQuery] = useState(''), [form, setForm] = useState(blank), [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [editing, setEditing] = useState<string>(), [open, setOpen] = useState(false), [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [error, setError] = useState(false), [uid, setUid] = useState<string>();
+  const load = useCallback(async () => { setLoading(true); setError(false); try { setItems(await marketplaceService.list()); } catch { setError(true); } finally { setLoading(false); } }, []);
+  useEffect(() => { load(); supabase.auth.getUser().then(({ data }) => setUid(data.user?.id)); }, [load]);
+  const photos = (e: React.ChangeEvent<HTMLInputElement>) => { const files = Array.from(e.target.files ?? []).filter(f => f.size <= 2 * 1024 * 1024).slice(0, 6); setPhotoFiles(files); setForm(x => ({ ...x, photos: files.map(f => URL.createObjectURL(f)) })); e.target.value = ''; };
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!form.title.trim() || !Number.isFinite(Number(form.price))) return; setSaving(true); try { await marketplaceService.save({ ...form, title: form.title.trim(), price: Number(form.price), photoFiles }, editing); setOpen(false); setForm(blank); setPhotoFiles([]); setEditing(undefined); await load(); } catch { setError(true); } finally { setSaving(false); } };
+  const shown = items.filter(x => `${x.title} ${x.description}`.toLowerCase().includes(query.toLowerCase()));
+  return <div className="space-y-7"><header className="flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between"><div><div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#b18462]"><Store className="h-4 w-4" /> ORCHIA MARKET</div><h1 className="mt-3 text-3xl font-semibold text-[#eee9df]">{t('marketplace.marketTitle')}</h1><p className="mt-2 text-sm text-slate-400">{t('marketplace.marketSubtitle')}</p></div><Button onClick={() => { setForm(blank); setEditing(undefined); setOpen(true); }} className="bg-[#b18462] text-[#080908]"><Plus className="mr-2 h-4 w-4" />{t('marketplace.create')}</Button></header>
+    <div className="relative max-w-xl"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" /><Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('marketplace.searchPlaceholder2')} className="pl-10 orch-input" /></div>
+    {error && <div className="border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200"><button onClick={load} className="underline">{t('marketplace.retry')}</button></div>}
+    {loading ? <Loader2 className="mx-auto my-20 animate-spin text-[#b18462]" /> : error ? null : shown.length === 0 ? <div className="border border-white/10 bg-[#111412] p-12 text-center"><Store className="mx-auto mb-4 text-[#647568]" /><h2 className="text-xl text-[#eee9df]">{t('marketplace.emptyTitle')}</h2><p className="mt-2 text-sm text-slate-400">{t('marketplace.emptyDesc')}</p></div> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map(x => <article key={x.id} className="overflow-hidden border border-white/10 bg-[#111412]"><div className="aspect-[4/3] bg-[#1b201d]">{x.photos?.[0] && <img src={x.photos[0]} alt="" className="h-full w-full object-cover" />}</div><div className="space-y-3 p-4"><div className="flex justify-between gap-3"><h2 className="font-semibold text-[#eee9df]">{x.title}</h2><b className="text-[#b18462]">{x.price} {x.currency}</b></div><p className="text-sm text-slate-400">{x.description}</p><p className="text-xs text-slate-500">{x.seller?.name || x.seller?.nickname || t('marketplace.seller')}</p>{x.user_id === uid && <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => { setEditing(x.id); setPhotoFiles([]); setForm({ title: x.title, description: x.description, price: String(x.price), currency: x.currency, photos: x.photos ?? [], status: x.status }); setOpen(true); }}><Pencil className="mr-1 h-3 w-3" />{t('marketplace.edit')}</Button><Button size="sm" variant="outline" onClick={async () => { if (confirm(t('marketplace.confirmDelete'))) { await marketplaceService.remove(x.id); load(); } }}><Trash2 className="mr-1 h-3 w-3" />{t('marketplace.delete')}</Button></div>}</div></article>)}</div>}
+    {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"><form onSubmit={save} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto border border-white/10 bg-[#111412] p-6"><div className="flex justify-between"><h2 className="text-xl text-[#eee9df]">{editing ? t('marketplace.edit') : t('marketplace.create')}</h2><button type="button" onClick={() => setOpen(false)} aria-label="Close"><X /></button></div><Input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={t('marketplace.titlePlaceholder')} /><Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={t('marketplace.descriptionPlaceholder')} /><div className="flex gap-2"><Input required type="number" min="0" step=".01" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder={t('marketplace.pricePlaceholder')} /><select value={form.currency} onChange={e => setForm({ ...form, currency: e.target.value })} className="orch-input px-3"><option>USD</option><option>EUR</option><option>RUB</option></select></div><label className="flex items-center gap-2 text-sm text-slate-300"><ImagePlus className="h-4 w-4" />{t('marketplace.addPhotos')}<input type="file" accept="image/*" multiple className="hidden" onChange={photos} /></label><Button disabled={saving} type="submit" className="w-full bg-[#b18462] text-[#080908]">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('marketplace.publish')}</Button></form></div>}
+  </div>;
 };

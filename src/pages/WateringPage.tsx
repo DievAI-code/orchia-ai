@@ -268,7 +268,7 @@ export default function WateringPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white to-orchia-soft dark:from-slate-950 dark:to-slate-900">
+    <div className="min-h-screen bg-[#080908] text-[#eee9df]">
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -276,7 +276,7 @@ export default function WateringPage() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-2xl font-extrabold text-orchia-violet dark:text-white">
+              <h1 className="orch-title text-3xl font-normal text-[#eee9df]">
                 {WATERING_EMOJI} {t("watering.title")}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">{t("watering.subtitle")}</p>

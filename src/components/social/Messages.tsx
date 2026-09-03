@@ -121,8 +121,8 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
 
   if (loading) {
     return (
-      <div className="orch-glass rounded-3xl p-8 flex items-center gap-3 text-slate-400 text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-orchia-turquoise" />
+      <div className="herb-specimen-panel rounded-sm p-8 flex items-center gap-3 text-[var(--orchia-moss)] text-sm">
+        <Loader2 className="w-4 h-4 animate-spin text-[var(--orchia-copper)]" />
         {t('common.loading')}
       </div>
     );
@@ -130,7 +130,7 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
 
   if (error) {
     return (
-      <div className="orch-glass rounded-3xl p-6 flex items-start gap-3 text-sm">
+      <div className="herb-specimen-panel rounded-sm p-6 flex items-start gap-3 text-sm">
         <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
         <span className="text-rose-200">{error}</span>
       </div>
@@ -141,7 +141,7 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
   if (mobileOpen && activeConversation) {
     return (
       <div className="space-y-8 animate-in fade-in-50 duration-300">
-        <div className="orch-glass rounded-3xl flex flex-col" style={{ height: 'calc(100vh - 200px)' }}>
+        <div className="herb-specimen-panel rounded-sm flex flex-col" style={{ height: 'calc(100vh - 200px)' }}>
           {/* Chat header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
             <button
@@ -240,14 +240,14 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
       {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
-          <MessageSquare className="w-7 h-7 text-orchia-turquoise" />
+              <MessageSquare className="w-7 h-7 text-[var(--orchia-copper)]" />
           {t('social.messages.title')}
         </h1>
         <p className="text-xs sm:text-sm text-slate-400">{t('social.messages.subtitle')}</p>
       </div>
 
       {conversations.length === 0 ? (
-        <div className="orch-glass rounded-3xl p-10 text-center space-y-3">
+        <div className="herb-specimen-panel rounded-sm p-10 text-center space-y-3">
           <MessageSquare className="w-8 h-8 mx-auto text-slate-500" />
           <p className="text-sm text-slate-300">{t('social.messagesEmpty')}</p>
         </div>
@@ -288,7 +288,7 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
           </div>
 
           {/* Active conversation (desktop) */}
-          <div className="orch-glass rounded-3xl flex flex-col hidden lg:flex" style={{ height: 'calc(100vh - 240px)' }}>
+          <div className="herb-specimen-panel rounded-sm flex flex-col hidden lg:flex" style={{ height: 'calc(100vh - 240px)' }}>
             {activeConversation ? (
               <>
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
@@ -328,8 +328,8 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
                           <div
                             className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
                               mine
-                                ? 'bg-orchia-purple/30 border border-orchia-purple/40 text-white'
-                                : 'bg-white/5 border border-white/10 text-slate-100'
+                                ? 'bg-[rgba(177,132,98,.18)] border-[rgba(177,132,98,.55)] text-[var(--orchia-bone)]'
+                                : 'bg-[rgba(100,117,104,.12)] border-[rgba(238,233,223,.12)] text-[var(--orchia-bone)]'
                             }`}
                           >
                             <p className="break-words whitespace-pre-wrap">{m.body}</p>

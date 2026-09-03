@@ -21,7 +21,6 @@ import { OrchiaLogo } from '@/components/OrchiaLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 // M17 premium UX modules
 import { Community as M17Community } from '@/components/m17/Community';
-import { Knowledge as M17Knowledge } from '@/components/m17/Knowledge';
 import { Marketplace as M17Marketplace } from '@/components/m17/Marketplace';
 import { Settings as M17Settings } from '@/components/m17/Settings';
 import { Monetization } from '@/components/m17/Monetization';
@@ -62,6 +61,7 @@ import {
   X,
   ChevronLeft,
   Bell,
+  MessageSquare,
   LogOut,
   ChevronRight,
   Activity,
@@ -138,7 +138,6 @@ export default function Index() {
     | 'health'
     | 'profile'
     | 'community'
-    | 'knowledge'
     | 'marketplace'
     | 'journal'
     | 'breeding'
@@ -147,7 +146,20 @@ export default function Index() {
     | 'notifications'
     | 'support'
     | 'advertising';
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const pathTab: Partial<Record<string, TabId>> = {
+    '/': 'home', '/collection': 'collection', '/community': 'community',
+    '/marketplace': 'marketplace', '/settings': 'settings',
+  };
+  const [activeTab, setActiveTab] = useState<TabId>(() => pathTab[location.pathname] || 'home');
+  const selectTab = (tab: TabId) => {
+    setActiveTab(tab);
+    const tabPath: Partial<Record<TabId, string>> = {
+      home: '/', collection: '/collection', community: '/community',
+      marketplace: '/marketplace', settings: '/settings',
+    };
+    const nextPath = tabPath[tab];
+    if (nextPath && location.pathname !== nextPath) navigate(nextPath);
+  };
 
   // Real user plants (loaded from Supabase, never demo data).
   const [plants, setPlants] = useState<OrchidPlant[]>([]);
@@ -993,29 +1005,22 @@ export default function Index() {
     // COMMUNITY
     {
       section: t('m17.groupCommunity'),
-      items: [{ id: 'community', label: t('nav.community'), icon: Users }],
+      items: [
+        { id: 'community', label: t('nav.community'), icon: Users },
+        { id: 'chat', label: t('nav.messages'), icon: MessageSquare, route: '/messages' },
+      ],
     },
     // DISCOVER
     {
       section: t('m17.groupDiscover'),
       items: [
         { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
-        { id: 'knowledge', label: t('nav.knowledge'), icon: BookOpen },
       ],
     },
     // SYSTEM
     {
       section: t('m17.groupSystem'),
       items: [{ id: 'settings', label: t('nav.settings'), icon: SettingsIcon }],
-    },
-    // SUPPORT & ECOSYSTEM
-    {
-      section: t('m17.groupSupport'),
-      items: [
-        { id: 'notifications', label: t('nav.notifications'), icon: Bell },
-        { id: 'support', label: t('nav.support'), icon: Heart },
-        { id: 'advertising', label: t('nav.advertising'), icon: Megaphone },
-      ],
     },
   ];
 
@@ -1073,17 +1078,10 @@ export default function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-orchia-bg dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row antialiased">
-      
-      {/* Background Soft Glows */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-32 -right-32 w-96 h-96 bg-orchia-turquoise/15 rounded-full blur-3xl" />
-        <div className="absolute top-1/3 -left-32 w-96 h-96 bg-orchia-pink/15 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-orchia-lilac/15 rounded-full blur-3xl" />
-      </div>
+    <div className="min-h-screen bg-orchia-bg dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row antialiased herb-dashboard-shell">
 
       {/* Desktop Sidebar Navigation */}
-      <aside className="hidden md:flex flex-col w-64 lg:w-72 orch-glass border-r border-white/10 p-6 z-20 shrink-0 h-screen sticky top-0 justify-between">
+      <aside className="hidden md:flex flex-col w-64 lg:w-72 orch-glass herb-dashboard-sidebar border-r border-white/10 p-6 z-20 shrink-0 h-screen sticky top-0 justify-between">
         <div className="space-y-6">
           {/* Brand Logo & Language Switcher */}
           <div className="flex items-center justify-between px-2 pt-1">
@@ -1104,18 +1102,30 @@ export default function Index() {
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeTab === item.id;
+                    if (item.route) {
+                      return (
+                        <Link
+                          key={item.id}
+                          to={item.route}
+                          className="group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-white/5 transition-all"
+                        >
+                          <Icon className="w-[18px] h-[18px] text-slate-500 group-hover:text-[var(--orchia-copper)]" />
+                          <span className="flex-1 text-left">{item.label}</span>
+                        </Link>
+                      );
+                    }
                     return (
                       <button
                         key={item.id}
-                        onClick={() => setActiveTab(item.id as TabId)}
+                        onClick={() => selectTab(item.id as TabId)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${
+                        className={`group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-sm text-sm font-medium transition-all ${
                           isActive
-                            ? 'orch-nav-active text-white font-semibold shadow-[0_8px_24px_-8px_rgba(168,85,247,0.6)]'
+                            ? 'orch-nav-active herb-dashboard-nav-active text-white font-semibold'
                             : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
                         }`}
                       >
-                        <Icon className={`w-[18px] h-[18px] transition-colors ${isActive ? 'text-orchia-purple' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                        <Icon className={`w-[18px] h-[18px] transition-colors ${isActive ? 'text-[var(--orchia-copper)]' : 'text-slate-500 group-hover:text-slate-300'}`} />
                         <span className="flex-1 text-left">{item.label}</span>
                         {item.badge && (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-orchia-purple/30 text-orchia-pink border border-orchia-purple/40">
@@ -1158,9 +1168,8 @@ export default function Index() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-h-screen pb-24 md:pb-8 z-10 overflow-y-auto">
-        <div className="orch-bg-aurora" aria-hidden="true" />
         <div className="orch-page max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8">
-          
+
           {/* Top Mobile Bar */}
           <div className="md:hidden flex items-center justify-between py-2 border-b border-slate-200/60 dark:border-slate-800">
             <OrchiaLogo size="sm" />
@@ -1181,23 +1190,16 @@ export default function Index() {
              ======================================================== */}
           {activeTab === 'home' && (
             <div className="space-y-8 animate-in fade-in-50 duration-300">
-              
-              {/* Hero Banner — digital garden */}
-              <div className="relative rounded-3xl overflow-hidden orchid-hero orch-glass border border-white/10 p-6 sm:p-10">
-                <div className="pointer-events-none absolute -top-28 -right-10 w-80 h-80 bg-orchia-purple/25 rounded-full blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-28 -left-14 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl" />
-                <div className="pointer-events-none absolute top-1/3 right-1/4 w-40 h-40 bg-orchia-turquoise/15 rounded-full blur-2xl" />
 
+              {/* Hero Banner — digital garden */}
+              <div className="relative rounded-xl overflow-hidden orchid-hero orch-panel border border-[var(--orchia-line)] p-6 sm:p-10 herb-dashboard-hero">
                 <div className="relative max-w-2xl space-y-5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-orchia-pink backdrop-blur-md">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orchia-turquoise opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-orchia-turquoise" />
-                    </span>
+                  <div className="inline-flex items-center gap-2 border-b border-[var(--orchia-copper)]/50 pb-2 text-xs uppercase tracking-[.18em] text-[var(--orchia-copper)]">
+                    <Leaf className="h-3.5 w-3.5" />
                     <span>{t('home.instantScanBadge')}</span>
                   </div>
 
-                  <h1 className="orch-gradient-text text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-tight">
+                  <h1 className="orch-title text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-tight">
                     {t('dash.goodMorning')}
                   </h1>
 
@@ -1208,14 +1210,14 @@ export default function Index() {
                   <div className="pt-1 flex flex-wrap items-center gap-3">
                     <Button
                       onClick={() => setActiveTab('scanner')}
-                      className="orchia-gradient-btn rounded-2xl px-6 font-semibold text-sm h-11"
+                      className="orch-btn-primary rounded-sm px-6 font-semibold text-sm h-11"
                     >
                       <Camera className="w-4 h-4 mr-2" /> {t('home.scanOrchid')}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => setActiveTab('collection')}
-                      className="rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white text-sm h-11 px-5"
+                      className="orch-btn-secondary rounded-sm border-[var(--orchia-line)] text-sm h-11 px-5"
                     >
                       <Flower2 className="w-4 h-4 mr-2 opacity-80" /> {t('home.viewCollection')} ({plants.length})
                     </Button>
@@ -1232,11 +1234,10 @@ export default function Index() {
                 </div>
               </div>
 
-              {/* Key Stats Row — layered, not four equal cards */}
+              {/* Collection register — quiet museum labels, without SaaS glow. */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="orch-glass rounded-3xl p-5 flex items-center gap-3 relative overflow-hidden">
-                  <div className="absolute -top-6 -right-6 w-20 h-20 bg-orchia-turquoise/20 rounded-full blur-2xl pointer-events-none" />
-                  <div className="p-3 rounded-2xl bg-orchia-turquoise/15 text-orchia-turquoise">
+                <div className="herb-register-cell p-5 flex items-center gap-3">
+                  <div className="herb-register-icon">
                     <Flower2 className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
@@ -1245,9 +1246,8 @@ export default function Index() {
                   </div>
                 </div>
 
-                <div className="orch-glass rounded-3xl p-5 flex items-center gap-3 relative overflow-hidden">
-                  <div className="absolute -top-6 -right-6 w-20 h-20 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
-                  <div className="p-3 rounded-2xl bg-emerald-500/15 text-emerald-300">
+                <div className="herb-register-cell p-5 flex items-center gap-3">
+                  <div className="herb-register-icon">
                     <HeartPulse className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
@@ -1258,9 +1258,8 @@ export default function Index() {
                   </div>
                 </div>
 
-                <div className="orch-glass rounded-3xl p-5 flex items-center gap-3 relative overflow-hidden">
-                  <div className="absolute -top-6 -right-6 w-20 h-20 bg-rose-500/20 rounded-full blur-2xl pointer-events-none" />
-                  <div className="p-3 rounded-2xl bg-rose-500/15 text-rose-400">
+                <div className="herb-register-cell p-5 flex items-center gap-3">
+                  <div className="herb-register-icon">
                     <TriangleAlert className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
@@ -1271,9 +1270,8 @@ export default function Index() {
                   </div>
                 </div>
 
-                <div className="orch-glass rounded-3xl p-5 flex items-center gap-3 relative overflow-hidden">
-                  <div className="absolute -top-6 -right-6 w-20 h-20 bg-orchia-purple/25 rounded-full blur-2xl pointer-events-none" />
-                  <div className="p-3 rounded-2xl bg-orchia-purple/20 text-orchia-purple">
+                <div className="herb-register-cell p-5 flex items-center gap-3">
+                  <div className="herb-register-icon herb-register-icon-ai">
                     <CalendarDays className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
@@ -1289,11 +1287,11 @@ export default function Index() {
 
               {/* Big Featured AI Doctor Card */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
+
                 {/* Main Scan Banner */}
                 <div className="lg:col-span-2 relative bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-orchia-card flex flex-col justify-between overflow-hidden">
                   <div className="absolute top-0 right-0 w-64 h-64 bg-orchia-turquoise/10 rounded-full blur-2xl pointer-events-none" />
-                  
+
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
@@ -1603,7 +1601,7 @@ export default function Index() {
              ======================================================== */}
           {activeTab === 'collection' && (
             <div className="space-y-6 animate-in fade-in-50 duration-300">
-              
+
               {/* Header Bar */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
@@ -2067,7 +2065,7 @@ export default function Index() {
              ======================================================== */}
           {activeTab === 'scanner' && (
             <div className="space-y-6 animate-in fade-in-50 duration-300">
-              
+
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Stethoscope className="w-7 h-7 text-orchia-turquoise" />
@@ -2079,10 +2077,10 @@ export default function Index() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                
+
                 {/* AI Doctor Consultation Card (M16) */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-orchia-card space-y-6">
-                  
+
                   {/* Plant selector */}
                   <div className="space-y-2">
                     <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -2403,7 +2401,7 @@ export default function Index() {
                     </div>
                   ) : scanResult || idResult ? (
                     <div className="space-y-6">
-                      
+
                       {/* Botanical Specimen Identification */}
                       {idResult && (
                         <div className="space-y-1 border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -2600,7 +2598,7 @@ export default function Index() {
              ======================================================== */}
           {activeTab === 'chat' && (
             <div className="space-y-6 animate-in fade-in-50 duration-300">
-              
+
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Sparkles className="w-7 h-7 text-orchia-pink" />
@@ -2626,7 +2624,7 @@ export default function Index() {
 
               {/* Chat Container */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card space-y-4">
-                
+
                 <div className="h-96 overflow-y-auto space-y-4 pr-2">
                   {messages.map((m) => (
                     <div
@@ -2699,7 +2697,7 @@ export default function Index() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                
+
                 {/* Today */}
                 <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-4 shadow-orchia-card">
                   <div className="flex items-center justify-between">
@@ -2769,7 +2767,7 @@ export default function Index() {
               </div>
 
               <div className="relative pl-6 border-l-2 border-orchia-soft space-y-6">
-                
+
                 <div className="relative space-y-2">
                   <span className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-orchia-turquoise border-2 border-white dark:border-slate-900 shadow-sm" />
                   <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs">
@@ -2882,7 +2880,7 @@ export default function Index() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                
+
                 {/* Free Tier */}
                 <div className="p-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-orchia-card space-y-6 flex flex-col justify-between">
                   <div className="space-y-4">
@@ -3180,12 +3178,6 @@ export default function Index() {
             <M17Community onAskDoctor={() => setActiveTab('scanner')} />
           )}
 
-          {/* ========================================================
-              TAB 12: KNOWLEDGE
-             ======================================================== */}
-          {activeTab === 'knowledge' && (
-            <M17Knowledge onAskDoctor={() => setActiveTab('scanner')} />
-          )}
 
           {/* ========================================================
               TAB 13: SETTINGS (SYSTEM)
@@ -3223,10 +3215,10 @@ export default function Index() {
       </main>
 
       {/* Mobile Bottom Navigation Bar — adapted to the new IA */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 px-4 py-2 z-50 backdrop-blur-lg flex items-center justify-around">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#111412] border-t border-[#b18462]/30 px-3 py-2 z-50 flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,.35)]">
         <button
-          onClick={() => setActiveTab('home')}
-          className={`flex flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'home' ? 'text-orchia-turquoise font-bold' : 'text-slate-400'}`}
+          onClick={() => selectTab('home')}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'home' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
           aria-label={t('nav.home')}
         >
           <Home className="w-5 h-5" />
@@ -3234,8 +3226,8 @@ export default function Index() {
         </button>
 
         <button
-          onClick={() => setActiveTab('collection')}
-          className={`flex flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'collection' ? 'text-orchia-turquoise font-bold' : 'text-slate-400'}`}
+          onClick={() => selectTab('collection')}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'collection' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
           aria-label={t('nav.collection')}
         >
           <Flower2 className="w-5 h-5" />
@@ -3245,15 +3237,15 @@ export default function Index() {
         {/* Center Floating AI Scan FAB */}
         <button
           onClick={() => setActiveTab('scanner')}
-          className="relative -top-5 p-3.5 rounded-full bg-orchia-gradient text-white shadow-orchia-glow flex items-center justify-center transition-transform active:scale-95"
+          className="relative -top-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#b18462] bg-[#1b201d] text-[#eee9df] shadow-[0_8px_18px_rgba(0,0,0,.45)] transition-transform active:scale-95"
           aria-label={t('nav.doctor')}
         >
           <Camera className="w-6 h-6" />
         </button>
 
         <button
-          onClick={() => setActiveTab('community')}
-          className={`flex flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'community' ? 'text-orchia-pink font-bold' : 'text-slate-400'}`}
+          onClick={() => selectTab('community')}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'community' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
           aria-label={t('nav.community')}
         >
           <Users className="w-5 h-5" />
@@ -3261,8 +3253,8 @@ export default function Index() {
         </button>
 
         <button
-          onClick={() => setActiveTab('settings')}
-          className={`flex flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'settings' ? 'text-orchia-purple font-bold' : 'text-slate-400'}`}
+          onClick={() => selectTab('settings')}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'settings' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
           aria-label={t('nav.settings')}
         >
           <SettingsIcon className="w-5 h-5" />

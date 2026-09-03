@@ -184,10 +184,10 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
   const visiblePosts = tab === 'forYou' ? feed : [];
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
+    <div className="space-y-7 animate-in fade-in-50 duration-300 herb-journal">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
+          <h1 className="orch-title text-2xl sm:text-3xl font-normal flex items-center gap-3">
             <Users className="w-7 h-7 text-orchia-turquoise" />
             {t('community.title')}
           </h1>
@@ -195,7 +195,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
         </div>
         <Button
           onClick={() => setComposerOpen((v) => !v)}
-          className="orchia-gradient-btn rounded-2xl text-xs font-bold h-10 px-4 shadow-orchia"
+          className="herb-archive-button rounded-sm text-xs font-semibold h-10 px-4"
         >
           {t('community.createPost')}
         </Button>
@@ -219,10 +219,10 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
             role="tab"
             aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
-            className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+            className={`herb-tab px-3 py-2 text-xs font-semibold transition-all ${
               tab === tb.id
-                ? 'orch-nav-active text-white'
-                : 'bg-white/5 text-slate-400 hover:text-slate-100 hover:bg-white/10'
+                ? 'text-[var(--orchia-bone)]'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
             }`}
           >
             {tb.label}
@@ -420,7 +420,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddComment(post); } }}
                   placeholder={t('community.commentPlaceholder')}
                   maxLength={1000}
-                  className="orch-glass flex-1 h-9 rounded-2xl bg-transparent px-3.5 text-xs text-white placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-orchia-turquoise/40"
+                  className="orch-panel flex-1 h-9 rounded-2xl px-3.5 text-xs text-white placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-orchia-turquoise/40"
                 />
                 <Button
                   onClick={() => handleAddComment(post)}

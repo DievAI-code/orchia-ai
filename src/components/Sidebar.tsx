@@ -6,6 +6,9 @@ import {
   Sparkles,
   Calendar,
   BookOpen,
+  Users,
+  Store,
+  MessageSquare,
   User,
   Crown,
   Leaf,
@@ -37,13 +40,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
     { id: 'home', label: t('nav.home'), icon: Home },
     { id: 'collection', label: t('nav.collection'), icon: Flower2, primary: true },
     { id: 'doctor', label: t('nav.doctor'), icon: Stethoscope, primary: true },
-    { id: 'chat', label: t('nav.chat'), icon: Sparkles },
-    { id: 'care', label: t('nav.care'), icon: Calendar },
-    { id: 'journal', label: t('nav.journal'), icon: BookOpen },
+    { id: 'chat', label: t('nav.community'), icon: Users },
+    { id: 'care', label: t('nav.marketplace'), icon: Store },
+    { id: 'journal', label: t('nav.messages'), icon: MessageSquare },
   ];
 
   return (
-    <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-60 xl:w-64 orch-sidebar z-30 shrink-0">
+    <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-60 xl:w-64 orch-sidebar herb-archive-sidebar z-30 shrink-0">
       <div className="flex flex-col flex-1 min-h-0 p-4">
         {/* Brand */}
         <div className="flex items-center justify-between px-1.5 pt-0.5">

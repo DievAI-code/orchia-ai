@@ -123,7 +123,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
       className="orch-specimen-card group relative rounded-3xl overflow-hidden cursor-pointer flex flex-col"
     >
       {/* Cover Image */}
-      <div className="relative h-56 w-full overflow-hidden bg-[var(--orchia-ink)]/40 backdrop-blur-sm">
+      <div className="relative h-56 w-full overflow-hidden bg-[var(--orchia-ink)] specimen-image-well">
         {plant.cover_image ? (
           <img
             src={plant.cover_image}
@@ -132,13 +132,15 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#7c3aed]/25 to-[#10b981]/15">
+          <div className="w-full h-full flex items-center justify-center specimen-empty-state">
             <span className="text-5xl">🌱</span>
           </div>
         )}
 
         {/* Soft dark gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c1a] via-transparent to-black/30" />
+        <div className="absolute inset-0 specimen-image-vignette" />
+        <div className="absolute inset-3 pointer-events-none border border-[var(--orchia-bone)]/20" />
+        <span className="absolute bottom-3 left-4 herb-plate-label">SPECIMEN · {plant.id.slice(0, 8)}</span>
 
         {/* Top badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
@@ -154,15 +156,15 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
                 }}
                 className={`p-2 rounded-full backdrop-blur-md border transition-all duration-200 ${
                   isFavorite
-                    ? 'bg-orchia-pink/25 border-orchia-pink/60 text-orchia-pink shadow-[0_0_12px_-2px_rgba(245,155,200,0.7)]'
-                    : 'bg-black/35 border-white/15 text-white/80 hover:text-orchia-pink'
+                    ? 'bg-[var(--orchia-orchid)]/25 border-[var(--orchia-orchid)]/60 text-[var(--orchia-bone)]'
+                    : 'bg-black/35 border-white/15 text-white/80 hover:text-[var(--orchia-copper)]'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
               </button>
             )}
             {plant.health_score < 70 && (
-              <Badge variant="outline" className="backdrop-blur-md font-semibold text-xs rounded-full px-2.5 py-0.5 border-rose-400/40 bg-rose-500/20 text-rose-100">
+              <Badge variant="outline" className="backdrop-blur-md font-semibold text-xs rounded-full px-2.5 py-0.5 border-[var(--orchia-copper)]/50 bg-[var(--orchia-copper)]/15 text-[var(--orchia-bone)]">
                 <Activity className="w-3 h-3 mr-1" />
                 {t('collection.statusAttention')}
               </Badge>
@@ -172,8 +174,8 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
             </Badge>
           </div>
 
-          <div className={`flex items-center gap-1.5 backdrop-blur-md bg-black/35 px-2.5 py-1 rounded-full text-xs font-bold border border-white/15 ${healthTone}`}>
-            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-\[var\(--orchia-moss\)\]' : plant.health_score >= 70 ? 'bg-\[var\(--orchia-copper\)\]' : 'bg-rose-400'} shadow-[0_0_8px_currentColor]`} />
+          <div className={`flex items-center gap-1.5 bg-black/35 px-2.5 py-1 rounded-sm text-xs font-bold border border-white/15 ${healthTone}`}>
+            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-\[var\(--orchia-moss\)\]' : plant.health_score >= 70 ? 'bg-\[var\(--orchia-copper\)\]' : 'bg-rose-400'}`} />
             {plant.health_score}
           </div>
         </div>
@@ -188,7 +190,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
                 e.stopPropagation();
                 setMenuOpen((v) => !v);
               }}
-              className="p-1.5 rounded-full backdrop-blur-md bg-black/35 border border-white/15 text-white/90 hover:text-white transition-colors"
+              className="p-1.5 rounded-sm bg-black/35 border border-white/15 text-white/90 hover:text-[var(--orchia-copper)] transition-colors"
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -201,7 +203,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
                     setMenuOpen(false);
                   }}
                 />
-                <div className="absolute right-0 top-9 z-50 w-44 rounded-xl orch-glass p-1.5 text-sm">
+                  <div className="absolute right-0 top-9 z-50 w-44 rounded-sm herb-card-menu p-1.5 text-sm">
                   <MenuItem icon={Pencil} label={t('collection.edit')} onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onEdit?.(plant); }} />
                   <MenuItem icon={Calendar} label={t('watering.title')} onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onWatering?.(plant); }} />
                   <MenuItem icon={Activity} label={t('collection.diagnoseNow')} onClick={(e) => { e.stopPropagation(); setMenuOpen(false); (onDiagnose ?? onScan)?.(plant); }} />
@@ -213,28 +215,23 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
           </div>
         </div>
 
-          {/* Name overlay */}
-        <div className="absolute bottom-3 left-4 right-4 text-white">
-          <div className="flex items-center gap-2 mb-1">
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${bloom.style}`}>
-              {bloom.text}
-            </span>
-          </div>
-          <h3 className="text-xl font-bold tracking-tight drop-shadow leading-tight orch-break-word">{plant.name}</h3>
-          <p className="text-xs text-white/80 italic font-light orch-scientific-name">
-            {plant.species}
-            {plant.variety ? ` • ${plant.variety}` : ''}
-          </p>
-        </div>
       </div>
 
-      {/* Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+      {/* Museum catalogue plate */}
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4 specimen-record-body">
+        <header className="border-b border-[var(--orchia-bone)]/10 pb-3">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <span className="herb-specimen-meta">{plant.genus || 'Orchidaceae'}</span>
+            <span className="herb-plate-label">{bloom.text}</span>
+          </div>
+          <h3 className="orch-title text-xl leading-tight orch-break-word">{plant.name}</h3>
+          <p className="text-sm text-[var(--orchia-bone)]/70 italic orch-scientific-name">{plant.species}{plant.variety ? ` · ${plant.variety}` : ''}</p>
+        </header>
         {/* Health score bar */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 text-slate-400">
-              <Activity className="w-3.5 h-3.5 text-orchia-purple" />
+              <Activity className="w-3.5 h-3.5 text-[var(--orchia-ai-violet)]" />
               {healthLabel()}
             </span>
             <span className={`font-bold ${healthTone}`}>{plant.health_score}%</span>
@@ -250,14 +247,14 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
         {/* Inline detail row */}
         <div className="flex items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <Clock className="w-3.5 h-3.5 text-orchia-purple shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[var(--orchia-copper)] shrink-0" />
             <span className="truncate">{wateringLine}</span>
           </div>
         </div>
 
         {/* Last AI analysis */}
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-          <Sparkles className="w-3 h-3 text-orchia-turquoise shrink-0" />
+          <Sparkles className="w-3 h-3 text-[var(--orchia-ai-violet)] shrink-0" />
           <span className="truncate">
             {t('collection.lastAnalysis')}: {plant.last_analysis ? plant.last_analysis : '—'}
           </span>
@@ -283,7 +280,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
               e.stopPropagation();
               onScan?.(plant);
             }}
-            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-orchia-turquoise bg-orchia-turquoise/10 hover:bg-orchia-turquoise/20 rounded-lg py-1.5 transition-colors"
+            className="flex items-center justify-center gap-1 text-[11px] font-semibold text-[var(--orchia-orchid)] bg-[var(--orchia-orchid)]/10 hover:bg-[var(--orchia-orchid)]/20 rounded-sm py-1.5 transition-colors"
             title={t('doctor.title')}
           >
             <Sparkles className="w-3 h-3" />

@@ -39,6 +39,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      marketplace_listings: {
+        Row: { id: string; user_id: string; title: string; description: string; price: number; currency: string; photos: string[]; status: string; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id: string; title: string; description?: string; price: number; currency?: string; photos?: string[]; status?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; title?: string; description?: string; price?: number; currency?: string; photos?: string[]; status?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       ai_messages: {
         Row: {
           content: string

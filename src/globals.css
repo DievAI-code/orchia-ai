@@ -100,7 +100,7 @@
     letter-spacing: -0.02em;
     color: var(--orchia-bone);
   }
-  
+
   .orch-meta-label {
     font-family: 'Inter', sans-serif;
     text-transform: uppercase;
@@ -587,6 +587,103 @@ body {
 }
 .orch-scroll-thin::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Living Bloom foundation: quiet museum palette and emblem motion */
+:root {
+  --orchia-obsidian: #080908;
+  --orchia-ink: #111412;
+  --orchia-charcoal: #1b201d;
+  --orchia-moss: #647568;
+  --orchia-orchid: #806579;
+  --orchia-copper: #b18462;
+  --orchia-bone: #eee9df;
+  --orchia-ai-violet: #81799d;
+}
+.dark {
+  --orchia-obsidian: #080908;
+  --orchia-ink: #111412;
+  --orchia-charcoal: #1b201d;
+  --orchia-moss: #647568;
+  --orchia-orchid: #806579;
+  --orchia-copper: #b18462;
+  --orchia-bone: #eee9df;
+  --orchia-ai-violet: #81799d;
+}
+
+.orchia-bloom-mark, .orchia-bloom-static { display: flex; align-items: center; justify-content: center; transform-origin: center; }
+.orchia-bloom-register, .orchia-bloom-orbit, .orchia-bloom-axis, .orchia-bloom-scan { fill: none; vector-effect: non-scaling-stroke; }
+.orchia-bloom-register { stroke: rgba(238,233,223,.25); stroke-width: .65; stroke-dasharray: .7 2.4; }
+.orchia-bloom-orbit { stroke: rgba(177,132,98,.55); stroke-width: .55; }
+.orchia-bloom-axis { stroke: rgba(238,233,223,.12); stroke-width: .35; }
+.orchia-bloom-petal { fill: var(--orchia-orchid); stroke: var(--orchia-bone); stroke-opacity: .3; stroke-width: .45; transform-box: fill-box; transform-origin: center; }
+.orchia-bloom-petal-top { fill: var(--orchia-bone); }
+.orchia-bloom-petal-lower-left, .orchia-bloom-petal-lower-right { fill: var(--orchia-moss); }
+.orchia-bloom-core-ring { fill: var(--orchia-copper); fill-opacity: .45; stroke: var(--orchia-bone); stroke-width: .6; }
+.orchia-bloom-core { fill: var(--orchia-ink); stroke: var(--orchia-bone); stroke-width: .5; }
+.orchia-bloom-scan { stroke: var(--orchia-ai-violet); stroke-width: .8; stroke-dasharray: 1.5 3; transform-box: fill-box; transform-origin: center; animation: living-bloom-scan 4.5s linear infinite; }
+.orchia-bloom-gradient .orchia-bloom-petal { fill: var(--orchia-orchid); }
+.orchia-bloom-monochrome { filter: grayscale(1); }
+.orchia-bloom-rest { animation: living-bloom-rest 12s ease-in-out infinite; }
+.orchia-bloom-bloom { animation: living-bloom-transition .65s cubic-bezier(.2,.8,.2,1) both; }
+.orchia-bloom-success { animation: living-bloom-success 1.6s ease-out both; }
+.orchia-bloom-loading { animation: living-bloom-loading 2.2s ease-in-out infinite; }
+.orchia-bloom-loading .orchia-bloom-core { animation: living-bloom-core 2.2s ease-in-out infinite; }
+.orchia-bloom-loading .orchia-bloom-orbit, .orchia-bloom-loading .orchia-bloom-register { animation: living-bloom-structure 2.2s ease-in-out infinite; }
+.orchia-bloom-loading .orchia-bloom-petal { animation: living-bloom-petals 2.2s ease-in-out infinite; }
+.orchia-bloom-ai { animation: living-bloom-ai 4.5s ease-in-out infinite; }
+@keyframes living-bloom-rest { 50% { transform: scale(1.025); opacity: .94; } }
+@keyframes living-bloom-transition { from { transform: scale(.86); opacity: .35; } to { transform: scale(1); opacity: 1; } }
+@keyframes living-bloom-success { 35% { transform: scale(1.08); filter: brightness(1.12); } to { transform: scale(1); } }
+@keyframes living-bloom-loading { 0%,100% { transform: scale(.96); } 45% { transform: scale(1.04); } }
+@keyframes living-bloom-core { 0%,15% { opacity: .35; transform: scale(.7); } 35%,100% { opacity: 1; transform: scale(1); } }
+@keyframes living-bloom-structure { 0%,20% { opacity: .2; } 45%,100% { opacity: 1; } }
+@keyframes living-bloom-petals { 0%,35% { opacity: .35; transform: scale(.82); } 65%,100% { opacity: 1; transform: scale(1); } }
+@keyframes living-bloom-ai { 50% { opacity: .98; } }
+@keyframes living-bloom-scan { to { transform: rotate(360deg); } }
+
+/* Living Herbarium redesign: quiet archive surfaces */
+.herb-archive-sidebar {
+  background: #0b0d0c;
+  border-right-color: rgba(232,229,223,.12);
+}
+.herb-archive-sidebar .herb-nav-item-active {
+  background: rgba(168,124,94,.06);
+  border-left-color: #a87c5e;
+}
+.orchia-wordmark-sub, .herb-plate-label {
+  color: #a87c5e;
+  font-family: Inter, sans-serif;
+  font-size: .58rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.orchia-emblem { position: relative; display: flex; align-items: center; justify-content: center; }
+.orchia-emblem-orbit { transform-origin: 24px 24px; animation: herbarium-orbit 5s linear infinite; }
+@keyframes herbarium-orbit { to { transform: rotate(360deg); } }
+.orchia-emblem-rest { animation: herbarium-rest 7s ease-in-out infinite; }
+.orchia-emblem-bloom { animation: herbarium-bloom .7s ease-out both; }
+.orchia-emblem-ai { animation: herbarium-ai 3s ease-in-out infinite; }
+.orchia-emblem-success { animation: herbarium-success 1.2s ease-out; }
+.orchia-emblem-loading { animation: herbarium-loading 1.4s linear infinite; }
+.orchia-emblem-static { display: flex; align-items: center; justify-content: center; }
+@keyframes herbarium-rest { 50% { transform: translateY(-1px); } }
+@keyframes herbarium-bloom { from { transform: scale(.82); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+@keyframes herbarium-ai { 50% { filter: brightness(1.18); } }
+@keyframes herbarium-success { 50% { transform: scale(1.1); } }
+@keyframes herbarium-loading { to { transform: rotate(360deg); } }
+.specimen-image-well { border-bottom: 1px solid rgba(232,229,223,.12); }
+.specimen-image-vignette { background: linear-gradient(180deg, rgba(5,7,6,.12), rgba(5,7,6,.78)); }
+.specimen-record-body { background: #111312; }
+.herb-archive-button { background: #4a5b4d; color: #f1eee8; border: 1px solid #718070; }
+.herb-archive-button:hover { background: #5b6d5d; }
+.herb-tab { border-bottom: 1px solid transparent; color: #8e978f; }
+.herb-tab:hover { color: #e8e5df; }
+.herb-tab[aria-selected="true"] { color: #e8e5df; border-bottom-color: #a87c5e; }
+.herb-journal article { border-radius: .4rem; background: #111312; border-color: rgba(232,229,223,.12); }
+@media (prefers-reduced-motion: reduce) {
+  .orchia-emblem, .orchia-emblem-orbit, .orchia-bloom-mark, .orchia-bloom-mark *, .orchia-bloom-scan { animation: none !important; }
+  .orchia-bloom-mark { transform: none !important; }
 }
 
 /* Focus visibility (a11y) */
@@ -1436,4 +1533,224 @@ img {
     box-shadow: none !important;
   }
 }
+
+
+
+
+
+
+/* Living Herbarium sidebar — scoped archive chrome */
+.herb-archive-sidebar {
+  --sidebar-line: rgba(238, 233, 223, 0.12);
+  --sidebar-quiet: rgba(238, 233, 223, 0.56);
+  background: var(--orchia-ink, #111412);
+  border-right: 1px solid var(--sidebar-line);
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.16);
+}
+.herb-archive-sidebar > div { padding: 1.25rem; }
+.herb-archive-sidebar .orchia-wordmark { padding: 0.35rem 0.25rem 1.15rem; border-bottom: 1px solid var(--sidebar-line); }
+.herb-archive-sidebar .orchia-wordmark-sub { letter-spacing: 0.12em; color: var(--orchia-copper, #b18462); }
+.herb-archive-sidebar .herb-nav-item {
+  min-height: 2.5rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border-radius: 0.2rem;
+  color: var(--sidebar-quiet);
+  letter-spacing: 0.01em;
+}
+.herb-archive-sidebar .herb-nav-item svg { color: rgba(238, 233, 223, 0.38); stroke-width: 1.5; }
+.herb-archive-sidebar .herb-nav-item:hover { color: var(--orchia-bone, #eee9df); background: rgba(238, 233, 223, 0.04); }
+.herb-archive-sidebar .herb-nav-item-active {
+  color: var(--orchia-ivory, #f5f0e6);
+  background: rgba(177, 132, 98, 0.07);
+}
+.herb-archive-sidebar .herb-nav-item-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  width: 2px;
+  background: var(--orchia-copper, #b18462);
+}
+.herb-archive-sidebar .herb-nav-item-active svg { color: var(--orchia-copper, #b18462) !important; }
+.herb-specimen-panel { background: var(--orchia-ink); border: 1px solid rgba(238,233,223,.12); box-shadow: 0 18px 45px rgba(0,0,0,.18); }
+.herb-archive-sidebar .herb-specimen-meta {
+  padding-left: 0.25rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--orchia-copper, #b18462);
+}
+.herb-archive-sidebar .border-t { border-color: var(--sidebar-line); }
+.herb-archive-sidebar .orch-btn-ghost {
+  border: 1px solid var(--sidebar-line);
+  border-radius: 0.25rem;
+  color: var(--sidebar-quiet);
+  background: transparent;
+}
+.herb-archive-sidebar .orch-btn-ghost:hover { color: var(--orchia-ivory, #f5f0e6); border-color: rgba(177, 132, 98, 0.48); background: rgba(177, 132, 98, 0.06); }
+.herb-archive-sidebar .text-slate-500 { color: rgba(238, 233, 223, 0.38); }
+
+@media (prefers-reduced-motion: reduce) {
+  .herb-archive-sidebar .herb-nav-item { transition: none; }
+}
+
+/* ============================================================================
+   LIVING HERBARIUM — final production surface
+   This block intentionally comes last: legacy utility names remain functional,
+   but no longer opt the active application into the old glass/SaaS treatment.
+   ============================================================================ */
+:root, .dark {
+  --orchia-obsidian: #080908;
+  --orchia-ink: #111412;
+  --orchia-charcoal: #1B201D;
+  --orchia-bone: #EEE9DF;
+  --orchia-copper: #B18462;
+  --orchia-moss: #647568;
+  --orchia-orchid: #806579;
+  --orchia-ai-violet: #81799D;
+  --background: 120 4% 3%;
+  --foreground: 40 31% 90%;
+  --card: 120 9% 8%;
+  --card-foreground: 40 31% 90%;
+  --popover: 120 9% 8%;
+  --popover-foreground: 40 31% 90%;
+  --primary: 28 32% 54%;
+  --primary-foreground: 120 4% 3%;
+  --secondary: 138 9% 18%;
+  --secondary-foreground: 40 31% 90%;
+  --muted: 138 9% 15%;
+  --muted-foreground: 40 10% 61%;
+  --accent: 138 9% 30%;
+  --accent-foreground: 40 31% 90%;
+  --border: 40 12% 23%;
+  --input: 40 12% 23%;
+  --ring: 28 32% 54%;
+  --radius: .35rem;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  background: #080908 !important;
+  background-image: none !important;
+  color: #EEE9DF !important;
+  font-family: Inter, system-ui, sans-serif;
+}
+h1, h2, h3, .orch-title { font-family: "Playfair Display", Georgia, serif; }
+.orch-glass, .liquid-glass, .liquid-card, .orch-panel {
+  background: #111412 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(238,233,223,.14) !important;
+  box-shadow: 0 14px 32px rgba(0,0,0,.22) !important;
+  border-radius: .4rem !important;
+}
+.orch-glass-hover:hover, .liquid-card:hover { transform: translateY(-1px); box-shadow: 0 16px 34px rgba(0,0,0,.28) !important; border-color: rgba(177,132,98,.55) !important; }
+.orchia-gradient-text { background: none !important; color: #B18462 !important; -webkit-text-fill-color: currentColor !important; }
+.orchia-gradient-btn, .orch-btn-primary { background: #B18462 !important; color: #080908 !important; box-shadow: none !important; }
+.orch-btn-primary:hover, .orchia-gradient-btn:hover { background: #C69A76 !important; filter: none !important; }
+.liquid-input, .orch-input, .orch-textarea, .orch-select {
+  background: #1B201D !important; color: #EEE9DF !important; border-color: rgba(238,233,223,.18) !important;
+  backdrop-filter: none !important; border-radius: .3rem !important; box-shadow: none !important;
+}
+.liquid-input:focus, .orch-input:focus, .orch-textarea:focus, .orch-select:focus { border-color: #B18462 !important; box-shadow: 0 0 0 2px rgba(177,132,98,.16) !important; }
+.glow-purple, .glow-turquoise, .glow-pink { filter: none !important; }
+.orch-bg-aurora, .orch-bg-aurora::before, .orch-bg-aurora::after { display: none !important; }
+.orch-logo-breathe .orch-logo-mark { filter: none !important; }
+.orchid-hero { background: #111412 !important; }
+.specimen-image-vignette { background: linear-gradient(to top, rgba(8,9,8,.7), transparent 65%) !important; }
+@media (max-width: 640px) {
+  .orch-glass, .liquid-card { border-radius: .35rem !important; }
+}
+
+/* Dashboard-only finishing layer: archival, opaque, and copper-led. */
+.herb-dashboard-shell {
+  background: var(--orchia-obsidian) !important;
+  color: var(--orchia-bone);
+}
+.herb-dashboard-sidebar {
+  background: var(--orchia-ink) !important;
+  backdrop-filter: none;
+  border-right-color: rgba(238, 233, 223, 0.12) !important;
+}
+.herb-dashboard-nav-active {
+  background: rgba(177, 132, 98, 0.09) !important;
+  border: 1px solid rgba(177, 132, 98, 0.35) !important;
+  box-shadow: inset 3px 0 0 var(--orchia-copper) !important;
+}
+.specimen-empty-state {
+  background: #171b18;
+  color: var(--orchia-moss);
+}
+.specimen-image-vignette {
+  background: linear-gradient(to top, rgba(8, 9, 8, 0.72), rgba(8, 9, 8, 0.08) 58%, rgba(8, 9, 8, 0.28));
+}
+.herb-card-menu {
+  background: var(--orchia-charcoal);
+  border: 1px solid rgba(238, 233, 223, 0.14);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Dashboard finishing layer: keep the archive quiet without obscuring controls. */
+.herb-dashboard-shell > .fixed {
+  background: transparent;
+}
+.herb-dashboard-shell .herb-dashboard-hero {
+  background: #111312;
+  border-color: rgba(232, 229, 223, 0.12) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+}
+.herb-dashboard-shell .orch-specimen-card {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+}
+.herb-dashboard-shell .orch-specimen-card:hover {
+  border-color: rgba(168, 124, 94, 0.5);
+}
+
+/* Active editorial tabs must never inherit the legacy violet navigation glow. */
+.herb-tab[aria-selected="true"] {
+  background: rgba(177, 132, 98, 0.08) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--orchia-copper) !important;
+  box-shadow: none !important;
+}
+
+/* Active-route museum primitives. These replace the former glowing metric
+   widgets while leaving all data and event handlers untouched. */
+.herb-register-cell {
+  min-height: 7rem;
+  background: #111412;
+  border: 1px solid rgba(238, 233, 223, .14);
+  border-top-color: rgba(177, 132, 98, .62);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .2);
+}
+.herb-register-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  color: #b18462;
+  border: 1px solid rgba(177, 132, 98, .4);
+  background: transparent;
+}
+.herb-register-icon-ai { color: #81799d; border-color: rgba(129, 121, 157, .45); }
+
+/* Dialog backdrops stay opaque and restrained: no liquid-glass blur. */
+[role="dialog"].backdrop-blur-sm,
+.fixed.inset-0.backdrop-blur-sm { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.herb-dashboard-shell .rounded-3xl,
+.herb-journal .rounded-3xl { border-radius: .4rem !important; }
+.herb-dashboard-shell .rounded-2xl,
+.herb-journal .rounded-2xl { border-radius: .3rem !important; }
+.herb-journal article {
+  background: #eee9df !important;
+  color: #111412 !important;
+  border-color: rgba(177, 132, 98, .55) !important;
+}
+.herb-journal article .text-white,
+.herb-journal article .text-slate-100,
+.herb-journal article .text-slate-200,
+.herb-journal article .text-slate-300 { color: #1b201d !important; }
+.herb-journal article .text-slate-400,
+.herb-journal article .text-slate-500 { color: #647568 !important; }
 

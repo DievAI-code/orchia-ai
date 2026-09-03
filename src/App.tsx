@@ -37,6 +37,10 @@ const App = () => (
               <Routes>
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/collection" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/community" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/marketplace" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/founder" element={<FounderRoute><Founder /></FounderRoute>} />
                 <Route path="/admin/ai-diagnostics" element={<FounderRoute><AdminDiagnostics /></FounderRoute>} />
                 <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
