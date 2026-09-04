@@ -100,10 +100,10 @@ export const communityService = {
       .from('posts')
       .select(
         `id, user_id, body, created_at,
-         profiles(id, name, nickname, avatar_url),
+         profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
          post_photos(image_url),
          post_likes(user_id),
-         post_comments(id, post_id, user_id, body, created_at, profiles(id, name, nickname, avatar_url))`,
+         post_comments(id, post_id, user_id, body, created_at)`,
       )
       .order('created_at', { ascending: false })
       .limit(FEED_LIMIT);
