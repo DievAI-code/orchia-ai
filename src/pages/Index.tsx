@@ -1084,7 +1084,7 @@ export default function Index() {
         <div className="space-y-6">
           {/* Brand Logo & Language Switcher */}
           <div className="flex items-center justify-between px-2 pt-1">
-            <OrchiaLogo size="md" />
+            <OrchiaLogo size="md" animate="bloom" />
             <LanguageSwitcher />
           </div>
 
@@ -1144,7 +1144,7 @@ export default function Index() {
         <div className="space-y-3 pt-6 border-t border-white/10">
           <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs space-y-2">
             <div className="flex items-center gap-2 text-white font-bold">
-              <OrchiaLogo size="sm" />
+                <OrchiaLogo size="sm" animate="bloom" />
               <span>ORCHIA AI</span>
             </div>
             <p className="text-slate-400 text-[11px] leading-tight">{t('signature.foundedBy')}</p>
@@ -1171,7 +1171,7 @@ export default function Index() {
 
           {/* Top Mobile Bar */}
           <div className="md:hidden flex items-center justify-between py-2 border-b border-slate-200/60 dark:border-slate-800">
-            <OrchiaLogo size="sm" />
+            <OrchiaLogo size="sm" animate="bloom" />
             <div className="flex items-center gap-2">
               <LanguageSwitcher />
               <Button
