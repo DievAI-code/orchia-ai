@@ -23,7 +23,6 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Community as M17Community } from '@/components/m17/Community';
 import { Marketplace as M17Marketplace } from '@/components/m17/Marketplace';
 import { Settings as M17Settings } from '@/components/m17/Settings';
-import { Monetization } from '@/components/m17/Monetization';
 import { SupportScreen } from '@/components/m17/SupportScreen';
 import { AdvertisingScreen } from '@/components/m17/AdvertisingScreen';
 import { NotificationsScreen } from '@/components/m17/NotificationsScreen';
@@ -3183,10 +3182,7 @@ export default function Index() {
               TAB 13: SETTINGS (SYSTEM)
              ======================================================== */}
           {activeTab === 'settings' && (
-            <div className="space-y-8">
-              <M17Settings />
-              <Monetization onSeePlans={() => navigate('/premium')} />
-            </div>
+            <M17Settings onCollectionDeleted={() => setPlants([])} />
           )}
 
           {/* ========================================================

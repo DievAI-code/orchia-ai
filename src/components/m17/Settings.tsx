@@ -1,67 +1,63 @@
-import React from 'react';
-import {
-  Settings as SettingsIcon,
-  Globe,
-  Bell,
-  Shield,
-  Palette,
-  Database,
-  ChevronRight,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bell, ChevronRight, Database, Download, Flower2, Globe, Palette, Settings as SettingsIcon, Shield, Trash2, X } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { supabase } from '@/integrations/supabase/client';
+import { showError, showSuccess } from '@/utils/toast';
 
-/**
- * M17 — Settings (SYSTEM). Premium settings shell.
- * Language, appearance, notifications, privacy and subscription placement.
- * Pure UI: language switching is live; everything else is staged (no side effects).
- */
-export const Settings: React.FC = () => {
-  const { t } = useTranslation();
+type Section = 'language' | 'appearance' | 'notifications' | 'privacy' | 'data';
+type Preferences = { theme: 'archive-dark'; watering: boolean; doctor: boolean; community: boolean; analytics: boolean };
+const STORAGE_KEY = 'orchia-settings';
+const defaults: Preferences = { theme: 'archive-dark', watering: true, doctor: true, community: true, analytics: false };
+function loadPreferences(): Preferences { try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; } catch { return defaults; } }
 
-  const rows = [
-    { icon: Globe, label: t('settings.language'), desc: t('settings.languageDesc'), control: <LanguageSwitcher /> },
-    { icon: Palette, label: t('settings.appearance'), desc: t('settings.appearanceDesc'), control: null },
-    { icon: Bell, label: t('settings.notifications'), desc: t('settings.notificationsDesc'), control: null },
-    { icon: Shield, label: t('settings.privacy'), desc: t('settings.privacyDesc'), control: null },
-    { icon: Database, label: t('settings.data'), desc: t('settings.dataDesc'), control: null },
-  ];
-
-  return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300 max-w-2xl">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
-          <SettingsIcon className="w-7 h-7 text-orchia-turquoise" />
-          {t('settings.title')}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-400">{t('settings.subtitle')}</p>
-      </div>
-
-      <div className="orch-glass rounded-3xl divide-y divide-white/10 overflow-hidden">
-        {rows.map((r) => {
-          const Icon = r.icon;
-          return (
-            <div
-              key={r.label}
-              className="flex items-center justify-between gap-4 p-4 hover:bg-white/5 transition-colors"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="p-2.5 rounded-2xl bg-white/5 text-orchia-turquoise shrink-0">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">{r.label}</p>
-                  <p className="text-xs text-slate-400">{r.desc}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {r.control}
-                {!r.control && <ChevronRight className="w-4 h-4 text-slate-500" />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+export const Settings: React.FC<{ onCollectionDeleted?: () => void }> = ({ onCollectionDeleted }) => {
+  const { t, language } = useTranslation();
+  const [open, setOpen] = useState<Section | null>(null);
+  const [preferences, setPreferences] = useState<Preferences>(loadPreferences);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences)); }, [preferences]);
+  const copy = language === 'ru' ? {
+    subtitle: 'Личные параметры ботанического архива.', archive: 'АРХИВ / ПАРАМЕТРЫ', appearanceDesc: 'Тёмный архив Living Herbarium', themeTitle: 'Тема архива', themeBody: 'Obsidian, botanical ink, bone и copper. Системный режим Living Herbarium.', notificationsDesc: 'Напоминания об уходе и важные события', privacyDesc: 'Управление приватностью и аналитикой', dataDesc: 'Экспорт или безопасное удаление данных коллекции', watering: 'Напоминания о поливе', doctor: 'Результаты AI-Доктора', community: 'Активность сообщества', analytics: 'Анонимная аналитика использования', privacyBody: 'Ваши растения и журнал ухода защищены правилами доступа Supabase. Управлять публичностью отдельных растений можно в коллекции.', export: 'Экспортировать мои данные', delete: 'Удалить данные коллекции', exportDone: 'Архив данных подготовлен', dangerTitle: 'Удаление коллекции', dangerBody: 'Будут безвозвратно удалены все ваши растения и связанные записи. Аккаунт останется активным.', typeDelete: 'Введите УДАЛИТЬ для подтверждения', cancel: 'Отмена', deleteNow: 'Удалить коллекцию', deleted: 'Данные коллекции удалены',
+  } : {
+    subtitle: 'Personal settings for your botanical archive.', archive: 'ARCHIVE / PREFERENCES', appearanceDesc: 'Living Herbarium dark archive', themeTitle: 'Archive theme', themeBody: 'Obsidian, botanical ink, bone and copper. The Living Herbarium system theme.', notificationsDesc: 'Care reminders and important events', privacyDesc: 'Privacy and analytics controls', dataDesc: 'Export or safely delete collection data', watering: 'Watering reminders', doctor: 'AI Doctor results', community: 'Community activity', analytics: 'Anonymous usage analytics', privacyBody: 'Your plants and care journal are protected by Supabase access policies. Individual plant visibility is managed in Collection.', export: 'Export my data', delete: 'Delete collection data', exportDone: 'Data archive prepared', dangerTitle: 'Delete collection', dangerBody: 'All your plants and related records will be permanently deleted. Your account will remain active.', typeDelete: 'Type DELETE to confirm', cancel: 'Cancel', deleteNow: 'Delete collection', deleted: 'Collection data deleted',
+  };
+  const labels: Record<Section, { icon: React.ElementType; title: string; desc: string }> = {
+    language: { icon: Globe, title: t('settings.language'), desc: t('settings.languageDesc') }, appearance: { icon: Palette, title: t('settings.appearance'), desc: copy.appearanceDesc }, notifications: { icon: Bell, title: t('settings.notifications'), desc: copy.notificationsDesc }, privacy: { icon: Shield, title: t('settings.privacy'), desc: copy.privacyDesc }, data: { icon: Database, title: t('settings.data'), desc: copy.dataDesc },
+  };
+  const toggle = (key: keyof Preferences) => setPreferences(p => ({ ...p, [key]: !p[key] }));
+  const exportData = async () => {
+    setBusy(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser(); if (!user) throw new Error('Not authenticated');
+      const { data: plants, error } = await supabase.from('plants').select('*').eq('user_id', user.id); if (error) throw error;
+      const ids = (plants || []).map(p => p.id);
+      const related = ids.length ? await Promise.all([supabase.from('plant_photos').select('*').in('plant_id', ids), supabase.from('plant_scans').select('*').eq('user_id', user.id), supabase.from('watering_schedules').select('*').eq('user_id', user.id), supabase.from('watering_logs').select('*').eq('user_id', user.id)]) : [];
+      const failed = related.find(r => r.error); if (failed?.error) throw failed.error;
+      const payload = { exported_at: new Date().toISOString(), account: { id: user.id, email: user.email }, plants: plants || [], plant_photos: related[0]?.data || [], plant_scans: related[1]?.data || [], watering_schedules: related[2]?.data || [], watering_logs: related[3]?.data || [] };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = `orchia-archive-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(url); showSuccess(copy.exportDone);
+    } catch (e) { showError(e instanceof Error ? e.message : 'Export failed'); } finally { setBusy(false); }
+  };
+  const deleteCollection = async () => {
+    const required = language === 'ru' ? 'УДАЛИТЬ' : 'DELETE'; if (confirmation !== required) return; setBusy(true);
+    try { const { data: { user } } = await supabase.auth.getUser(); if (!user) throw new Error('Not authenticated'); const { error } = await supabase.from('plants').delete().eq('user_id', user.id); if (error) throw error; setConfirmDelete(false); setConfirmation(''); onCollectionDeleted?.(); showSuccess(copy.deleted); }
+    catch (e) { showError(e instanceof Error ? e.message : 'Delete failed'); } finally { setBusy(false); }
+  };
+  const switchRow = (key: 'watering' | 'doctor' | 'community' | 'analytics', label: string) => <label className="settings-switch-row"><span>{label}</span><input type="checkbox" checked={preferences[key]} onChange={() => toggle(key)} /><span aria-hidden="true" /></label>;
+  return <section className="herb-settings" data-testid="settings-screen">
+    <header className="herb-settings-header"><div><p>{copy.archive}</p><h1><SettingsIcon />{t('settings.title')}</h1><span>{copy.subtitle}</span></div><Flower2 aria-hidden="true" /></header>
+    <div className="herb-settings-ledger">{(Object.keys(labels) as Section[]).map((id, index) => { const row = labels[id], Icon = row.icon, expanded = open === id; return <div className="herb-settings-entry" key={id}>
+      <button type="button" data-testid={`settings-${id}`} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : id)}><span className="herb-settings-index">0{index + 1}</span><Icon /><span><strong>{row.title}</strong><small>{row.desc}</small></span><ChevronRight className={expanded ? 'is-open' : ''} /></button>
+      {expanded && <div className="herb-settings-panel" data-testid={`panel-${id}`}>
+        {id === 'language' && <LanguageSwitcher variant="select" className="herb-language-control" />}
+        {id === 'appearance' && <label className="settings-theme-option"><input type="radio" checked readOnly /><span><strong>{copy.themeTitle}</strong><small>{copy.themeBody}</small></span></label>}
+        {id === 'notifications' && <div className="space-y-1">{switchRow('watering', copy.watering)}{switchRow('doctor', copy.doctor)}{switchRow('community', copy.community)}</div>}
+        {id === 'privacy' && <div className="space-y-4"><p>{copy.privacyBody}</p>{switchRow('analytics', copy.analytics)}</div>}
+        {id === 'data' && <div className="settings-data-actions"><button type="button" onClick={exportData} disabled={busy}><Download />{copy.export}</button><button type="button" className="danger" onClick={() => setConfirmDelete(true)}><Trash2 />{copy.delete}</button></div>}
+      </div>}
+    </div>; })}</div>
+    {confirmDelete && <div className="settings-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-data-title"><div className="settings-confirm"><button className="close" onClick={() => setConfirmDelete(false)} aria-label={copy.cancel}><X /></button><p className="eyebrow">DANGER / ARCHIVE</p><h2 id="delete-data-title">{copy.dangerTitle}</h2><p>{copy.dangerBody}</p><label>{copy.typeDelete}<input autoFocus value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label><div><button onClick={() => setConfirmDelete(false)}>{copy.cancel}</button><button className="danger" disabled={busy || confirmation !== (language === 'ru' ? 'УДАЛИТЬ' : 'DELETE')} onClick={deleteCollection}>{copy.deleteNow}</button></div></div></div>}
+  </section>;
 };
