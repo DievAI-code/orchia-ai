@@ -24,6 +24,10 @@ const ALLOWED_MODELS = new Set([
 
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB limit
 const MAX_PROMPT_LENGTH = 15000;
+type JsonRecord = Record<string, unknown>;
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 serve(async (req: Request) => {
   const startTime = Date.now();
@@ -89,9 +93,11 @@ serve(async (req: Request) => {
       );
     }
 
-    let payload: any;
+    let payload: JsonRecord;
     try {
-      payload = JSON.parse(bodyText);
+      const parsed: unknown = JSON.parse(bodyText);
+      if (!isJsonRecord(parsed)) throw new Error('invalid payload');
+      payload = parsed;
     } catch {
       return new Response(
         JSON.stringify({
@@ -236,14 +242,16 @@ serve(async (req: Request) => {
         if (error) {
           throw error;
         }
-        usage = data as any;
-      } catch (rpcErr: any) {
+        if (!isJsonRecord(data)) throw new Error('invalid usage response');
+        usage = data as typeof usage;
+      } catch (rpcErr: unknown) {
         // Safe diagnostics only — never log JWT, access token, API key or secrets.
         // Fail closed: never let an unchecked request consume Gemini quota.
-        const rpcCode = typeof rpcErr?.code === 'string' ? rpcErr.code : '';
+        const rpcRecord = isJsonRecord(rpcErr) ? rpcErr : {};
+        const rpcCode = typeof rpcRecord.code === 'string' ? rpcRecord.code : '';
         const rpcMsg =
-          typeof rpcErr?.message === 'string'
-            ? rpcErr.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
+          typeof rpcRecord.message === 'string'
+            ? rpcRecord.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
             : '(no message)';
         console.log(
           `[gemini-proxy] usage RPC failed action=${usageAction} userIdPresent=${Boolean(authenticatedUser?.id)} rpcError.code=${rpcCode} rpcError.message=${rpcMsg}`
@@ -303,10 +311,10 @@ serve(async (req: Request) => {
           }),
         });
         const rawBody = await res.text();
-        let data: any = null;
+        let data: unknown = null;
         if (rawBody) { try { data = JSON.parse(rawBody); } catch { data = null; } }
         if (!res.ok) {
-          const gErr = (data && (data.error || {})) || null;
+          const gErr = isJsonRecord(data) && isJsonRecord(data.error) ? data.error : null;
           const safe = res.status === 429
             ? 'AI usage limit reached'
             : typeof gErr?.message === 'string' && gErr.message.trim()
@@ -314,7 +322,12 @@ serve(async (req: Request) => {
               : 'AI service temporarily unavailable';
           throw new Error(safe);
         }
-        return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!isJsonRecord(data) || !Array.isArray(data.candidates)) return '';
+        const candidate = isJsonRecord(data.candidates[0]) ? data.candidates[0] : null;
+        const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
+        const parts = content && Array.isArray(content.parts) ? content.parts : [];
+        const firstPart = isJsonRecord(parts[0]) ? parts[0] : null;
+        return typeof firstPart?.text === 'string' ? firstPart.text : '';
       };
 
       // STAGE 1 — ORCHID GATE. Never identifies species, never uses KB.
@@ -322,7 +335,7 @@ serve(async (req: Request) => {
 
       // STAGE 2 — full diagnostic ONLY when the gate confirmed an orchid.
       let scanText: string | null = null;
-      let gateObj: any = null;
+      let gateObj: JsonRecord | null = null;
       // Gemini may wrap the gate answer in a Markdown JSON code fence (```json ... ```)
       // or prepend prose. A raw JSON.parse would throw -> gateObj=null -> Stage 2 would
       // be skipped even though the plant IS an orchid. Strip fences and grab the first
@@ -334,10 +347,12 @@ serve(async (req: Request) => {
         const start = t.indexOf('{');
         const end = t.lastIndexOf('}');
         if (start !== -1 && end !== -1 && end > start) {
-          gateObj = JSON.parse(t.slice(start, end + 1));
+          const parsedGate: unknown = JSON.parse(t.slice(start, end + 1));
+          gateObj = isJsonRecord(parsedGate) ? parsedGate : null;
         }
         if (gateObj === null) {
-          gateObj = JSON.parse(t);
+          const parsedGate: unknown = JSON.parse(t);
+          gateObj = isJsonRecord(parsedGate) ? parsedGate : null;
         }
       } catch { gateObj = null; }
 
@@ -484,7 +499,7 @@ serve(async (req: Request) => {
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
-    const requestBody: any = { contents };
+    const requestBody: JsonRecord = { contents };
 
     if (systemInstruction) {
       requestBody.systemInstruction = {
@@ -514,7 +529,7 @@ serve(async (req: Request) => {
     // (e.g. an HTML gateway page). Never let res.json() throw past this point
     // into the generic catch and turn a specific error into an opaque 500.
     const rawBody = await res.text();
-    let data: any = null;
+    let data: unknown = null;
     if (rawBody) {
       try {
         data = JSON.parse(rawBody);

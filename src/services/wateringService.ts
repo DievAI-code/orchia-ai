@@ -144,7 +144,7 @@ export const wateringService = {
 
     const { data, error } = await supabase
       .from('watering_schedules')
-      .update({ ...payload } as any)
+      .update(payload)
       .eq('id', id)
       .select()
       .maybeSingle();

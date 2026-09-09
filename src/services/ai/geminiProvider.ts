@@ -6,6 +6,21 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
 const PROXY_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/gemini-proxy` : '';
 const DEFAULT_MODEL = 'gemini-3.6-flash';
 
+type JsonRecord = Record<string, unknown>;
+type ProxyResponse = JsonRecord & {
+  success?: boolean;
+  error?: unknown;
+  text?: string;
+  gate?: string | JsonRecord;
+  scan?: string;
+  latency_ms?: number;
+};
+type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function getLanguageInstruction(lang?: string): string {
   const isRu = lang === 'ru' || (!lang && typeof localStorage !== 'undefined' && localStorage.getItem('orchia-language') !== 'en');
   return isRu 
@@ -14,7 +29,7 @@ function getLanguageInstruction(lang?: string): string {
 }
 
 export class GeminiProvider implements AIProvider {
-  public name: 'gemini' = 'gemini';
+  public name = 'gemini' as const;
   private model: string;
 
   constructor(model: string = DEFAULT_MODEL) {
@@ -30,7 +45,7 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
-  private async callProxy(payload: any): Promise<any> {
+  private async callProxy(payload: JsonRecord): Promise<ProxyResponse> {
     const startTime = Date.now();
     try {
       // Get current Supabase session token if available
@@ -60,15 +75,16 @@ export class GeminiProvider implements AIProvider {
         }),
       });
 
-      const json = await res.json();
+      const json: unknown = await res.json();
+      const response = isJsonRecord(json) ? json as ProxyResponse : {};
       const latency_ms = Date.now() - startTime;
 
-      if (!res.ok || json.success === false) {
-        const errorObj = json.error || { message: 'AI service temporarily unavailable', status: res.status };
+      if (!res.ok || response.success === false) {
+        const errorObj = response.error || { message: 'AI service temporarily unavailable', status: res.status };
         const parsed = parseAIError(errorObj, 'gemini');
         logAISecure({
           provider: 'gemini',
-          operation: payload.action || 'generateContent',
+          operation: typeof payload.action === 'string' ? payload.action : 'generateContent',
           model: this.model,
           latency_ms,
           success: false,
@@ -79,19 +95,19 @@ export class GeminiProvider implements AIProvider {
 
       logAISecure({
         provider: 'gemini',
-        operation: payload.action || 'generateContent',
+        operation: typeof payload.action === 'string' ? payload.action : 'generateContent',
         model: this.model,
         latency_ms,
         success: true,
       });
 
-      return { ...json, latency_ms };
-    } catch (err: any) {
+      return { ...response, latency_ms };
+    } catch (err: unknown) {
       if (err instanceof AIException) throw err;
       const parsed = parseAIError(err, 'gemini');
       logAISecure({
         provider: 'gemini',
-        operation: payload.action || 'generateContent',
+          operation: typeof payload.action === 'string' ? payload.action : 'generateContent',
         model: this.model,
         latency_ms: Date.now() - startTime,
         success: false,
@@ -112,7 +128,7 @@ export class GeminiProvider implements AIProvider {
         text: result.text || 'ORCHIA_OK',
         latency_ms: result.latency_ms || Date.now() - startTime,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       const parsed = parseAIError(err, 'gemini');
       return {
         success: false,
@@ -142,7 +158,7 @@ export class GeminiProvider implements AIProvider {
         text: result.text || 'Image processed successfully',
         latency_ms: result.latency_ms || Date.now() - startTime,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       const parsed = parseAIError(err, 'gemini');
       return {
         success: false,
@@ -167,7 +183,7 @@ ${plantContext ? `Current Orchid Context:\nName: ${plantContext.name}\nSpecies: 
 ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts only when relevant to the question:\n${plantContext.orchidKnowledge}` : ''}`;
 
     const formattedContents = messages.map((m) => {
-      const parts: any[] = [];
+      const parts: GeminiPart[] = [];
       if (m.attachments) {
         for (const att of m.attachments) {
           if (att.base64) {
@@ -471,7 +487,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
       // ignores leading/trailing prose and returns the first balanced {...} object.
       // A raw JSON.parse would throw on the fence and flip is_orchid to false, which
       // would skip Stage 2 even though the plant IS an orchid.
-      const gateRaw = extractJsonObject(typeof res.gate === 'string' ? res.gate : (res.gate || {}));
+      const gateRaw = extractJsonObject(typeof res.gate === 'string' ? res.gate : JSON.stringify(res.gate || {}));
       if (!gateRaw || typeof gateRaw !== 'object') {
         throw new Error('invalid gate shape');
       }
@@ -851,9 +867,9 @@ Return ONLY valid JSON following fully to this structure based on REAL visual ev
  * valid JSON object can be extracted. Never throws. Used for BOTH Stage 1 Gate
  * and Stage 2 scan parsing, so there is only one parsing implementation.
  */
-function extractJsonObject(text: string): any | null {
+function extractJsonObject(text: string): JsonRecord | null {
   if (typeof text !== 'string' || !text.trim()) return null;
-  let t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
   const s = t.indexOf('{');
   if (s === -1) return null;
   let depth = 0;
@@ -891,7 +907,7 @@ function extractJsonObject(text: string): any | null {
  * uncertainty note, NOT a healthy verdict.
  */
 function parseOrchidScan(text: string): OrchidScanResult {
-  let raw: any;
+  let raw: JsonRecord | null;
   try {
     raw = extractJsonObject(text);
   } catch {
@@ -901,14 +917,16 @@ function parseOrchidScan(text: string): OrchidScanResult {
     return guardedFallback('The diagnostic AI response could not be interpreted. Additional inspection is needed.');
   }
 
-  const rawAnalysis = (raw && typeof raw === 'object' && raw.analysis) || {};
-  const rawVisuals = raw.visual_observations || rawAnalysis.visual_observations || null;
+  const rawAnalysis = isJsonRecord(raw.analysis) ? raw.analysis : {};
+  const rawVisuals = isJsonRecord(raw.visual_observations)
+    ? raw.visual_observations
+    : (isJsonRecord(rawAnalysis.visual_observations) ? rawAnalysis.visual_observations : null);
 
   const base: OrchidScanResult = {
     identification: (raw && raw.identification) || {},
     analysis: {
-      overall_status: ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
-        ? rawAnalysis.overall_status
+      overall_status: typeof rawAnalysis.overall_status === 'string' && ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
+        ? rawAnalysis.overall_status as OrchidAnalysisResult['overall_status']
         : 'attention',
       health_score: typeof rawAnalysis.health_score === 'number'
         ? Math.max(1, Math.min(100, Math.round(rawAnalysis.health_score)))
@@ -916,7 +934,9 @@ function parseOrchidScan(text: string): OrchidScanResult {
       detected_signs: Array.isArray(rawAnalysis.detected_signs) ? rawAnalysis.detected_signs : [],
       possible_causes: Array.isArray(rawAnalysis.possible_causes) ? rawAnalysis.possible_causes : [],
       recommendations: Array.isArray(rawAnalysis.recommendations) ? rawAnalysis.recommendations : [],
-      risk_level: ['low', 'medium', 'high'].includes(rawAnalysis.risk_level) ? rawAnalysis.risk_level : 'medium',
+      risk_level: typeof rawAnalysis.risk_level === 'string' && ['low', 'medium', 'high'].includes(rawAnalysis.risk_level)
+        ? rawAnalysis.risk_level as OrchidAnalysisResult['risk_level']
+        : 'medium',
       follow_up_days: typeof rawAnalysis.follow_up_days === 'number' ? rawAnalysis.follow_up_days : 7,
       visual_observations: rawVisuals && Object.keys(rawVisuals).length ? rawVisuals : undefined,
     } as OrchidAnalysisResult,
@@ -1022,7 +1042,7 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
   // Rule 7: low/poor image quality -> lower confidence + explicit uncertainty.
   const quality = vis.image_quality || 'high';
   if (quality === 'low' || quality === 'poor') {
-    const id = result.identification as any;
+    const id = result.identification;
     if (typeof id.confidence === 'number' && id.confidence > 0.6) {
       id.confidence = Math.round((id.confidence - 0.25) * 100) / 100;
       corrections.push(`low image quality -> confidence reduced`);
@@ -1041,12 +1061,12 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
     if (!result.analysis.detected_signs.length) {
       result.analysis.detected_signs = ['AI diagnostic response required automated correction; inspect the plant directly.'];
     }
-    const prevU = (result.identification as any).uncertainty;
-    (result.identification as any).uncertainty = (prevU ? prevU + ' ' : '') + `[auto-corrected: ${corrections.join('; ')}]`;
+    const prevU = result.identification.uncertainty;
+    result.identification.uncertainty = (prevU ? prevU + ' ' : '') + `[auto-corrected: ${corrections.join('; ')}]`;
   }
 
   if (corrections.length) {
-    // eslint-disable-next-line no-console
+     
     console.info('[ORCHIA VALIDATOR] corrections:', corrections);
   }
 

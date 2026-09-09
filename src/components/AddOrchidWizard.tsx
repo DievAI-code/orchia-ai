@@ -263,7 +263,7 @@ export const AddOrchidWizard: React.FC<AddOrchidWizardProps> = ({ onSave, onCanc
           </div>
           <HealthPill score={85} label={t('add.initialHealth')} />
           <div className="rounded-2xl bg-white/5 border border-white/10 p-4 text-sm text-slate-300">
-            {t('add.careProfile')}: {form.substrate ? `${form.substrate} · ` : ''}{form.pot_size ? `${form.pot_size} · ` : ''}ORCHIA AI
+            {t('add.careProfile')}: {form.substrate ? `${form.substrate} · ` : ''}{form.pot_size ? `${form.pot_size} · ` : ''}{t('app.name')}
           </div>
         </div>
       )}

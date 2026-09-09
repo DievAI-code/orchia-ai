@@ -5,7 +5,7 @@ export interface MarketplaceListing {
   currency: string; photos: string[]; status: string; created_at: string; updated_at: string;
   seller?: { name: string | null; nickname: string | null; avatar_url: string | null };
 }
-const table = () => supabase.from('marketplace_listings' as any);
+const table = () => supabase.from('marketplace_listings');
 const listingFields = 'id,user_id,title,description,price,currency,photos,status,created_at,updated_at';
 
 async function uploadPhotos(files: File[], userId: string): Promise<string[]> {

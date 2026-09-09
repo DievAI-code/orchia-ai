@@ -41,9 +41,9 @@ export default function AdminDiagnostics() {
       } else {
         showError(`${res.error?.message || 'Check GEMINI_API_KEY'}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       dismissToast(toastId);
-      showError(err.message || t('error.generic'));
+      showError(err instanceof Error ? err.message : t('error.generic'));
     } finally {
       setTestingText(false);
     }
@@ -61,16 +61,16 @@ export default function AdminDiagnostics() {
       } else {
         showError(`${res.error?.message || 'Vision failed'}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       dismissToast(toastId);
-      showError(err.message || t('error.generic'));
+      showError(err instanceof Error ? err.message : t('error.generic'));
     } finally {
       setTestingVision(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-mono">
+    <div className="min-h-screen orchia-botanical-space text-slate-100 p-4 md:p-8 font-mono">
       <div className="max-w-4xl mx-auto space-y-6">
         
         {/* Header */}

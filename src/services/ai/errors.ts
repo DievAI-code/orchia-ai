@@ -10,14 +10,25 @@ export class AIException extends Error {
   }
 }
 
-export function parseAIError(error: any, provider: 'gemini' | 'mock' | 'router' = 'router'): StructuredAIError {
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
+}
+
+function asStatus(value: unknown): string | number | undefined {
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined;
+}
+
+export function parseAIError(error: unknown, provider: 'gemini' | 'mock' | 'router' = 'router'): StructuredAIError {
   if (error instanceof AIException) {
     return error.structuredError;
   }
 
-  const rawMessage = error?.message || (typeof error === 'string' ? error : 'Unknown AI Error');
-  const status = error?.status || error?.statusCode || error?.response?.status || (error?.code ? String(error.code) : undefined);
-  const code = error?.code || error?.error?.code || (status ? `HTTP_${status}` : 'UNKNOWN_ERROR');
+  const record = asRecord(error);
+  const nested = asRecord(record.error);
+  const rawMessage = typeof record.message === 'string' ? record.message : (typeof error === 'string' ? error : 'Unknown AI Error');
+  const status = asStatus(record.status) ?? asStatus(record.statusCode) ?? asStatus(asRecord(record.response).status) ?? asStatus(record.code);
+  const rawCode = asStatus(record.code) ?? asStatus(nested.code);
+  const code = rawCode !== undefined ? String(rawCode) : (status ? `HTTP_${status}` : 'UNKNOWN_ERROR');
 
   let isRetryable = false;
   if (status === 429 || status === '429' || status === 503 || status === '503' || status === 504 || status === '504' || status === 500 || status === '500') {
@@ -55,12 +66,13 @@ export function logAISecure(payload: {
   model?: string;
   latency_ms?: number;
   success: boolean;
-  error?: any;
+  error?: unknown;
 }) {
-  const safeError = payload.error ? {
-    status: payload.error.status || payload.error.structuredError?.status,
-    code: payload.error.code || payload.error.structuredError?.code,
-    message: payload.error.message || payload.error.structuredError?.message || String(payload.error),
+  const parsed = payload.error ? parseAIError(payload.error) : undefined;
+  const safeError = parsed ? {
+    status: parsed.status,
+    code: parsed.code,
+    message: parsed.message,
   } : undefined;
 
   console.log(`[ORCHIA AI]`, {

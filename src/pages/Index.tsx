@@ -97,6 +97,23 @@ import {
   CalendarClock,
 } from 'lucide-react';
 
+function readAIError(error: unknown): { code?: string; status?: number | string; message?: string } {
+  if (!error || typeof error !== 'object') return {};
+  const value = error as Record<string, unknown>;
+  const structured = value.structuredError;
+  const nested = value.error;
+  const structuredRecord = structured && typeof structured === 'object' ? structured as Record<string, unknown> : undefined;
+  const nestedRecord = nested && typeof nested === 'object' ? nested as Record<string, unknown> : undefined;
+  const code = structuredRecord?.code ?? nestedRecord?.code ?? value.code;
+  const status = structuredRecord?.status ?? nestedRecord?.status ?? value.status;
+  const message = value.message;
+  return {
+    code: typeof code === 'string' ? code : undefined,
+    status: typeof status === 'number' || typeof status === 'string' ? status : undefined,
+    message: typeof message === 'string' ? message : undefined,
+  };
+}
+
 // Localize automatically-generated diagnostic fallbacks (English) injected by the
 // Gemini safety/sanity layer so RU users don't see English strings like
 // "Roots were not visible...". UI locale is passed via `t`/`language`.
@@ -207,7 +224,7 @@ export default function Index() {
 
   useEffect(() => {
     loadPlants();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [loadPlants]);
 
   // Profile display helpers (derived from the authenticated user).
@@ -274,7 +291,7 @@ export default function Index() {
 
   useEffect(() => {
     loadProfile();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [loadProfile, user]);
 
   const resetEditForm = (row: NonNullable<typeof profileRow>) => {
@@ -473,17 +490,16 @@ export default function Index() {
         variety: id.hybrid || '',
       }));
       showSuccess(t('add.aiDetected'));
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Reuse the same limit handling as the Scanner: 429 / LIMIT_REACHED from the
       // edge function means the monthly scan quota is exhausted → show the limit
       // modal (link to /premium). The photo is NOT sent to the model in that case.
-      const code = err?.structuredError?.code || err?.error?.code || err?.code;
-      const status = err?.structuredError?.status || err?.status;
+      const { code, status, message } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
         return;
       }
-      showError(err.message || t('error.analysis'));
+      showError(message || t('error.analysis'));
     } finally {
       setAddDetecting(false);
     }
@@ -712,18 +728,17 @@ export default function Index() {
 
       dismissToast(toastId);
       showSuccess(t('doctor.scanSuccess', { score: scanRes.data.scan.analysis.health_score }));
-    } catch (err: any) {
+    } catch (err: unknown) {
       dismissToast(toastId);
       // The edge function returns 429 / LIMIT_REACHED when the monthly scan
       // quota is exhausted — show the existing limit modal (with a link to /premium)
       // instead of a generic error. The image is NOT sent to the model in that case.
-      const code = err?.structuredError?.code || err?.error?.code || err?.code;
-      const status = err?.structuredError?.status || err?.status;
+      const { code, status, message } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
         return;
       }
-      showError(err.message || t('error.analysis'));
+      showError(message || t('error.analysis'));
     } finally {
       setScanLoading(false);
     }
@@ -829,15 +844,14 @@ export default function Index() {
         dismissToast(toastId);
         showSuccess(t('doctor.scanSuccess', { score: res.data.scan.analysis.health_score }));
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       dismissToast(toastId);
-      const code = err?.structuredError?.code || err?.error?.code || err?.code;
-      const status = err?.structuredError?.status || err?.status;
+      const { code, status, message } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
         return;
       }
-      showError(err.message || t('error.analysis'));
+      showError(message || t('error.analysis'));
     } finally {
       setDoctorLoading(false);
     }
@@ -896,9 +910,8 @@ export default function Index() {
         timestamp: timeFmt(language),
       };
       setDoctorMsgs((prev) => [...prev, assistantMsg]);
-    } catch (err: any) {
-      const code = err?.structuredError?.code || err?.error?.code || err?.code;
-      const status = err?.structuredError?.status || err?.status;
+    } catch (err: unknown) {
+      const { code, status } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
         return;
@@ -974,17 +987,16 @@ export default function Index() {
           timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // The edge function returns 429 / LIMIT_REACHED when the monthly chat quota
       // is exhausted — show the existing limit modal (with a link to /premium)
       // instead of a generic error. The request is NOT sent to the model in that case.
-      const code = err?.structuredError?.code || err?.error?.code || err?.code;
-      const status = err?.structuredError?.status || err?.status;
+      const { code, status, message } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
         return;
       }
-      showError(err.message || t('error.answer'));
+      showError(message || t('error.answer'));
     } finally {
       setChatLoading(false);
     }
@@ -1077,7 +1089,7 @@ export default function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-orchia-bg dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row antialiased herb-dashboard-shell">
+    <div className="min-h-screen orchia-botanical-space text-slate-900 dark:text-slate-100 flex flex-col md:flex-row antialiased herb-dashboard-shell">
 
       {/* Desktop Sidebar Navigation */}
       <aside className="hidden md:flex flex-col w-64 lg:w-72 orch-glass herb-dashboard-sidebar border-r border-white/10 p-6 z-20 shrink-0 h-screen sticky top-0 justify-between">
@@ -1145,7 +1157,7 @@ export default function Index() {
           <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs space-y-2">
             <div className="flex items-center gap-2 text-white font-bold">
                 <OrchiaLogo size="sm" animate="bloom" />
-              <span>ORCHIA AI</span>
+              <span>{t('app.name')}</span>
             </div>
             <p className="text-slate-400 text-[11px] leading-tight">{t('signature.foundedBy')}</p>
           </div>
@@ -3145,7 +3157,7 @@ export default function Index() {
                 <div className="orch-glass rounded-2xl p-4 space-y-2">
                   <div className="flex items-center gap-3">
                     <OrchiaLogo size="sm" />
-                    <span className="text-sm font-bold text-white">ORCHIA AI</span>
+                    <span className="text-sm font-bold text-white">{t('app.name')}</span>
                   </div>
                   <p className="text-xs text-slate-400">{t('profile.founderInfo')}</p>
                   <p className="text-xs text-slate-500">{t('profile.version', { version: '2.5.0' })}</p>

@@ -252,7 +252,7 @@ export default function Founder() {
 
   return (
 
-    <div className="min-h-screen bg-[#0B0716] text-slate-100 overflow-x-hidden">
+    <div className="min-h-screen orchia-botanical-space text-slate-100 overflow-x-hidden">
       {/* Ambient liquid glass background */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 -left-40 w-[32rem] h-[32rem] rounded-full bg-orchia-purple/30 blur-[120px]" />

@@ -26,9 +26,9 @@ export const en = {
   'common.demoData': 'Demo Data',
 
   // App Metadata & Brand
-  'app.title': 'ORCHIA AI — Botanical Intelligence for Orchids',
-  'app.name': 'ORCHIA',
-  'app.tagline': 'Botanical Intelligence',
+  'app.title': 'ORCHIDIKA — Your intelligent orchid world',
+  'app.name': 'ORCHIDIKA',
+  'app.tagline': 'Your intelligent orchid world',
   'app.slogan': 'Know your orchid. Grow better.',
 
   // Navigation
@@ -439,6 +439,18 @@ export const en = {
   'auth.resetSent': 'If this email exists, a reset link has been sent',
   'auth.resetError': 'Unable to send reset link',
   'auth.backToSignIn': 'Back to sign in',
+  'auth.email': 'Email',
+  'auth.password': 'Password',
+  'auth.signIn': 'Sign In',
+  'auth.signUp': 'Sign Up',
+  'auth.resetPassword': 'Reset Password',
+  'auth.sendResetLink': 'Send reset link',
+  'auth.fillFields': 'Fill in all fields',
+  'auth.emailRequired': 'Enter your email',
+  'auth.subtitle': 'Orchid intelligence sanctuary with AI',
+  'auth.registrationSuccess': 'Success!',
+  'auth.checkEmail': 'Check your email for confirmation',
+  'auth.signedIn': 'Signed in!',
 
   // Watering Schedule
   'watering.title': 'Watering Schedule',

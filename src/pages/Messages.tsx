@@ -8,7 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 
 /**
  * /messages — standalone page hosting the Messaging UI with the standard
- * ORCHIA AI Living Herbarium shell. Deep-links like /messages?conversation=<id>
+ * ОРХИДЕЙКА Living Herbarium shell. Deep-links like /messages?conversation=<id>
  * are handled inside Messages via the search param.
  */
 export default function MessagesPage() {
@@ -18,7 +18,7 @@ export default function MessagesPage() {
   const conversationId = searchParams.get('conversation') || undefined;
 
   return (
-    <div className="min-h-screen bg-[var(--orchia-obsidian)] text-[var(--orchia-bone)]">
+    <div className="min-h-screen orchia-botanical-space text-[var(--orchia-bone)]">
       <div className="orch-page max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8 relative">
         <div className="flex items-center justify-between">
           <button

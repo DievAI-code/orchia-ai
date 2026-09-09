@@ -226,7 +226,7 @@ export interface DiagnosticResult {
     status?: string | number;
     message: string;
     retryable?: boolean;
-    raw?: any;
+    raw?: unknown;
   };
 }
 
@@ -265,5 +265,5 @@ export interface StructuredAIError {
   code?: string;
   message: string;
   retryable: boolean;
-  originalError?: any;
+  originalError?: unknown;
 }

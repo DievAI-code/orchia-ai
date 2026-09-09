@@ -41,8 +41,8 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({ variant = 'full', size =
       </div>
       {variant !== 'icon' && (
         <div className="flex flex-col leading-none">
-          <span className={`orch-title ${textSize} tracking-[0.18em]`}>ORCHIA</span>
-          <span className={`orchia-wordmark-sub ${subSize}`}>LIVING HERBARIUM · AI LAB</span>
+          <span className={`orch-title ${textSize} tracking-[0.12em]`}>ОРХИДЕЙКА</span>
+          <span className={`orchia-wordmark-sub ${subSize}`}>УМНЫЙ МИР ВАШИХ ОРХИДЕЙ</span>
         </div>
       )}
     </div>

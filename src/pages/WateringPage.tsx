@@ -268,7 +268,7 @@ export default function WateringPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080908] text-[#eee9df]">
+    <div className="min-h-screen orchia-botanical-space text-[#eee9df]">
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">

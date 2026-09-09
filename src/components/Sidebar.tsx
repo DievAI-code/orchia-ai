@@ -107,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
           )}
           <div className="flex items-center gap-2 px-3 text-[11px] text-slate-500">
             <Leaf className="w-3.5 h-3.5 text-[var(--orchia-moss)]" />
-            <span className="truncate">ORCHIA · Living Herbarium</span>
+            <span className="truncate">ОРХИДЕЙКА · Living Herbarium</span>
           </div>
         </div>
       </div>

@@ -47,8 +47,16 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
           const found = rows.some((c) => c.conversation_id === initialConversationId);
           if (found) {
             setActiveId(initialConversationId);
-            const msgs = await messagingService.getMessages(initialConversationId);
-            if (active) setMessages(msgs);
+            setMobileOpen(true);
+            try {
+              const msgs = await messagingService.getMessages(initialConversationId);
+              if (active) setMessages(msgs);
+            } catch (e) {
+              console.error('[ORCHIA] deep-link messages error', e);
+              if (active) setChatError(t('social.chatLoadError'));
+            }
+          } else if (active) {
+            setChatError(t('social.chatLoadError'));
           }
         }
       } catch (e) {
@@ -61,7 +69,7 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [initialConversationId, t]);
 
   const openConversation = async (id: string) => {
     setActiveId(id);

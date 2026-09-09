@@ -238,7 +238,7 @@ export const AddOrchidModal: React.FC<AddOrchidModalProps> = ({ onCancel, onIden
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-slate-400">{t('add.careProfile')}:</span>
-                    <span className="text-orchia-purple font-semibold">ORCHIA AI</span>
+                    <span className="text-orchia-purple font-semibold">{t('app.name')}</span>
                   </div>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 import { AIProvider, AIProviderResponse, AIProviderType, CarePlanResult, ChatMessage, DiagnosticResult, DoctorConsultContext, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, ScanImageInput, WateringAISuggestion } from './types';
 import { GeminiProvider } from './geminiProvider';
 import { MockProvider } from './mockProvider';
-import { AIException, logAISecure } from './errors';
+import { AIException, logAISecure, parseAIError } from './errors';
 
 export class AIRouter {
   private gemini: GeminiProvider;
@@ -39,7 +39,7 @@ export class AIRouter {
 
     try {
       return await execute(this.gemini);
-    } catch (geminiError: any) {
+    } catch (geminiError: unknown) {
       logAISecure({
         provider: 'gemini',
         operation: `${operationName}_FAILED`,
@@ -47,19 +47,8 @@ export class AIRouter {
         error: geminiError,
       });
 
-      if (this.currentPreference === 'auto' && (import.meta.env?.DEV || import.meta.env?.VITE_AI_DEBUG === 'true')) {
-        const mockRes = await execute(this.mock);
-        mockRes.fallbackUsed = true;
-        return mockRes;
-      }
-
-      throw new AIException({
-        provider: 'gemini',
-        code: 'AI_UNAVAILABLE',
-        message: 'ORCHIA AI is temporarily unavailable. Please try again.',
-        retryable: true,
-        originalError: geminiError,
-      });
+      // Preserve quota/auth errors for the UI; never fabricate a diagnosis on failure.
+      throw new AIException(parseAIError(geminiError, 'gemini'));
     }
   }
 

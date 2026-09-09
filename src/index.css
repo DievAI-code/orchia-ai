@@ -1,5 +1,3803 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
 
+/* Living Herbarium visual layer: UI-only overrides for the authenticated shell. */
+:root {
+  --orchia-ink: #07110d;
+  --orchia-forest: #0d2118;
+  --orchia-moss: #7d9b68;
+  --orchia-champagne: #d8bb79;
+  --orchia-ivory: #f3ead5;
+  --orchia-orchid: #765064;
+  --orchia-glass: rgba(10, 27, 20, 0.68);
+  --orchia-glass-soft: rgba(18, 39, 27, 0.52);
+  --orchia-line: rgba(216, 187, 121, 0.34);
+  --orchia-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+}
+
+body {
+  background: var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+/* Atmospheric photography stays behind content and is deliberately subdued for contrast. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(3, 10, 7, 0.94) 0%, rgba(5, 17, 11, 0.78) 42%, rgba(4, 12, 9, 0.62) 100%),
+    linear-gradient(180deg, rgba(3, 10, 7, 0.45), rgba(3, 10, 7, 0.88)),
+    url("/images/ChatGPT%20.jpg") center / cover no-repeat;
+  filter: saturate(0.82) contrast(1.08);
+  animation: orchia-ambient 24s ease-in-out infinite alternate;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 78% 18%, rgba(118, 75, 100, 0.22), transparent 34%), radial-gradient(circle at 14% 80%, rgba(100, 139, 82, 0.14), transparent 32%);
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); background-position: center; }
+  to { transform: scale(1.035); background-position: 52% 48%; }
+}
+
+/* Re-skin common surfaces instead of introducing a competing component system. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-card"],
+[class*="bg-background"] .rounded-xl,
+[class*="bg-muted"] .rounded-xl {
+  background: linear-gradient(145deg, rgba(24, 49, 33, 0.72), rgba(6, 17, 12, 0.76)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: var(--orchia-shadow), inset 0 1px 0 rgba(243, 234, 213, 0.08) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 187, 121, 0.62) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45), 0 0 28px rgba(155, 171, 102, 0.11), inset 0 1px 0 rgba(243, 234, 213, 0.12) !important;
+}
+
+nav,
+aside,
+[data-sidebar] {
+  background: linear-gradient(180deg, rgba(4, 14, 10, 0.9), rgba(7, 23, 15, 0.78)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 12px 0 45px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+button,
+a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:hover:not(:disabled),
+a:hover {
+  color: var(--orchia-ivory);
+}
+
+[class*="text-muted"],
+[class*="text-gray"],
+[class*="text-slate"] {
+  color: rgba(243, 234, 213, 0.68) !important;
+}
+
+[class*="text-primary"],
+[class*="text-accent"] {
+  color: var(--orchia-champagne) !important;
+}
+
+input,
+textarea,
+select {
+  background: rgba(5, 18, 12, 0.68) !important;
+  border-color: rgba(216, 187, 121, 0.25) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-ink: #07100c;
+  --orchia-forest: #102018;
+  --orchia-forest-soft: #1b3022;
+  --orchia-champagne: #d8bb7a;
+  --orchia-ivory: #f3ead5;
+  --orchia-sage: #a8c889;
+  --orchia-burgundy: #633345;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(115deg, rgba(4, 11, 8, .97) 0%, rgba(7, 17, 12, .82) 42%, rgba(19, 12, 19, .68) 100%),
+    radial-gradient(circle at 78% 18%, rgba(117, 49, 83, .35), transparent 34%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+/* Existing glass utilities become botanical glass instead of neutral gray panels. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-white"],
+[class*="bg-gray"] {
+  background: linear-gradient(145deg, rgba(24, 42, 29, .76), rgba(7, 17, 12, .68)) !important;
+  border-color: rgba(216, 187, 122, .34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .08), 0 18px 55px rgba(0, 0, 0, .28) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 187, 122, .62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .12), 0 22px 65px rgba(0, 0, 0, .38), 0 0 28px rgba(168, 200, 137, .08) !important;
+}
+
+nav,
+aside,
+[class*="sidebar"] {
+  background: linear-gradient(180deg, rgba(5, 14, 10, .9), rgba(10, 25, 16, .78)) !important;
+  border-color: rgba(216, 187, 122, .3) !important;
+  box-shadow: 12px 0 45px rgba(0, 0, 0, .25);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+button,
+a {
+  transition: border-color .25s ease, background-color .25s ease, color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+button:hover,
+a:hover {
+  color: var(--orchia-ivory);
+}
+
+@keyframes orchid-atmosphere {
+  0%, 100% { background-position: center center; }
+  50% { background-position: 52% 48%; }
+}
+
+body {
+  animation: orchid-atmosphere 24s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-forest-soft: #183326;
+  --orchia-champagne: #d9bd78;
+  --orchia-ivory: #f4ead2;
+  --orchia-sage: #a7c887;
+  --orchia-orchid: #8f526f;
+  --orchia-glass: rgba(10, 28, 19, 0.68);
+  --orchia-glass-light: rgba(33, 59, 39, 0.52);
+  --orchia-border: rgba(217, 189, 120, 0.34);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(4, 12, 8, 0.97) 0%, rgba(6, 18, 12, 0.84) 42%, rgba(8, 12, 10, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-night);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 18%, rgba(143, 82, 111, 0.2), transparent 34%), radial-gradient(circle at 20% 80%, rgba(86, 132, 76, 0.18), transparent 36%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+/* Existing cards inherit the same dark botanical glass language. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='rounded-'][class*='border'] {
+  background: linear-gradient(145deg, var(--orchia-glass-light), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(244, 234, 210, 0.08);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  transition: transform 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(217, 189, 120, 0.58) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.36), 0 0 26px rgba(217, 189, 120, 0.08), inset 0 1px 0 rgba(244, 234, 210, 0.12);
+  transform: translateY(-2px);
+}
+
+nav,
+aside,
+[data-sidebar] {
+  background: linear-gradient(180deg, rgba(4, 14, 9, 0.94), rgba(8, 24, 15, 0.82)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 12px 0 42px rgba(0, 0, 0, 0.28);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button[class*='bg-'],
+a[class*='bg-'] {
+  border-color: rgba(217, 189, 120, 0.46);
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1) translate3d(0, 0, 0); opacity: 0.72; }
+  to { transform: scale(1.04) translate3d(-1%, 1%, 0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card, .glass-panel, .herb-specimen-frame { transition: none; }
+}
+
+@media (max-width: 768px) {
+  body { background-position: 64% center; }
+  .glass-card, .glass-panel, .herb-specimen-frame { border-radius: 1rem; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-forest-950: #050b08;
+  --orchia-forest-900: #09150f;
+  --orchia-forest-800: #10241a;
+  --orchia-champagne: #d9bd79;
+  --orchia-champagne-soft: #f0dfad;
+  --orchia-ivory: #f4edda;
+  --orchia-sage: #9fca82;
+  --orchia-plum: #6f304d;
+  --orchia-glass: rgba(9, 24, 16, 0.68);
+  --orchia-glass-light: rgba(37, 61, 40, 0.46);
+  --orchia-border: rgba(217, 189, 121, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-forest-950);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(110deg, rgba(3, 9, 6, 0.94) 0%, rgba(5, 15, 10, 0.78) 43%, rgba(8, 8, 12, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 75% 12%, rgba(111, 48, 77, 0.25), transparent 30%),
+    radial-gradient(circle at 22% 85%, rgba(83, 125, 67, 0.18), transparent 34%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+/* Existing shared surfaces become dark botanical glass instead of flat gray cards. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='glass-card'],
+[class*='glass-panel'] {
+  background: linear-gradient(145deg, var(--orchia-glass-light), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(240, 223, 173, 0.12) !important;
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(240, 223, 173, 0.58) !important;
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.38), 0 0 28px rgba(159, 202, 130, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+aside,
+[role='navigation'] {
+  background: rgba(3, 12, 8, 0.82) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 12px 0 45px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+}
+
+button,
+a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:hover,
+a:hover {
+  color: var(--orchia-champagne-soft);
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  color: var(--orchia-champagne-soft);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.28);
+}
+
+input,
+textarea,
+select {
+  color: var(--orchia-ivory) !important;
+  background: rgba(5, 16, 10, 0.62) !important;
+  border-color: rgba(217, 189, 121, 0.28) !important;
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.035) translate3d(-1%, 1%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+    background-position: 64% center;
+  }
+}
+/* M24 — Living Herbarium botanical atmosphere
+   A visual-only layer over the existing shared component system. */
+:root {
+  --herb-ink: #050906;
+  --herb-forest: #09140d;
+  --herb-glass: rgba(8, 18, 12, 0.7);
+  --herb-glass-strong: rgba(5, 13, 9, 0.88);
+  --herb-champagne: #d8bd7a;
+  --herb-champagne-soft: #ead9ad;
+  --herb-ivory: #f2ead8;
+  --herb-sage: #9bac80;
+  --herb-orchid: #87516f;
+  --herb-border: rgba(216, 189, 122, 0.3);
+  --herb-border-soft: rgba(168, 180, 126, 0.18);
+  --herb-shadow: 0 24px 70px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 245, 215, 0.06);
+}
+
+body {
+  color: var(--herb-ivory);
+  background:
+    radial-gradient(circle at 78% 15%, rgba(112, 48, 83, 0.2), transparent 30%),
+    radial-gradient(circle at 18% 82%, rgba(52, 83, 39, 0.2), transparent 34%),
+    linear-gradient(145deg, #030604 0%, #08130c 48%, #030605 100%);
+}
+
+/* The authenticated shell already uses a fixed sidebar followed by main. */
+#root > div:has(aside) {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background: transparent !important;
+}
+
+#root > div:has(aside)::before {
+  position: fixed;
+  z-index: -2;
+  inset: -3%;
+  content: "";
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 4, 0.96) 0%, rgba(3, 10, 6, 0.82) 31%, rgba(4, 10, 7, 0.47) 64%, rgba(3, 7, 5, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 6, 4, 0.24), rgba(2, 6, 4, 0.88)),
+    url("/images/ChatGPT%20.jpg");
+  background-position: center, center, 72% center;
+  background-size: cover;
+  filter: saturate(0.82) contrast(1.08) brightness(0.74);
+  transform: scale(1.03);
+  animation: herbarium-breathe 24s ease-in-out infinite alternate;
+}
+
+#root > div:has(aside)::after {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(circle at 72% 24%, rgba(208, 170, 91, 0.08), transparent 22%),
+    linear-gradient(115deg, rgba(3, 9, 5, 0.66), transparent 58%),
+    linear-gradient(180deg, transparent 60%, rgba(2, 7, 4, 0.48));
+}
+
+#root > div:has(aside) > aside {
+  border-color: var(--herb-border) !important;
+  background: linear-gradient(180deg, rgba(3, 10, 6, 0.94), rgba(3, 8, 5, 0.87)) !important;
+  box-shadow: 18px 0 55px rgba(0, 0, 0, 0.34), inset -1px 0 rgba(232, 211, 157, 0.04);
+  backdrop-filter: blur(26px) saturate(1.15);
+}
+
+#root > div:has(aside) > main {
+  position: relative;
+  background: linear-gradient(135deg, rgba(4, 11, 7, 0.2), rgba(5, 12, 8, 0.06)) !important;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="glass-card"],
+[class*="glass-panel"] {
+  border-color: var(--herb-border-soft) !important;
+  background:
+    linear-gradient(145deg, rgba(19, 34, 23, 0.76), rgba(5, 14, 9, 0.68)) !important;
+  box-shadow: var(--herb-shadow) !important;
+  backdrop-filter: blur(22px) saturate(1.18) !important;
+}
+
+.herb-specimen-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.herb-specimen-frame::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(120deg, rgba(240, 218, 161, 0.06), transparent 28%, transparent 72%, rgba(99, 126, 76, 0.05));
+}
+
+.herb-specimen-frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.glass-card:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(220, 192, 124, 0.43) !important;
+  box-shadow: 0 28px 76px rgba(0, 0, 0, 0.52), 0 0 28px rgba(190, 153, 74, 0.07), inset 0 1px rgba(255, 245, 215, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+#root > div:has(aside) h1,
+#root > div:has(aside) h2 {
+  color: var(--herb-ivory);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+#root > div:has(aside) h3,
+#root > div:has(aside) h4 {
+  color: #eee5d1;
+}
+
+#root > div:has(aside) :is(button, a)[class*="primary"],
+#root > div:has(aside) button.bg-primary,
+#root > div:has(aside) a.bg-primary {
+  border: 1px solid rgba(246, 222, 159, 0.58);
+  color: #fff8e8;
+  background: linear-gradient(135deg, #b69751, #765b26) !important;
+  box-shadow: 0 10px 30px rgba(184, 145, 57, 0.25), inset 0 1px rgba(255, 248, 221, 0.35);
+}
+
+#root > div:has(aside) input,
+#root > div:has(aside) textarea,
+#root > div:has(aside) select {
+  border-color: rgba(196, 173, 112, 0.22) !important;
+  color: var(--herb-ivory);
+  background-color: rgba(3, 12, 7, 0.67) !important;
+  backdrop-filter: blur(16px);
+}
+
+#root > div:has(aside) input::placeholder,
+#root > div:has(aside) textarea::placeholder {
+  color: rgba(225, 217, 196, 0.48);
+}
+
+/* Remove residual light SaaS surfaces from authenticated pages, including Community. */
+#root > div:has(aside) :is(.bg-white, .bg-card, .bg-background) {
+  border-color: var(--herb-border-soft) !important;
+  background-color: rgba(7, 17, 11, 0.72) !important;
+}
+
+#root > div:has(aside) :is(.text-gray-900, .text-slate-900, .text-foreground) {
+  color: var(--herb-ivory) !important;
+}
+
+#root > div:has(aside) :is(.border-gray-200, .border-slate-200, .border-border) {
+  border-color: var(--herb-border-soft) !important;
+}
+
+@keyframes herbarium-breathe {
+  from { transform: scale(1.03) translate3d(0, 0, 0); }
+  to { transform: scale(1.075) translate3d(-0.7%, -0.4%, 0); }
+}
+
+@media (max-width: 768px) {
+  #root > div:has(aside)::before {
+    background-position: center, center, 64% center;
+    filter: saturate(0.78) contrast(1.05) brightness(0.58);
+  }
+
+  .glass-card:hover,
+  .herb-specimen-frame:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root > div:has(aside)::before {
+    animation: none;
+  }
+
+  .glass-card,
+  .glass-panel,
+  .herb-specimen-frame {
+    transition: none;
+  }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-ink: #07110d;
+  --orchia-forest: #0d2119;
+  --orchia-moss: #6f8d61;
+  --orchia-champagne: #d7bd7b;
+  --orchia-ivory: #f2ead8;
+  --orchia-orchid: #7f405f;
+}
+
+body {
+  background:
+    linear-gradient(115deg, rgba(4, 12, 8, .96) 0%, rgba(6, 22, 15, .84) 46%, rgba(17, 8, 17, .72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 18%, rgba(127, 64, 95, .24), transparent 32%), radial-gradient(circle at 18% 82%, rgba(72, 111, 70, .2), transparent 35%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='rounded-'][class*='bg-'] {
+  background: linear-gradient(145deg, rgba(18, 38, 27, .72), rgba(5, 15, 11, .58)) !important;
+  border-color: rgba(215, 189, 123, .34) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28), inset 0 1px rgba(242, 234, 216, .1) !important;
+  backdrop-filter: blur(18px);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(215, 189, 123, .62) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .36), 0 0 28px rgba(111, 141, 97, .12), inset 0 1px rgba(242, 234, 216, .14) !important;
+}
+
+nav,
+aside,
+[class*='sidebar'] {
+  background: rgba(3, 12, 8, .78) !important;
+  border-color: rgba(215, 189, 123, .3) !important;
+  backdrop-filter: blur(22px);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+button[class*='bg-'], a[class*='bg-'] {
+  border-color: rgba(215, 189, 123, .38);
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: .72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-botanical-black: #07100d;
+  --orchia-botanical-deep: #0b1913;
+  --orchia-champagne: #d8bd80;
+  --orchia-champagne-soft: #f0dfb1;
+  --orchia-ivory: #f3eedf;
+  --orchia-sage: #a6c77b;
+}
+
+body {
+  background:
+    linear-gradient(115deg, rgba(4, 12, 9, .97) 0%, rgba(6, 18, 13, .84) 48%, rgba(8, 9, 11, .62) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-botanical-black);
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 76% 18%, rgba(105, 54, 83, .28), transparent 34%), radial-gradient(circle at 18% 82%, rgba(57, 98, 55, .2), transparent 32%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+/* Keep existing layout architecture, but make shared surfaces botanical glass. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='rounded-'][class*='bg-white'],
+[class*='rounded-'][class*='bg-gray'] {
+  background: linear-gradient(145deg, rgba(20, 38, 27, .76), rgba(5, 15, 11, .68)) !important;
+  border-color: rgba(216, 189, 128, .34) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 244, 203, .08) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover { 
+  border-color: rgba(216, 189, 128, .58) !important;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, .38), 0 0 24px rgba(166, 199, 123, .1) !important;
+}
+
+aside,
+[data-sidebar='true'] {
+  background: linear-gradient(180deg, rgba(4, 13, 10, .92), rgba(8, 22, 15, .78)) !important;
+  border-color: rgba(216, 189, 128, .3) !important;
+  box-shadow: 14px 0 40px rgba(0, 0, 0, .24);
+  backdrop-filter: blur(24px);
+}
+
+h1, h2, h3 { color: var(--orchia-champagne-soft); }
+button:not(:disabled):hover, a:hover { text-shadow: 0 0 18px rgba(216, 189, 128, .24); }
+
+@keyframes orchia-ambient {
+  from { transform: scale(1) translate3d(0, 0, 0); opacity: .72; }
+  to { transform: scale(1.04) translate3d(-1%, 1%, 0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+/* M24 — Living Herbarium authenticated visual layer */
+:root {
+  --orchia-ink: #050907;
+  --orchia-forest: #09140f;
+  --orchia-forest-soft: #122219;
+  --orchia-champagne: #d8bd7a;
+  --orchia-gold: #b9944f;
+  --orchia-ivory: #f3ead7;
+  --orchia-sage: #9eb584;
+  --orchia-burgundy: #6f3148;
+  --orchia-glass: rgba(7, 18, 13, 0.7);
+  --orchia-glass-strong: rgba(5, 13, 10, 0.86);
+  --orchia-line: rgba(216, 189, 122, 0.28);
+  --orchia-highlight: rgba(255, 240, 196, 0.09);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    radial-gradient(circle at 76% 18%, rgba(111, 49, 72, 0.28), transparent 31rem),
+    radial-gradient(circle at 18% 72%, rgba(67, 100, 62, 0.2), transparent 34rem),
+    linear-gradient(135deg, #030604 0%, #08130d 47%, #030605 100%);
+}
+
+/* The photographic layer stays behind every authenticated route. */
+body::before {
+  position: fixed;
+  z-index: -2;
+  inset: -3%;
+  content: "";
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 5, 0.94) 0%, rgba(3, 9, 6, 0.75) 39%, rgba(3, 8, 6, 0.42) 72%, rgba(2, 6, 4, 0.78) 100%),
+    linear-gradient(0deg, rgba(2, 6, 4, 0.88), transparent 42%, rgba(2, 6, 4, 0.44)),
+    url("/images/ChatGPT%20.jpg");
+  background-position: center, center, 72% center;
+  background-size: cover;
+  filter: saturate(0.88) contrast(1.08) brightness(0.7);
+  transform: scale(1.04);
+  animation: orchia-orchid-drift 28s ease-in-out infinite alternate;
+}
+
+body::after {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 65% 13%, rgba(222, 190, 112, 0.08), transparent 20rem),
+    repeating-linear-gradient(115deg, transparent 0 80px, rgba(220, 193, 126, 0.012) 81px 82px);
+}
+
+#root {
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+/* Existing shared surfaces remain the single design system. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  border-color: var(--orchia-line) !important;
+  background:
+    linear-gradient(145deg, var(--orchia-highlight), transparent 34%),
+    linear-gradient(135deg, rgba(14, 32, 23, 0.78), var(--orchia-glass)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.08),
+    0 18px 55px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(46, 75, 53, 0.12) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  backdrop-filter: blur(22px) saturate(125%);
+}
+
+.glass-card,
+.herb-specimen-frame {
+  transition: transform 320ms ease, border-color 320ms ease, box-shadow 320ms ease;
+}
+
+.glass-card:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 189, 122, 0.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 205, 0.12),
+    0 22px 65px rgba(0, 0, 0, 0.38),
+    0 0 28px rgba(185, 148, 79, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+aside,
+[class*="sidebar"] {
+  border-color: rgba(216, 189, 122, 0.24) !important;
+  background:
+    linear-gradient(180deg, rgba(7, 16, 11, 0.95), rgba(3, 9, 6, 0.91)) !important;
+  box-shadow: inset -1px 0 rgba(255, 233, 176, 0.05), 18px 0 60px rgba(0, 0, 0, 0.22);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+}
+
+aside a,
+aside button {
+  transition: color 220ms ease, border-color 220ms ease, background 220ms ease, box-shadow 220ms ease;
+}
+
+aside a:hover,
+aside button:hover,
+aside [aria-current="page"] {
+  color: var(--orchia-ivory) !important;
+  border-color: rgba(216, 189, 122, 0.34) !important;
+  background: linear-gradient(90deg, rgba(216, 189, 122, 0.16), rgba(77, 105, 63, 0.13)) !important;
+  box-shadow: inset 3px 0 var(--orchia-champagne), 0 0 26px rgba(185, 148, 79, 0.08);
+}
+
+h1,
+h2,
+.font-serif {
+  color: var(--orchia-ivory);
+  text-wrap: balance;
+}
+
+h1,
+.text-4xl,
+.text-5xl,
+.text-6xl {
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.42);
+}
+
+main {
+  background: transparent !important;
+}
+
+main section,
+main article {
+  color: var(--orchia-ivory);
+}
+
+main input,
+main textarea,
+main select {
+  color: var(--orchia-ivory) !important;
+  border-color: rgba(216, 189, 122, 0.22) !important;
+  background: rgba(3, 11, 7, 0.68) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus {
+  border-color: rgba(216, 189, 122, 0.62) !important;
+  box-shadow: 0 0 0 3px rgba(185, 148, 79, 0.1) !important;
+}
+
+main button:not([role="switch"]):hover {
+  filter: brightness(1.07);
+}
+
+/* Neutral utility surfaces in authenticated features inherit botanical glass. */
+main .bg-white,
+main [class*="bg-gray-"],
+main [class*="bg-slate-"],
+main [class*="bg-zinc-"] {
+  color: var(--orchia-ivory) !important;
+  border-color: var(--orchia-line) !important;
+  background-color: rgba(7, 18, 13, 0.74) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+main .text-black,
+main [class*="text-gray-"],
+main [class*="text-slate-"],
+main [class*="text-zinc-"] {
+  color: rgba(243, 234, 215, 0.76) !important;
+}
+
+main img {
+  color: transparent;
+}
+
+main article img,
+.herb-specimen-frame img {
+  filter: saturate(0.94) contrast(1.04);
+}
+
+@keyframes orchia-orchid-drift {
+  from { transform: scale(1.04) translate3d(-0.35%, -0.2%, 0); }
+  to { transform: scale(1.085) translate3d(0.7%, 0.45%, 0); }
+}
+
+@media (max-width: 768px) {
+  body::before {
+    background-position: center, center, 64% center;
+    filter: saturate(0.78) contrast(1.08) brightness(0.58);
+  }
+
+  .glass-card:hover,
+  .herb-specimen-frame:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+
+  .glass-card,
+  .herb-specimen-frame {
+    transition: none;
+  }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-forest-soft: rgba(19, 48, 33, 0.68);
+  --orchia-champagne: #d9bd7b;
+  --orchia-ivory: #f4ead2;
+  --orchia-sage: #9fca83;
+  --orchia-orchid: #85516e;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-night);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(115deg, rgba(4, 12, 8, .96) 0%, rgba(6, 17, 12, .78) 43%, rgba(7, 12, 11, .62) 100%),
+    radial-gradient(circle at 78% 14%, rgba(133, 81, 110, .32), transparent 29%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 72% 28%, rgba(206, 170, 95, .08), transparent 40%);
+  animation: herbarium-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes herbarium-breathe {
+  from { opacity: .55; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
+/* Existing glass primitives become botanical rather than grey. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-white"],
+[class*="bg-gray"] {
+  background: linear-gradient(135deg, rgba(18, 42, 28, .76), rgba(7, 19, 14, .62)) !important;
+  border-color: rgba(217, 189, 123, .34) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 210, .10), 0 18px 48px rgba(0, 0, 0, .28) !important;
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(217, 189, 123, .62) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 210, .14), 0 22px 56px rgba(0, 0, 0, .38), 0 0 28px rgba(159, 202, 131, .08) !important;
+}
+
+nav,
+aside,
+[class*="sidebar"] {
+  background: linear-gradient(180deg, rgba(4, 15, 10, .94), rgba(8, 25, 17, .82)) !important;
+  border-color: rgba(217, 189, 123, .28) !important;
+  box-shadow: 12px 0 42px rgba(0, 0, 0, .24);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -.025em;
+}
+
+button:hover,
+a:hover {
+  transition: color .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-bg: #07110d;
+  --orchia-bg-deep: #030806;
+  --orchia-ink: #f5ead2;
+  --orchia-muted: #b9b49d;
+  --orchia-gold: #d7b978;
+  --orchia-gold-soft: rgba(215, 185, 120, 0.38);
+  --orchia-glass: rgba(9, 28, 20, 0.68);
+  --orchia-glass-light: rgba(35, 58, 39, 0.42);
+}
+
+body {
+  color: var(--orchia-ink);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, 0.98) 0%, rgba(5, 18, 12, 0.78) 42%, rgba(7, 11, 10, 0.76) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-bg-deep);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 18%, rgba(112, 54, 74, 0.28), transparent 34%), radial-gradient(circle at 18% 80%, rgba(70, 105, 56, 0.16), transparent 38%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  background: linear-gradient(135deg, var(--orchia-glass-light), var(--orchia-glass));
+  border-color: var(--orchia-gold-soft);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 239, 190, 0.09);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(232, 204, 139, 0.7);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.36), 0 0 28px rgba(215, 185, 120, 0.1), inset 0 1px rgba(255, 239, 190, 0.14);
+}
+
+nav,
+aside,
+[role='navigation'] {
+  background-color: rgba(3, 12, 8, 0.8);
+  border-color: var(--orchia-gold-soft);
+  backdrop-filter: blur(22px) saturate(120%);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ink);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.32);
+}
+
+button:not(:disabled):hover,
+a:hover {
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07100d;
+  --orchia-forest: #10251b;
+  --orchia-champagne: #d8bd7a;
+  --orchia-ivory: #f3ead5;
+  --orchia-sage: #9fbe83;
+  --orchia-glass: rgba(10, 27, 19, 0.68);
+  --orchia-border: rgba(216, 189, 122, 0.34);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, 0.97) 0%, rgba(5, 17, 12, 0.82) 47%, rgba(13, 8, 13, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-color: var(--orchia-night);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 20%, rgba(112, 44, 78, 0.2), transparent 34%), radial-gradient(circle at 18% 80%, rgba(74, 111, 62, 0.18), transparent 38%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  background: linear-gradient(135deg, rgba(22, 47, 32, 0.74), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 234, 213, 0.1), 0 18px 50px rgba(0, 0, 0, 0.26) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 189, 122, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 234, 213, 0.14), 0 20px 58px rgba(0, 0, 0, 0.34), 0 0 26px rgba(216, 189, 122, 0.08) !important;
+}
+
+aside,
+[class*='sidebar'] {
+  background: rgba(3, 13, 9, 0.82) !important;
+  border-color: var(--orchia-border) !important;
+  backdrop-filter: blur(22px) saturate(120%);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button[class*='primary'],
+[class*='bg-primary'] {
+  box-shadow: 0 0 24px rgba(216, 189, 122, 0.2);
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-ink: #07100d;
+  --orchia-forest: #10251d;
+  --orchia-forest-soft: rgba(21, 48, 36, 0.72);
+  --orchia-champagne: #d8bd7a;
+  --orchia-champagne-soft: rgba(216, 189, 122, 0.42);
+  --orchia-ivory: #f4ecd9;
+  --orchia-sage: #a9c78a;
+  --orchia-orchid: #75465f;
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 8, 0.96) 0%, rgba(6, 20, 14, 0.84) 46%, rgba(11, 12, 13, 0.72) 100%),
+    url("/images/ChatGPT%20.jpg") center / cover fixed,
+    var(--orchia-ink);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 16%, rgba(118, 61, 91, 0.3), transparent 28%), radial-gradient(circle at 20% 80%, rgba(93, 133, 71, 0.16), transparent 34%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchia-ambient {
+  from { opacity: 0.65; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.035); }
+}
+
+/* Shared glass surfaces: applies across authenticated screens and community cards. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-card"],
+[class*="bg-background"] {
+  background: linear-gradient(135deg, rgba(19, 42, 31, 0.76), rgba(5, 15, 11, 0.66)) !important;
+  border-color: rgba(216, 189, 122, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 213, 0.08), 0 18px 50px rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 189, 122, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 213, 0.12), 0 20px 60px rgba(0, 0, 0, 0.34), 0 0 24px rgba(216, 189, 122, 0.08) !important;
+  transform: translateY(-2px);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+aside,
+nav {
+  background: linear-gradient(180deg, rgba(4, 15, 11, 0.92), rgba(8, 24, 17, 0.78)) !important;
+  border-color: rgba(216, 189, 122, 0.3) !important;
+  backdrop-filter: blur(22px);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button[class*="bg-primary"], a[class*="bg-primary"] {
+  background: linear-gradient(135deg, #ead295, #b18a43) !important;
+  color: #201b0e !important;
+  box-shadow: 0 8px 26px rgba(216, 189, 122, 0.2);
+}
+
+button[class*="bg-primary"]:hover, a[class*="bg-primary"]:hover {
+  box-shadow: 0 10px 32px rgba(216, 189, 122, 0.35);
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover { transform: none; }
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; background-position: 68% center; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-bg: #07100d;
+  --orchia-bg-deep: #030806;
+  --orchia-glass: rgba(12, 28, 21, 0.68);
+  --orchia-glass-soft: rgba(24, 46, 33, 0.48);
+  --orchia-line: rgba(214, 181, 104, 0.38);
+  --orchia-gold: #d8b86b;
+  --orchia-ivory: #f4ead2;
+  --orchia-sage: #a9c986;
+  --orchia-purple: #754052;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-bg-deep);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, 0.96) 0%, rgba(4, 16, 11, 0.78) 42%, rgba(13, 7, 12, 0.58) 100%),
+    radial-gradient(circle at 78% 18%, rgba(117, 64, 82, 0.34), transparent 34%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse at 68% 18%, transparent 0 20%, rgba(2, 8, 5, 0.42) 76%), linear-gradient(180deg, rgba(1, 5, 3, 0.18), rgba(1, 5, 3, 0.7));
+  animation: orchid-breathe 18s ease-in-out infinite alternate;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes orchid-breathe {
+  from { opacity: 0.78; transform: scale(1); }
+  to { opacity: 0.94; transform: scale(1.025); }
+}
+
+/* Shared glass surfaces: preserve existing layout and component behavior. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-card"],
+[class*="bg-background"] {
+  background: linear-gradient(135deg, rgba(23, 43, 31, 0.74), rgba(5, 15, 10, 0.68)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 239, 190, 0.1), 0 18px 50px rgba(0, 0, 0, 0.24) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(226, 198, 124, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 239, 190, 0.15), 0 20px 60px rgba(0, 0, 0, 0.34), 0 0 26px rgba(190, 154, 73, 0.08) !important;
+  transform: translateY(-1px);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+nav,
+aside,
+[class*="sidebar"] {
+  background: linear-gradient(180deg, rgba(3, 12, 8, 0.92), rgba(7, 21, 14, 0.78)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 12px 0 44px rgba(0, 0, 0, 0.24);
+}
+
+button[class*="primary"],
+button[class*="gold"],
+.bg-primary {
+  color: #20190b !important;
+  background: linear-gradient(135deg, #f0d58e, #b48a3d) !important;
+  box-shadow: 0 10px 28px rgba(184, 143, 62, 0.24);
+}
+
+h1, h2, h3, .font-serif {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+input,
+textarea,
+select {
+  color: var(--orchia-ivory) !important;
+  background: rgba(5, 16, 11, 0.62) !important;
+  border-color: rgba(184, 157, 91, 0.32) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover { transform: none; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-ink: #07100d;
+  --orchia-forest: #10231b;
+  --orchia-moss: #617b55;
+  --orchia-champagne: #d8bd78;
+  --orchia-ivory: #f3ead7;
+  --orchia-orchid: #70405d;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(105deg, rgba(4, 10, 8, .97) 0%, rgba(7, 18, 13, .88) 43%, rgba(12, 20, 15, .62) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 78% 18%, rgba(112, 64, 93, .23), transparent 28%),
+    radial-gradient(circle at 18% 86%, rgba(97, 123, 85, .15), transparent 30%);
+  animation: orchia-breathe 18s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-white'],
+[class*='bg-gray-'] {
+  background: linear-gradient(135deg, rgba(17, 37, 27, .76), rgba(6, 17, 12, .58)) !important;
+  border-color: rgba(216, 189, 120, .34) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 234, 215, .09), 0 20px 60px rgba(0, 0, 0, .26) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+button,
+a {
+  transition: color .25s ease, background-color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+button:hover,
+a:hover {
+  border-color: rgba(216, 189, 120, .58);
+}
+
+nav,
+aside {
+  background: rgba(3, 12, 8, .78) !important;
+  border-color: rgba(216, 189, 120, .28) !important;
+  backdrop-filter: blur(24px) saturate(135%);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+input, textarea, select {
+  background: rgba(5, 17, 11, .7) !important;
+  border-color: rgba(216, 189, 120, .25) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@keyframes orchia-breathe {
+  from { opacity: .72; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.025); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+/* Living Herbarium visual layer — UI only */
+:root {
+  --orchia-ink: #07100d;
+  --orchia-forest: #0d2118;
+  --orchia-moss: #71885c;
+  --orchia-champagne: #d7bb78;
+  --orchia-ivory: #f4ead3;
+  --orchia-orchid: #6d304f;
+  --orchia-glass: rgba(10, 27, 19, 0.68);
+  --orchia-glass-soft: rgba(20, 42, 28, 0.5);
+  --orchia-line: rgba(215, 187, 120, 0.36);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-ink);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background-image:
+    linear-gradient(115deg, rgba(4, 12, 9, 0.97) 0%, rgba(5, 17, 12, 0.82) 44%, rgba(6, 12, 10, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(circle at 78% 15%, rgba(111, 52, 82, 0.3), transparent 34%), radial-gradient(circle at 15% 75%, rgba(68, 105, 59, 0.18), transparent 32%);
+  animation: orchid-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-breathe {
+  from { opacity: 0.72; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
+/* Existing glass primitives inherit the botanical material instead of gray/white cards. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-white"],
+[class*="bg-gray"] {
+  background: linear-gradient(145deg, rgba(24, 48, 31, 0.74), rgba(4, 15, 11, 0.76)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 211, 0.1), 0 18px 45px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(215, 187, 120, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 211, 0.16), 0 22px 55px rgba(0, 0, 0, 0.34), 0 0 26px rgba(215, 187, 120, 0.08) !important;
+  transform: translateY(-2px);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+nav,
+aside,
+[class*="sidebar"] {
+  background: rgba(3, 13, 9, 0.84) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button:not([disabled]):hover,
+a:hover {
+  color: var(--orchia-champagne);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover,
+  .glass-panel:hover,
+  .herb-specimen-frame:hover { transform: none; }
+}
+/* ========================================================================== */
+/* ORCHIA Living Herbarium — authenticated botanical atmosphere              */
+/* ========================================================================== */
+
+:root {
+  --orchia-ink: #050906;
+  --orchia-forest: #0b1710;
+  --orchia-moss: #778a5a;
+  --orchia-sage: #a8b58b;
+  --orchia-champagne: #d8bb78;
+  --orchia-gold: #b9934f;
+  --orchia-ivory: #f3ead5;
+  --orchia-burgundy: #6e314c;
+  --orchia-glass: rgba(8, 18, 12, 0.66);
+  --orchia-glass-strong: rgba(5, 13, 9, 0.84);
+  --orchia-border: rgba(216, 187, 120, 0.28);
+  --orchia-highlight: rgba(243, 234, 213, 0.08);
+  --orchia-shadow: 0 24px 70px rgba(0, 0, 0, 0.46);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    radial-gradient(circle at 72% 12%, rgba(110, 49, 76, 0.24), transparent 31rem),
+    radial-gradient(circle at 18% 80%, rgba(74, 101, 59, 0.18), transparent 34rem),
+    linear-gradient(145deg, #030704 0%, #07110b 48%, #020503 100%);
+}
+
+/* The photo remains atmospheric and is deliberately darkened for contrast. */
+body::before {
+  position: fixed;
+  inset: -3%;
+  z-index: -2;
+  content: "";
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 4, 0.94) 0%, rgba(3, 10, 6, 0.78) 38%, rgba(3, 8, 5, 0.48) 72%, rgba(2, 5, 3, 0.78) 100%),
+    linear-gradient(180deg, rgba(2, 6, 3, 0.28), rgba(2, 6, 3, 0.9)),
+    url("/images/ChatGPT%20.jpg");
+  background-position: center, center, 70% center;
+  background-size: cover;
+  filter: saturate(0.82) contrast(1.08) brightness(0.72);
+  transform: scale(1.04);
+  animation: orchia-orchid-drift 28s ease-in-out infinite alternate;
+}
+
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: 0.28;
+  background:
+    radial-gradient(circle at 68% 24%, rgba(216, 187, 120, 0.12), transparent 18rem),
+    repeating-linear-gradient(115deg, transparent 0 68px, rgba(216, 187, 120, 0.018) 69px 70px);
+}
+
+#root,
+.min-h-screen.bg-background {
+  min-height: 100vh;
+  background: transparent !important;
+}
+
+/* Shared premium botanical glass: reused by every authenticated section. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="glass-card"],
+[class*="glass-panel"] {
+  color: var(--orchia-ivory);
+  border-color: var(--orchia-border) !important;
+  background:
+    linear-gradient(145deg, var(--orchia-highlight), transparent 42%),
+    linear-gradient(135deg, rgba(13, 28, 18, 0.78), var(--orchia-glass)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 215, 0.08),
+    inset 0 -1px 0 rgba(125, 145, 92, 0.05),
+    var(--orchia-shadow) !important;
+  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+}
+
+.glass-card,
+.herb-specimen-frame {
+  transition: transform 320ms ease, border-color 320ms ease, box-shadow 320ms ease;
+}
+
+.glass-card:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 187, 120, 0.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 215, 0.12),
+    0 26px 80px rgba(0, 0, 0, 0.52),
+    0 0 32px rgba(185, 147, 79, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+/* Existing sidebar architecture, visually refined rather than replaced. */
+aside,
+[data-sidebar="sidebar"] {
+  border-color: rgba(216, 187, 120, 0.24) !important;
+  background:
+    linear-gradient(180deg, rgba(4, 11, 7, 0.94), rgba(3, 8, 5, 0.86)),
+    radial-gradient(circle at 50% 8%, rgba(185, 147, 79, 0.1), transparent 15rem) !important;
+  box-shadow: inset -1px 0 rgba(243, 234, 213, 0.04), 18px 0 54px rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(28px) saturate(1.15);
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+}
+
+aside a,
+aside button,
+[data-sidebar="menu-button"] {
+  transition: color 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+aside a[aria-current="page"],
+aside a.active,
+[data-sidebar="menu-button"][data-active="true"] {
+  color: var(--orchia-ivory) !important;
+  border-color: rgba(216, 187, 120, 0.46) !important;
+  background: linear-gradient(90deg, rgba(185, 147, 79, 0.22), rgba(72, 95, 54, 0.16)) !important;
+  box-shadow: inset 3px 0 var(--orchia-champagne), 0 0 26px rgba(185, 147, 79, 0.1);
+}
+
+/* Warm editorial typography without changing the established font imports. */
+h1,
+h2,
+.font-serif {
+  color: var(--orchia-ivory);
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.text-muted-foreground {
+  color: rgba(225, 218, 197, 0.68) !important;
+}
+
+.text-primary,
+.text-gold,
+[class*="text-champagne"] {
+  color: var(--orchia-champagne) !important;
+}
+
+.border-border,
+.border-white\/10,
+.border-white\/5 {
+  border-color: rgba(216, 187, 120, 0.2) !important;
+}
+
+.bg-card,
+.bg-background,
+.bg-white,
+.bg-white\/95,
+.bg-white\/90 {
+  background-color: rgba(7, 17, 11, 0.72) !important;
+}
+
+button[class*="bg-primary"],
+a[class*="bg-primary"] {
+  color: #171006 !important;
+  border: 1px solid rgba(255, 236, 183, 0.58);
+  background: linear-gradient(135deg, #eed89d, #b98d42) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.38), 0 10px 30px rgba(185, 147, 79, 0.22);
+}
+
+button[class*="bg-primary"]:hover,
+a[class*="bg-primary"]:hover {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.45), 0 12px 38px rgba(216, 187, 120, 0.32);
+}
+
+input,
+textarea,
+select {
+  color: var(--orchia-ivory) !important;
+  border-color: rgba(216, 187, 120, 0.22) !important;
+  background-color: rgba(3, 10, 6, 0.62) !important;
+  backdrop-filter: blur(14px);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: rgba(216, 187, 120, 0.58) !important;
+  box-shadow: 0 0 0 3px rgba(185, 147, 79, 0.1) !important;
+}
+
+/* Community media keeps its prominence while post chrome becomes botanical. */
+.herb-specimen-frame img,
+.glass-card img {
+  filter: saturate(0.94) contrast(1.03);
+}
+
+@keyframes orchia-orchid-drift {
+  from { transform: scale(1.04) translate3d(-0.4%, -0.2%, 0); }
+  to { transform: scale(1.085) translate3d(0.8%, 0.45%, 0); }
+}
+
+@media (max-width: 768px) {
+  body::before {
+    background-position: center, center, 64% center;
+    filter: saturate(0.72) contrast(1.08) brightness(0.58);
+  }
+
+  .glass-card:hover,
+  .herb-specimen-frame:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+
+  .glass-card,
+  .herb-specimen-frame,
+  aside a,
+  aside button {
+    transition: none;
+  }
+}
+/* M24 — Living Herbarium authenticated visual layer */
+:root {
+  --orchia-ink: #050906;
+  --orchia-forest: #09140e;
+  --orchia-forest-soft: rgba(12, 28, 19, 0.72);
+  --orchia-glass: rgba(8, 20, 13, 0.66);
+  --orchia-glass-strong: rgba(7, 17, 11, 0.84);
+  --orchia-champagne: #dec48d;
+  --orchia-gold: #b99552;
+  --orchia-ivory: #f4eddc;
+  --orchia-sage: #9caf82;
+  --orchia-orchid: #9a607d;
+  --orchia-border: rgba(222, 196, 141, 0.28);
+  --orchia-shadow: 0 24px 64px rgba(0, 0, 0, 0.44);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    radial-gradient(circle at 75% 12%, rgba(117, 54, 83, 0.2), transparent 35%),
+    radial-gradient(circle at 20% 70%, rgba(54, 91, 58, 0.18), transparent 38%),
+    linear-gradient(145deg, #030604 0%, #08130d 48%, #020403 100%);
+}
+
+/* The authenticated shell is the full-height flex layout rendered by Layout. */
+body > #root > .min-h-screen {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background: transparent !important;
+}
+
+body > #root > .min-h-screen::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: -3%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 4, 0.95) 0%, rgba(4, 12, 7, 0.75) 35%, rgba(5, 12, 8, 0.36) 68%, rgba(2, 6, 4, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 7, 4, 0.2), rgba(2, 6, 4, 0.82)),
+    url("/images/ChatGPT%20.jpg");
+  background-position: center, center, 72% center;
+  background-size: cover;
+  filter: saturate(0.86) contrast(1.08);
+  transform: scale(1.04);
+  animation: orchia-ambient-drift 24s ease-in-out infinite alternate;
+}
+
+body > #root > .min-h-screen::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 78% 25%, transparent 0 18%, rgba(2, 7, 4, 0.16) 45%),
+    linear-gradient(180deg, rgba(3, 8, 5, 0.08), rgba(2, 6, 4, 0.48));
+}
+
+@keyframes orchia-ambient-drift {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.09) translate3d(-0.7%, -0.4%, 0); }
+}
+
+/* Existing shared surfaces: one visual system across all authenticated pages. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(145deg, rgba(31, 48, 34, 0.6), rgba(5, 14, 9, 0.76)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.08),
+    var(--orchia-shadow) !important;
+  backdrop-filter: blur(22px) saturate(1.16);
+  -webkit-backdrop-filter: blur(22px) saturate(1.16);
+}
+
+.glass-card,
+.glass-panel {
+  transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.glass-card:hover,
+.glass-panel:hover {
+  border-color: rgba(222, 196, 141, 0.46) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.12),
+    0 28px 72px rgba(0, 0, 0, 0.5),
+    0 0 34px rgba(185, 149, 82, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+/* Remove cold/white card treatment while retaining Tailwind layout utilities. */
+body > #root > .min-h-screen :is(.bg-white, .bg-gray-50, .bg-slate-50) {
+  background-color: rgba(8, 20, 13, 0.72) !important;
+  color: var(--orchia-ivory);
+  border-color: var(--orchia-border);
+  backdrop-filter: blur(18px);
+}
+
+body > #root > .min-h-screen :is(.text-gray-900, .text-slate-900) {
+  color: var(--orchia-ivory) !important;
+}
+
+body > #root > .min-h-screen :is(.text-gray-500, .text-gray-600, .text-slate-500, .text-slate-600) {
+  color: rgba(244, 237, 220, 0.68) !important;
+}
+
+body > #root > .min-h-screen :is(.border-gray-200, .border-slate-200) {
+  border-color: var(--orchia-border) !important;
+}
+
+body > #root > .min-h-screen aside {
+  background:
+    linear-gradient(180deg, rgba(3, 10, 6, 0.94), rgba(4, 13, 8, 0.88)) !important;
+  border-color: rgba(222, 196, 141, 0.24) !important;
+  box-shadow: 18px 0 60px rgba(0, 0, 0, 0.34), inset -1px 0 rgba(222, 196, 141, 0.06);
+  backdrop-filter: blur(28px) saturate(1.2);
+}
+
+body > #root > .min-h-screen aside a[aria-current="page"],
+body > #root > .min-h-screen aside a:hover {
+  color: var(--orchia-ivory);
+  border-color: rgba(222, 196, 141, 0.4);
+  background: linear-gradient(90deg, rgba(185, 149, 82, 0.2), rgba(72, 102, 60, 0.14));
+  box-shadow: inset 3px 0 var(--orchia-champagne), 0 0 26px rgba(185, 149, 82, 0.1);
+}
+
+body > #root > .min-h-screen h1,
+body > #root > .min-h-screen h2 {
+  color: var(--orchia-ivory);
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+body > #root > .min-h-screen button:not([role="switch"]),
+body > #root > .min-h-screen a[class*="button"] {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+body > #root > .min-h-screen button:not([role="switch"]):hover {
+  box-shadow: 0 12px 32px rgba(185, 149, 82, 0.13);
+}
+
+body > #root > .min-h-screen input,
+body > #root > .min-h-screen textarea,
+body > #root > .min-h-screen select {
+  color: var(--orchia-ivory);
+  background-color: rgba(3, 12, 7, 0.68) !important;
+  border-color: rgba(222, 196, 141, 0.24) !important;
+}
+
+body > #root > .min-h-screen input::placeholder,
+body > #root > .min-h-screen textarea::placeholder {
+  color: rgba(244, 237, 220, 0.42);
+}
+
+@media (max-width: 768px) {
+  body > #root > .min-h-screen::before {
+    background-position: center, center, 66% center;
+    opacity: 0.78;
+  }
+
+  .glass-card:hover,
+  .glass-panel:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body > #root > .min-h-screen::before {
+    animation: none;
+  }
+
+  .glass-card,
+  .glass-panel {
+    transition: none;
+  }
+}
+/* Living Herbarium visual layer: keeps existing component and data architecture intact. */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-moss: #8fae68;
+  --orchia-champagne: #d7b878;
+  --orchia-ivory: #f2e7cf;
+  --orchia-orchid: #7b405f;
+  --orchia-glass: rgba(10, 28, 20, 0.68);
+  --orchia-glass-soft: rgba(18, 43, 30, 0.5);
+  --orchia-line: rgba(215, 184, 120, 0.32);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, 0.98) 0%, rgba(5, 18, 12, 0.82) 48%, rgba(5, 11, 9, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-night);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 18%, rgba(123, 64, 95, 0.22), transparent 34%), radial-gradient(circle at 20% 80%, rgba(87, 129, 72, 0.14), transparent 36%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-white'],
+[class*='bg-gray'] {
+  background: linear-gradient(135deg, rgba(25, 52, 36, 0.72), var(--orchia-glass)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28), inset 0 1px rgba(242, 231, 207, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(215, 184, 120, 0.58) !important;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.34), 0 0 24px rgba(143, 174, 104, 0.1);
+  transform: translateY(-2px);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+aside,
+[role='complementary'] {
+  background: rgba(3, 13, 9, 0.82) !important;
+  border-color: var(--orchia-line) !important;
+  backdrop-filter: blur(22px);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button[class*='bg-primary'],
+button[class*='bg-gold'],
+a[class*='bg-primary'] {
+  background: linear-gradient(135deg, #e7cd91, #a98242) !important;
+  color: #1a2116 !important;
+  box-shadow: 0 8px 26px rgba(215, 184, 120, 0.24);
+}
+
+@keyframes orchia-ambient {
+  from { opacity: 0.72; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.035); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover { transform: none; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-sage: #9bb879;
+  --orchia-champagne: #d9b978;
+  --orchia-ivory: #f3ead6;
+  --orchia-orchid: #765064;
+}
+
+body {
+  background:
+    linear-gradient(120deg, rgba(4, 12, 8, 0.96) 0%, rgba(7, 17, 13, 0.82) 48%, rgba(12, 19, 15, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 72% 18%, rgba(117, 57, 88, 0.22), transparent 32%), radial-gradient(circle at 20% 80%, rgba(126, 163, 91, 0.14), transparent 28%);
+  animation: orchid-breath 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-card'], [class*='bg-background'] {
+  background: linear-gradient(135deg, rgba(18, 38, 27, 0.78), rgba(7, 17, 13, 0.64)) !important;
+  border-color: rgba(217, 185, 120, 0.34) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(243, 234, 214, 0.08) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+nav, aside, [class*='sidebar'] {
+  background: rgba(4, 14, 9, 0.86) !important;
+  border-color: rgba(217, 185, 120, 0.3) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+button:hover, a:hover {
+  text-shadow: 0 0 18px rgba(217, 185, 120, 0.22);
+}
+
+h1, h2, h3, h4 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+@keyframes orchid-breath {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-ink: #07100d;
+  --orchia-forest: #10231b;
+  --orchia-moss: #78905e;
+  --orchia-champagne: #d7b875;
+  --orchia-ivory: #f3ead5;
+  --orchia-orchid: #765064;
+}
+
+body {
+  background:
+    linear-gradient(112deg, rgba(4, 12, 9, .96) 0%, rgba(7, 18, 13, .82) 42%, rgba(11, 8, 12, .64) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 78% 18%, rgba(122, 66, 98, .22), transparent 28%),
+    radial-gradient(circle at 18% 80%, rgba(94, 126, 74, .16), transparent 30%);
+  animation: orchid-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.035) translate3d(-.6%, -.4%, 0); }
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  background: linear-gradient(135deg, rgba(20, 39, 29, .78), rgba(7, 18, 13, .57)) !important;
+  border-color: rgba(215, 184, 117, .38) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 231, 190, .11), 0 18px 48px rgba(0, 0, 0, .28) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(215, 184, 117, .62) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 231, 190, .16), 0 20px 56px rgba(0, 0, 0, .38), 0 0 24px rgba(215, 184, 117, .08) !important;
+}
+
+aside,
+[class*="sidebar"],
+[class*="Sidebar"] {
+  background: linear-gradient(180deg, rgba(4, 13, 10, .94), rgba(7, 20, 14, .79)) !important;
+  border-color: rgba(215, 184, 117, .34) !important;
+  box-shadow: 10px 0 40px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+button[class*="bg-primary"],
+a[class*="bg-primary"],
+button[class*="bg-accent"] {
+  color: #21190d !important;
+  background: linear-gradient(135deg, #f0d79b, #b68d43) !important;
+  box-shadow: 0 10px 26px rgba(190, 145, 66, .22);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+input, textarea, select {
+  background: rgba(5, 17, 12, .62) !important;
+  border-color: rgba(215, 184, 117, .26) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #0d2119;
+  --orchia-moss: #819d6b;
+  --orchia-champagne: #d8b979;
+  --orchia-ivory: #f4ead3;
+  --orchia-orchid: #7e405d;
+  --orchia-glass: rgba(10, 27, 19, 0.68);
+  --orchia-glass-soft: rgba(20, 43, 30, 0.48);
+  --orchia-line: rgba(216, 185, 121, 0.34);
+}
+
+body {
+  background:
+    linear-gradient(115deg, rgba(4, 12, 8, 0.98) 0%, rgba(6, 18, 12, 0.86) 43%, rgba(4, 10, 8, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-night);
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 18%, rgba(126, 64, 93, 0.22), transparent 28%), radial-gradient(circle at 28% 70%, rgba(109, 145, 80, 0.12), transparent 32%);
+  animation: orchid-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-breathe {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+/* Common glass surfaces across authenticated sections */
+[class*="card"],
+[class*="panel"],
+.glass,
+.herb-specimen-frame,
+aside {
+  background: linear-gradient(145deg, rgba(22, 44, 30, 0.72), rgba(5, 17, 12, 0.74)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 211, 0.08), 0 18px 45px rgba(0, 0, 0, 0.24) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+aside {
+  background: linear-gradient(180deg, rgba(3, 13, 9, 0.94), rgba(8, 25, 17, 0.82)) !important;
+  border-right: 1px solid var(--orchia-line) !important;
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button,
+a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:hover,
+a:hover {
+  border-color: rgba(216, 185, 121, 0.58);
+}
+
+input, textarea, select {
+  background: rgba(4, 16, 11, 0.66) !important;
+  border-color: rgba(216, 185, 121, 0.24) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-botanical-black: #06100d;
+  --orchia-botanical-green: #10251b;
+  --orchia-champagne: #d9bd78;
+  --orchia-champagne-soft: #f1dfad;
+  --orchia-ivory: #f4edda;
+  --orchia-sage: #a7c982;
+  --orchia-glass: rgba(10, 27, 20, 0.72);
+  --orchia-glass-light: rgba(34, 61, 40, 0.48);
+  --orchia-border: rgba(217, 189, 120, 0.38);
+  --orchia-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 8, 0.98) 0%, rgba(5, 19, 13, 0.82) 44%, rgba(5, 10, 9, 0.68) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-botanical-black);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(125, 55, 82, 0.26), transparent 30%),
+    radial-gradient(circle at 20% 85%, rgba(93, 133, 66, 0.16), transparent 32%);
+  animation: orchid-atmosphere 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-atmosphere {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.045); opacity: 1; }
+}
+
+/* Shared glass surfaces: keeps existing markup and functionality intact. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-white'],
+[class*='bg-gray-'] {
+  background: linear-gradient(145deg, var(--orchia-glass-light), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: var(--orchia-shadow), inset 0 1px 0 rgba(241, 223, 173, 0.12) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  backdrop-filter: blur(22px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(241, 223, 173, 0.62) !important;
+  transform: translateY(-2px);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+nav,
+aside,
+[role='navigation'] {
+  background: rgba(3, 13, 10, 0.84) !important;
+  border-color: var(--orchia-border) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(120%);
+  backdrop-filter: blur(26px) saturate(120%);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-champagne-soft);
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.025em;
+}
+
+button[class*='bg-'],
+a[class*='bg-'] {
+  border-color: rgba(217, 189, 120, 0.48);
+}
+
+button:hover,
+a:hover {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+input, textarea, select {
+  color: var(--orchia-ivory) !important;
+  background: rgba(4, 17, 12, 0.7) !important;
+  border-color: rgba(167, 201, 130, 0.3) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover { transform: none; }
+}
+
+/* Living Herbarium visual layer: botanical atmosphere and premium glass */
+:root {
+  --orchia-bg: #07100d;
+  --orchia-bg-deep: #030806;
+  --orchia-ivory: #f2e6ca;
+  --orchia-champagne: #c9a765;
+  --orchia-sage: #9ab878;
+  --orchia-burgundy: #6d304b;
+  --orchia-glass: rgba(11, 27, 20, 0.68);
+  --orchia-glass-soft: rgba(18, 38, 27, 0.48);
+  --orchia-line: rgba(201, 167, 101, 0.34);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 8, 6, 0.98) 0%, rgba(5, 16, 11, 0.86) 43%, rgba(3, 8, 6, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed,
+    var(--orchia-bg-deep);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 76% 12%, rgba(114, 48, 78, 0.24), transparent 28%),
+    radial-gradient(circle at 12% 80%, rgba(97, 133, 69, 0.16), transparent 30%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+/* Existing utility surfaces */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*="bg-card"],
+[class*="bg-popover"] {
+  background: linear-gradient(145deg, var(--orchia-glass), var(--orchia-glass-soft)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.34), inset 0 1px rgba(242, 230, 202, 0.08) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(201, 167, 101, 0.62) !important;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.42), 0 0 24px rgba(154, 184, 120, 0.12) !important;
+  transform: translateY(-2px);
+}
+
+/* Keep the navigation architectural footprint, but make it botanical glass. */
+aside,
+[data-sidebar="sidebar"] {
+  background: rgba(3, 11, 8, 0.84) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 10px 0 40px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+}
+
+button:not([disabled]):hover,
+a:hover {
+  color: var(--orchia-ivory);
+}
+
+input,
+textarea,
+select {
+  background-color: rgba(5, 15, 10, 0.62) !important;
+  border-color: rgba(201, 167, 101, 0.27) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; }
+  .glass-card, .glass-panel, .herb-specimen-frame { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .herb-specimen-frame:hover { transform: none; }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-bg: #07100d;
+  --orchia-bg-deep: #030806;
+  --orchia-glass: rgba(10, 24, 18, 0.72);
+  --orchia-glass-soft: rgba(20, 39, 27, 0.52);
+  --orchia-gold: #d6b56a;
+  --orchia-gold-bright: #f0d898;
+  --orchia-ivory: #f3ead5;
+  --orchia-sage: #9fbd82;
+  --orchia-border: rgba(214, 181, 106, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-bg-deep);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(112deg, rgba(2, 8, 5, 0.96) 0%, rgba(4, 14, 9, 0.78) 42%, rgba(3, 9, 7, 0.72) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 78% 18%, rgba(103, 55, 73, 0.26), transparent 30%),
+    radial-gradient(circle at 18% 82%, rgba(74, 111, 56, 0.16), transparent 34%);
+  animation: orchid-atmosphere 18s ease-in-out infinite alternate;
+}
+
+/* Existing glass surfaces become botanical rather than neutral gray. */
+[class*='glass'],
+.glass-card,
+.glass-panel,
+.card,
+.herb-specimen-frame {
+  background: linear-gradient(135deg, var(--orchia-glass-soft), rgba(4, 14, 9, 0.68)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 239, 190, 0.08) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+[class*='glass']:hover,
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(240, 216, 152, 0.58) !important;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.36), 0 0 28px rgba(157, 128, 60, 0.12), inset 0 1px rgba(255, 239, 190, 0.12) !important;
+}
+
+aside,
+nav {
+  background: linear-gradient(180deg, rgba(2, 10, 7, 0.9), rgba(5, 18, 12, 0.72)) !important;
+  border-color: var(--orchia-border) !important;
+}
+
+button[class*='primary'],
+[role='button'][class*='primary'] {
+  background: linear-gradient(135deg, #e6ca87, #9a7734) !important;
+  color: #171207 !important;
+  box-shadow: 0 8px 28px rgba(214, 181, 106, 0.2) !important;
+}
+
+button[class*='primary']:hover,
+[role='button'][class*='primary']:hover {
+  box-shadow: 0 10px 34px rgba(240, 216, 152, 0.34) !important;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--orchia-ivory);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.34);
+}
+
+input,
+textarea,
+select {
+  background: rgba(4, 14, 9, 0.62) !important;
+  border-color: rgba(214, 181, 106, 0.26) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@keyframes orchid-atmosphere {
+  from { transform: scale(1) translate3d(0, 0, 0); opacity: 0.78; }
+  to { transform: scale(1.04) translate3d(-1%, 1%, 0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+/* M24 — unified Living Herbarium visual layer */
+:root {
+  --herb-ink: #050906;
+  --herb-forest: #0b1710;
+  --herb-glass: rgba(8, 18, 12, 0.68);
+  --herb-glass-strong: rgba(6, 14, 9, 0.84);
+  --herb-champagne: #d8bd79;
+  --herb-champagne-soft: #ead9a8;
+  --herb-ivory: #f3eddd;
+  --herb-sage: #9fb58b;
+  --herb-burgundy: #713b51;
+  --herb-border: rgba(216, 189, 121, 0.3);
+  --herb-shadow: 0 24px 70px rgba(0, 0, 0, 0.46);
+}
+
+body {
+  color: var(--herb-ivory);
+  background:
+    radial-gradient(circle at 78% 14%, rgba(113, 59, 81, 0.2), transparent 34%),
+    radial-gradient(circle at 22% 82%, rgba(73, 104, 61, 0.18), transparent 38%),
+    linear-gradient(135deg, #030604 0%, #09130d 48%, #040705 100%);
+}
+
+/* Authenticated application atmosphere. The remote photograph is decorative;
+   gradients preserve a complete dark fallback when it is unavailable. */
+.min-h-screen.bg-background {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background-color: var(--herb-ink) !important;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 4, 0.97) 0%, rgba(4, 12, 7, 0.88) 34%, rgba(5, 11, 7, 0.64) 70%, rgba(3, 7, 5, 0.88) 100%),
+    linear-gradient(180deg, rgba(3, 8, 5, 0.1), rgba(2, 6, 4, 0.9)),
+    url("/images/ChatGPT%20.jpg") !important;
+  background-position: center, center, 72% center !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+
+.min-h-screen.bg-background::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: -3%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 76% 27%, rgba(203, 154, 178, 0.11), transparent 25%),
+    radial-gradient(circle at 60% 65%, rgba(173, 151, 82, 0.08), transparent 30%);
+  animation: herbarium-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes herbarium-breathe {
+  from { transform: scale(1) translate3d(0, 0, 0); opacity: 0.72; }
+  to { transform: scale(1.045) translate3d(-0.5%, -0.4%, 0); opacity: 1; }
+}
+
+/* Shared botanical glass surfaces used throughout authenticated sections. */
+.herb-specimen-frame,
+.glass-card,
+.glass-panel,
+.bg-card,
+[class*="bg-card/"],
+[class*="bg-background/"],
+[class*="bg-muted/"] {
+  border-color: var(--herb-border) !important;
+  background-color: var(--herb-glass) !important;
+  background-image:
+    linear-gradient(145deg, rgba(255, 244, 207, 0.055), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgba(119, 139, 79, 0.1), transparent 42%) !important;
+  box-shadow: inset 0 1px rgba(255, 244, 207, 0.08), var(--herb-shadow) !important;
+  backdrop-filter: blur(22px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
+}
+
+.herb-specimen-frame,
+.glass-card,
+.glass-panel,
+.bg-card {
+  transition: transform 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
+}
+
+.herb-specimen-frame:hover,
+.glass-card:hover,
+.glass-panel:hover {
+  border-color: rgba(226, 199, 127, 0.48) !important;
+  box-shadow: inset 0 1px rgba(255, 244, 207, 0.11), 0 28px 80px rgba(0, 0, 0, 0.5), 0 0 34px rgba(174, 142, 71, 0.08) !important;
+  transform: translateY(-2px);
+}
+
+/* Sidebar and navigation retain the existing architecture with a warmer finish. */
+aside,
+[data-sidebar="sidebar"] {
+  border-color: rgba(216, 189, 121, 0.26) !important;
+  background: linear-gradient(180deg, rgba(3, 9, 5, 0.96), rgba(5, 13, 8, 0.9)) !important;
+  box-shadow: inset -1px 0 rgba(241, 218, 158, 0.05), 22px 0 70px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: blur(26px) saturate(120%);
+}
+
+aside a,
+aside button,
+[data-sidebar="sidebar"] a,
+[data-sidebar="sidebar"] button {
+  transition: color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+aside a:hover,
+[data-sidebar="sidebar"] a:hover {
+  color: var(--herb-ivory) !important;
+  background: rgba(169, 145, 79, 0.1) !important;
+  transform: translateX(2px);
+}
+
+aside a[aria-current="page"],
+aside a.bg-primary,
+[data-sidebar="sidebar"] a[data-active="true"] {
+  color: var(--herb-ivory) !important;
+  border: 1px solid rgba(224, 195, 119, 0.38);
+  background: linear-gradient(90deg, rgba(194, 161, 83, 0.25), rgba(85, 107, 62, 0.15)) !important;
+  box-shadow: inset 3px 0 var(--herb-champagne), 0 0 28px rgba(185, 151, 70, 0.12);
+}
+
+/* Editorial hierarchy and warm controls. */
+h1, h2, h3 {
+  color: var(--herb-ivory);
+  text-wrap: balance;
+}
+
+h1,
+.font-serif {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+}
+
+.text-primary,
+.text-accent {
+  color: var(--herb-champagne-soft) !important;
+}
+
+.text-muted-foreground {
+  color: rgba(226, 222, 204, 0.72) !important;
+}
+
+.border-border,
+[class*="border-border/"] {
+  border-color: rgba(216, 189, 121, 0.22) !important;
+}
+
+.bg-primary {
+  color: #11150d !important;
+  background: linear-gradient(135deg, #ead8a4, #b8964d) !important;
+  box-shadow: 0 10px 30px rgba(190, 153, 68, 0.22), inset 0 1px rgba(255, 255, 255, 0.35);
+}
+
+button:not(:disabled),
+a[href] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  color: var(--herb-ivory) !important;
+  border-color: rgba(216, 189, 121, 0.25) !important;
+  background: rgba(3, 10, 6, 0.68) !important;
+  backdrop-filter: blur(14px);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: rgba(229, 201, 128, 0.62) !important;
+  box-shadow: 0 0 0 3px rgba(216, 189, 121, 0.1) !important;
+}
+
+/* Remove remaining pale post/dialog surfaces without touching community logic. */
+.herb-specimen-frame article,
+.herb-specimen-frame [role="dialog"],
+[data-radix-popper-content-wrapper] > div {
+  color: var(--herb-ivory);
+}
+
+@media (max-width: 768px) {
+  .min-h-screen.bg-background {
+    background-attachment: scroll !important;
+    background-position: center, center, 65% center !important;
+  }
+
+  .herb-specimen-frame:hover,
+  .glass-card:hover,
+  .glass-panel:hover {
+    transform: none;
+  }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-moss: #809568;
+  --orchia-champagne: #d8bd79;
+  --orchia-ivory: #f3ead4;
+  --orchia-orchid: #8f526d;
+  --orchia-glass: rgba(10, 25, 18, .68);
+  --orchia-line: rgba(216, 189, 121, .28);
+}
+
+html, body, #root {
+  background: var(--orchia-night);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(115deg, rgba(3, 10, 7, .96) 0%, rgba(5, 18, 12, .78) 42%, rgba(5, 12, 9, .58) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  background: radial-gradient(circle at 78% 16%, rgba(143, 82, 109, .24), transparent 32%), radial-gradient(circle at 18% 78%, rgba(71, 113, 74, .2), transparent 35%);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+aside, [class*="sidebar"], [class*="Sidebar"] {
+  background: linear-gradient(180deg, rgba(5, 15, 10, .9), rgba(7, 20, 13, .76)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, .28), inset -1px 0 rgba(216, 189, 121, .12);
+  backdrop-filter: blur(22px);
+}
+
+main, [class*="page-container"], [class*="content-area"] { position: relative; }
+
+main > div > div[class*="bg-white"], main [class*="bg-gray"], main [class*="bg-slate"] {
+  background: var(--orchia-glass) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .22), inset 0 1px rgba(255, 238, 190, .08);
+  backdrop-filter: blur(18px);
+}
+
+[class*="rounded-2xl"], [class*="rounded-xl"] {
+  border-color: rgba(216, 189, 121, .2);
+}
+
+button[class*="bg-primary"], button[class*="bg-green"], a[class*="bg-primary"] {
+  background: linear-gradient(135deg, #ead18d, #a9843e) !important;
+  box-shadow: 0 8px 24px rgba(216, 189, 121, .2);
+  color: #172014 !important;
+}
+
+h1, h2, h3 { color: var(--orchia-ivory); letter-spacing: -.025em; }
+h1, h2 { font-family: Georgia, 'Times New Roman', serif; }
+
+input, textarea, select {
+  background: rgba(4, 16, 10, .62) !important;
+  border-color: rgba(216, 189, 121, .24) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+[class*="hover"]:hover { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+[class*="rounded-2xl"]:hover, [class*="rounded-xl"]:hover { border-color: rgba(216, 189, 121, .42); box-shadow: 0 14px 34px rgba(0, 0, 0, .24); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body { animation: herbarium-breathe 18s ease-in-out infinite alternate; }
+}
+
+@keyframes herbarium-breathe {
+  from { background-position: 50% 50%; }
+  to { background-position: 52% 48%; }
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; background-position: 68% center; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07100d;
+  --orchia-forest: #102019;
+  --orchia-glass: rgba(12, 27, 20, 0.72);
+  --orchia-glass-soft: rgba(20, 39, 28, 0.52);
+  --orchia-champagne: #d9bd79;
+  --orchia-ivory: #f4ead0;
+  --orchia-sage: #a8c77d;
+  --orchia-border: rgba(217, 189, 121, 0.32);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-night);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(110deg, rgba(3, 9, 7, 0.97) 0%, rgba(5, 16, 11, 0.84) 42%, rgba(7, 15, 11, 0.62) 100%),
+    url("/images/ChatGPT%20.jpg");
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 72% 12%, rgba(123, 66, 92, 0.24), transparent 31%),
+    radial-gradient(circle at 18% 84%, rgba(80, 125, 66, 0.14), transparent 34%);
+  animation: orchid-atmosphere 18s ease-in-out infinite alternate;
+}
+
+#root { position: relative; z-index: 1; }
+
+aside,
+[class*="sidebar"],
+[class*="Sidebar"] {
+  background: linear-gradient(180deg, rgba(5, 16, 12, 0.9), rgba(8, 19, 14, 0.74)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 14px 0 42px rgba(0, 0, 0, 0.34), inset -1px 0 rgba(217, 189, 121, 0.12);
+  backdrop-filter: blur(24px) saturate(120%);
+}
+
+[class*="card"],
+[class*="Card"],
+[class*="panel"],
+[class*="Panel"],
+.herb-specimen-frame {
+  background: linear-gradient(135deg, var(--orchia-glass-soft), rgba(7, 18, 13, 0.64)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), inset 0 1px rgba(244, 234, 208, 0.08);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+[class*="card"]:hover,
+[class*="Card"]:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(217, 189, 121, 0.58) !important;
+  transform: translateY(-2px);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.3), 0 0 26px rgba(168, 199, 125, 0.08);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.32);
+}
+
+button:not(:disabled):hover,
+a:hover {
+  filter: saturate(1.12);
+}
+
+@keyframes orchid-atmosphere {
+  from { transform: scale(1); opacity: 0.82; }
+  to { transform: scale(1.035); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  [class*="card"]:hover,
+  [class*="Card"]:hover,
+  .herb-specimen-frame:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .min-h-screen.bg-background::before {
+    animation: none;
+  }
+
+  .herb-specimen-frame,
+  .glass-card,
+  .glass-panel,
+  aside a {
+    transition: none !important;
+  }
+}
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07100d;
+  --orchia-forest: #102219;
+  --orchia-moss: #788d62;
+  --orchia-champagne: #d9bd78;
+  --orchia-ivory: #f2e7ce;
+  --orchia-orchid: #755067;
+}
+
+body {
+  background:
+    linear-gradient(115deg, rgba(4, 10, 8, .96) 0%, rgba(7, 18, 13, .82) 44%, rgba(10, 9, 13, .72) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  color: var(--orchia-ivory);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 75% 12%, rgba(117, 80, 103, .22), transparent 34%), radial-gradient(circle at 20% 90%, rgba(80, 111, 67, .16), transparent 38%);
+  animation: orchid-breathe 16s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-breathe {
+  from { opacity: .7; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.035); }
+}
+
+/* Existing panels inherit the botanical glass treatment. */
+[class*='bg-white'], [class*='bg-gray-'], .card, .glass-card, .herb-specimen-frame {
+  background: linear-gradient(135deg, rgba(16, 34, 25, .78), rgba(7, 15, 12, .66)) !important;
+  border-color: rgba(217, 189, 120, .34) !important;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(242, 231, 206, .08);
+  backdrop-filter: blur(18px);
+}
+
+[class*='bg-white'] *, [class*='bg-gray-'] * { border-color: rgba(217, 189, 120, .22); }
+
+aside, nav {
+  background: linear-gradient(180deg, rgba(3, 11, 8, .94), rgba(8, 22, 15, .82)) !important;
+  border-color: rgba(217, 189, 120, .3) !important;
+  backdrop-filter: blur(22px);
+}
+
+button, a { transition: color .25s ease, background-color .25s ease, border-color .25s ease, transform .25s ease, box-shadow .25s ease; }
+button:hover, a:hover { color: var(--orchia-champagne); }
+
+main h1, main h2, main h3 {
+  color: var(--orchia-ivory);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, .35);
+}
+
+input, textarea, select {
+  background: rgba(5, 16, 11, .64) !important;
+  color: var(--orchia-ivory) !important;
+  border-color: rgba(217, 189, 120, .3) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-bg: #07110d;
+  --orchia-forest: #10251a;
+  --orchia-glass: rgba(10, 29, 20, 0.68);
+  --orchia-glass-soft: rgba(21, 47, 31, 0.48);
+  --orchia-gold: #d8bd79;
+  --orchia-gold-bright: #f0d99b;
+  --orchia-ivory: #f4ead0;
+  --orchia-sage: #a9c486;
+  --orchia-border: rgba(216, 189, 121, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-bg);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(110deg, rgba(3, 10, 7, 0.94) 0%, rgba(5, 18, 12, 0.76) 42%, rgba(4, 12, 9, 0.48) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 76% 15%, rgba(116, 42, 77, 0.22), transparent 28%),
+    radial-gradient(circle at 18% 82%, rgba(91, 129, 61, 0.16), transparent 32%);
+  animation: orchid-atmosphere 18s ease-in-out infinite alternate;
+}
+
+/* Existing glass primitives become botanical glass rather than flat grey cards. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-card'],
+[class*='bg-muted'] {
+  background: linear-gradient(135deg, var(--orchia-glass-soft), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 208, 0.08), 0 18px 50px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(240, 217, 155, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 208, 0.12), 0 22px 60px rgba(0, 0, 0, 0.38), 0 0 26px rgba(216, 189, 121, 0.08) !important;
+}
+
+/* Sidebar and navigation remain structurally unchanged, but gain the dark botanical finish. */
+aside,
+nav {
+  background-color: rgba(3, 14, 9, 0.78) !important;
+  border-color: rgba(216, 189, 121, 0.25) !important;
+  backdrop-filter: blur(22px) saturate(125%);
+}
+
+button,
+a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:hover,
+a:hover {
+  color: var(--orchia-gold-bright);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+input,
+textarea,
+select {
+  background: rgba(5, 20, 13, 0.62) !important;
+  border-color: rgba(216, 189, 121, 0.28) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@keyframes orchid-atmosphere {
+  from { transform: scale(1); opacity: 0.75; }
+  to { transform: scale(1.035); opacity: 1; }
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+    background-position: 62% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #102219;
+  --orchia-champagne: #d7b977;
+  --orchia-ivory: #f5ead0;
+  --orchia-sage: #a7c889;
+  --orchia-glass: rgba(13, 30, 21, 0.68);
+  --orchia-glass-soft: rgba(21, 43, 29, 0.48);
+  --orchia-line: rgba(215, 185, 119, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-night);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background-image:
+    linear-gradient(115deg, rgba(3, 10, 7, 0.97) 0%, rgba(6, 18, 12, 0.78) 42%, rgba(4, 10, 8, 0.58) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 72% 18%, rgba(126, 61, 91, 0.2), transparent 32%),
+    radial-gradient(circle at 18% 88%, rgba(95, 133, 70, 0.16), transparent 30%);
+  animation: orchid-drift 18s ease-in-out infinite alternate;
+}
+
+/* Existing shared surfaces */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-white'],
+[class*='bg-gray-'] {
+  background: linear-gradient(145deg, var(--orchia-glass), var(--orchia-glass-soft)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.28), inset 0 1px rgba(245, 234, 208, 0.08);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+nav,
+aside,
+[class*='sidebar'] {
+  background: rgba(4, 14, 9, 0.82) !important;
+  border-color: var(--orchia-line) !important;
+  backdrop-filter: blur(22px) saturate(125%);
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+button:hover,
+a:hover {
+  filter: brightness(1.12);
+}
+
+@keyframes orchid-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.035) translate3d(-0.5%, 0.35%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+
+@media (max-width: 768px) {
+  body {
+    background-position: 64% center;
+    background-attachment: scroll;
+  }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-forest: #07130f;
+  --orchia-forest-deep: #030907;
+  --orchia-glass: rgba(11, 29, 22, 0.72);
+  --orchia-glass-soft: rgba(20, 43, 31, 0.54);
+  --orchia-champagne: #d8bc78;
+  --orchia-champagne-bright: #f0dca8;
+  --orchia-ivory: #f5eddc;
+  --orchia-sage: #a8c982;
+  --orchia-burgundy: #6d2949;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-forest-deep);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(2, 9, 6, 0.96) 0%, rgba(4, 17, 12, 0.78) 42%, rgba(3, 8, 7, 0.7) 100%),
+    radial-gradient(circle at 76% 18%, rgba(108, 36, 74, 0.34), transparent 33%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 72% 34%, transparent 0 28%, rgba(1, 8, 5, 0.52) 78%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+.glass-card,
+.glass-panel,
+.herb-specimen-frame {
+  background: linear-gradient(145deg, rgba(28, 51, 35, 0.68), rgba(5, 18, 12, 0.76)) !important;
+  border-color: rgba(216, 188, 120, 0.42) !important;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(245, 237, 220, 0.12) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(240, 220, 168, 0.66) !important;
+  box-shadow: 0 26px 65px rgba(0, 0, 0, 0.36), 0 0 28px rgba(168, 201, 130, 0.1) !important;
+}
+
+aside,
+[class*='sidebar'] {
+  background: linear-gradient(180deg, rgba(3, 13, 9, 0.9), rgba(5, 20, 13, 0.76)) !important;
+  border-color: rgba(216, 188, 120, 0.34) !important;
+  box-shadow: 12px 0 45px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(22px) saturate(130%);
+}
+
+button,
+a {
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:hover,
+a:hover {
+  color: var(--orchia-champagne-bright);
+}
+
+input,
+textarea,
+select {
+  color: var(--orchia-ivory) !important;
+  background-color: rgba(4, 16, 11, 0.68) !important;
+  border-color: rgba(216, 188, 120, 0.3) !important;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -0.025em;
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: 0.76; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-forest: #07120f;
+  --orchia-forest-soft: #10231b;
+  --orchia-ink: #050908;
+  --orchia-champagne: #d9bd78;
+  --orchia-champagne-soft: #f1dfac;
+  --orchia-ivory: #f6f0df;
+  --orchia-sage: #a8c583;
+  --orchia-plum: #6e304c;
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(115deg, rgba(3, 10, 8, .96) 0%, rgba(5, 16, 12, .82) 43%, rgba(8, 11, 10, .7) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 78% 16%, rgba(111, 48, 76, .28), transparent 30%),
+    radial-gradient(circle at 28% 82%, rgba(99, 133, 73, .16), transparent 32%),
+    linear-gradient(180deg, rgba(2, 8, 6, .08), rgba(2, 8, 6, .55));
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+/* Existing surfaces inherit the same botanical glass language. */
+.glass-card,
+.glass-panel,
+.herb-specimen-frame,
+[class*='bg-card'],
+[class*='bg-background'] {
+  background-color: rgba(9, 24, 18, .64) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .055), transparent 42%);
+  border-color: rgba(217, 189, 120, .34) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 239, 190, .1);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-card:hover,
+.glass-panel:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(241, 223, 172, .56) !important;
+  box-shadow: 0 22px 58px rgba(0, 0, 0, .36), 0 0 28px rgba(217, 189, 120, .08), inset 0 1px rgba(255, 239, 190, .14);
+  transform: translateY(-2px);
+  transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+
+nav,
+aside,
+[data-sidebar='sidebar'] {
+  background: linear-gradient(180deg, rgba(3, 12, 9, .92), rgba(7, 20, 14, .78)) !important;
+  border-color: rgba(217, 189, 120, .28) !important;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, .22), inset -1px 0 rgba(217, 189, 120, .08);
+  backdrop-filter: blur(22px);
+}
+
+button[class*='bg-primary'],
+a[class*='bg-primary'],
+[class*='bg-primary'] {
+  color: var(--orchia-ink) !important;
+  background: linear-gradient(135deg, var(--orchia-champagne-soft), var(--orchia-champagne)) !important;
+  box-shadow: 0 8px 26px rgba(217, 189, 120, .18);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+input, textarea, select {
+  background-color: rgba(4, 14, 10, .72) !important;
+  border-color: rgba(217, 189, 120, .25) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: .82; }
+  to { transform: scale(1.035); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover { transform: none; }
+}
+
+/* Living Herbarium visual layer: keeps the existing component architecture,
+   while giving authenticated screens one botanical, editorial atmosphere. */
+:root {
+  --orchia-ink: #07100c;
+  --orchia-forest: #0d1c15;
+  --orchia-moss: #9dbb78;
+  --orchia-champagne: #d8bb78;
+  --orchia-ivory: #f4ead4;
+  --orchia-orchid: #8e526d;
+  --orchia-glass: rgba(12, 27, 19, 0.72);
+  --orchia-line: rgba(216, 187, 120, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--orchia-ink);
+  color: var(--orchia-ivory);
+}
+
+body {
+  background-image:
+    linear-gradient(115deg, rgba(4, 10, 7, 0.97) 0%, rgba(5, 14, 9, 0.82) 42%, rgba(5, 10, 8, 0.58) 100%),
+    url('/images/ChatGPT%20.jpg');
+  background-position: center, center right;
+  background-size: cover;
+  background-attachment: fixed;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 78% 16%, rgba(142, 82, 109, 0.2), transparent 34%),
+    radial-gradient(circle at 38% 76%, rgba(126, 157, 83, 0.12), transparent 32%);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--orchia-ivory);
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.025em;
+}
+
+/* Existing glass utility surfaces */
+[class*='glass'],
+[class*='card'],
+.herb-specimen-frame {
+  background: linear-gradient(135deg, rgba(22, 43, 29, 0.78), rgba(7, 17, 12, 0.66)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 212, 0.1), 0 18px 48px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+[class*='glass']:hover,
+[class*='card']:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(216, 187, 120, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 234, 212, 0.15), 0 20px 56px rgba(0, 0, 0, 0.38), 0 0 26px rgba(157, 187, 120, 0.08) !important;
+}
+
+nav,
+aside {
+  background: rgba(4, 13, 9, 0.86) !important;
+  border-color: rgba(216, 187, 120, 0.28) !important;
+  backdrop-filter: blur(24px) saturate(130%);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+}
+
+button:not(:disabled):hover,
+a:hover {
+  color: var(--orchia-champagne);
+}
+
+input,
+textarea,
+select {
+  background: rgba(6, 18, 12, 0.72) !important;
+  border-color: rgba(216, 187, 120, 0.26) !important;
+  color: var(--orchia-ivory) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    animation: orchid-atmosphere 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes orchid-atmosphere {
+  from { background-position: center, 48% center; }
+  to { background-position: center, 52% center; }
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; }
+  [class*='glass'], [class*='card'], .herb-specimen-frame { backdrop-filter: blur(12px); }
+}
+
+/* Living Herbarium visual layer: botanical atmosphere and premium glass surfaces. */
+:root {
+  --orchia-night: #07100d;
+  --orchia-forest: #0d1d16;
+  --orchia-moss: #718b58;
+  --orchia-champagne: #d8bd7a;
+  --orchia-ivory: #f1e8d2;
+  --orchia-orchid: #8d536b;
+  --orchia-glass: rgba(10, 25, 18, 0.68);
+  --orchia-line: rgba(216, 189, 122, 0.32);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(110deg, rgba(3, 10, 7, 0.96) 0%, rgba(5, 17, 12, 0.82) 45%, rgba(8, 12, 12, 0.76) 100%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-color: var(--orchia-night);
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 78% 18%, rgba(141, 83, 107, 0.22), transparent 32%),
+    radial-gradient(circle at 22% 82%, rgba(113, 139, 88, 0.12), transparent 28%);
+  animation: orchid-ambient 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-ambient {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+/* Existing shell and cards inherit the same dark botanical language. */
+[class*="bg-white"],
+[class*="bg-gray-"],
+[class*="bg-slate-"] {
+  background-color: var(--orchia-glass) !important;
+}
+
+[class*="border-gray-"],
+[class*="border-slate-"] {
+  border-color: var(--orchia-line) !important;
+}
+
+[class*="text-gray-"],
+[class*="text-slate-"] {
+  color: rgba(241, 232, 210, 0.78) !important;
+}
+
+[class*="rounded-"].backdrop-blur,
+[class*="backdrop-blur"] {
+  border-color: var(--orchia-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(241, 232, 210, 0.09);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+nav,
+aside {
+  background: linear-gradient(180deg, rgba(4, 14, 10, 0.92), rgba(7, 20, 14, 0.78)) !important;
+  border-color: var(--orchia-line) !important;
+  box-shadow: 12px 0 42px rgba(0, 0, 0, 0.28);
+}
+
+button:hover,
+a:hover {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+button[class*="bg-amber"],
+button[class*="bg-yellow"],
+a[class*="bg-amber"],
+a[class*="bg-yellow"] {
+  color: #17130a !important;
+  background: linear-gradient(135deg, #f0d89a, var(--orchia-champagne)) !important;
+  box-shadow: 0 8px 26px rgba(216, 189, 122, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-night: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-glass: rgba(12, 30, 21, 0.66);
+  --orchia-glass-soft: rgba(20, 43, 30, 0.48);
+  --orchia-champagne: #d9bd7a;
+  --orchia-ivory: #f4ead0;
+  --orchia-sage: #a7c982;
+  --orchia-burgundy: #54263a;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, .97) 0%, rgba(7, 18, 12, .82) 42%, rgba(10, 19, 14, .7) 100%),
+    radial-gradient(circle at 76% 18%, rgba(113, 52, 77, .35), transparent 34%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-color: var(--orchia-night);
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(ellipse at 72% 34%, transparent 0 24%, rgba(3, 10, 7, .38) 72%);
+  animation: orchid-ambient 18s ease-in-out infinite alternate;
+}
+
+@keyframes orchid-ambient {
+  from { transform: scale(1); opacity: .72; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+/* Common translucent surfaces across authenticated screens. */
+[class*="card"],
+[class*="panel"],
+.glass-card,
+.herb-specimen-frame {
+  background: linear-gradient(145deg, rgba(31, 54, 37, .72), rgba(7, 20, 13, .67)) !important;
+  border-color: rgba(217, 189, 122, .34) !important;
+  box-shadow: inset 0 1px rgba(255, 244, 206, .08), 0 18px 44px rgba(0, 0, 0, .28) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+[class*="card"]:hover,
+[class*="panel"]:hover,
+.glass-card:hover,
+.herb-specimen-frame:hover {
+  border-color: rgba(217, 189, 122, .58) !important;
+  box-shadow: inset 0 1px rgba(255, 244, 206, .12), 0 20px 52px rgba(0, 0, 0, .36), 0 0 24px rgba(167, 201, 130, .08) !important;
+}
+
+nav,
+aside,
+[role="navigation"] {
+  background: linear-gradient(180deg, rgba(4, 14, 9, .9), rgba(8, 22, 14, .72)) !important;
+  border-color: rgba(217, 189, 122, .28) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+button:not([disabled]) {
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+button:not([disabled]):hover {
+  border-color: rgba(217, 189, 122, .7);
+  box-shadow: 0 0 22px rgba(217, 189, 122, .14);
+}
+
+h1, h2, h3 {
+  color: var(--orchia-ivory);
+  letter-spacing: -.025em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Living Herbarium visual layer */
+:root {
+  --orchia-botanical-black: #07110d;
+  --orchia-forest: #10251b;
+  --orchia-forest-soft: #183526;
+  --orchia-champagne: #d7b875;
+  --orchia-champagne-bright: #f1d99b;
+  --orchia-ivory: #f4edda;
+  --orchia-sage: #9cbf83;
+  --orchia-glass: rgba(12, 29, 20, .68);
+  --orchia-glass-light: rgba(28, 54, 36, .46);
+  --orchia-border: rgba(215, 184, 117, .38);
+}
+
+html, body, #root {
+  background: var(--orchia-botanical-black);
+}
+
+body {
+  color: var(--orchia-ivory);
+  background:
+    linear-gradient(115deg, rgba(3, 10, 7, .96) 0%, rgba(5, 17, 11, .82) 42%, rgba(10, 11, 13, .55) 100%),
+    radial-gradient(circle at 78% 16%, rgba(111, 38, 78, .25), transparent 32%),
+    url('/images/ChatGPT%20.jpg') center / cover fixed;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 78% 12%, rgba(190, 124, 161, .16), transparent 28%);
+  animation: orchia-ambient 18s ease-in-out infinite alternate;
+}
+
+/* Shared premium botanical glass */
+.glass-card, .glass-panel, .herb-specimen-frame,
+[class*="bg-white"], [class*="bg-gray"] {
+  background: linear-gradient(135deg, var(--orchia-glass-light), var(--orchia-glass)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(244, 237, 218, .08) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-card:hover, .glass-panel:hover, .herb-specimen-frame:hover {
+  border-color: rgba(241, 217, 155, .62) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .35), 0 0 28px rgba(156, 191, 131, .09), inset 0 1px 0 rgba(244, 237, 218, .12) !important;
+}
+
+/* Authenticated shell and navigation */
+aside, [data-sidebar], .sidebar {
+  background: linear-gradient(180deg, rgba(4, 14, 9, .94), rgba(8, 22, 14, .82)) !important;
+  border-color: var(--orchia-border) !important;
+  box-shadow: 12px 0 42px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(24px);
+}
+
+main, [role="main"] {
+  background: transparent !important;
+}
+
+button:hover, a:hover {
+  transition: color .25s ease, border-color .25s ease, background-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.text-gray-400, .text-gray-500, .text-muted-foreground { color: rgba(244, 237, 218, .64) !important; }
+.text-gray-700, .text-gray-800, .text-gray-900 { color: var(--orchia-ivory) !important; }
+.text-primary { color: var(--orchia-champagne-bright) !important; }
+
+@keyframes orchia-ambient {
+  from { transform: scale(1); opacity: .7; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+
+@media (max-width: 768px) {
+  body { background-attachment: scroll; background-position: 68% center; }
+  body::before { animation-duration: 24s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

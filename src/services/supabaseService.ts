@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database, Json } from '@/integrations/supabase/types';
 
 export type PlantRow = Database['public']['Tables']['plants']['Row'];
 export type PlantInsert = Database['public']['Tables']['plants']['Insert'];
@@ -124,8 +124,8 @@ export const supabaseService = {
     scan_type: string;
     health_score: number;
     status: string;
-    analysis: any;
-    recommendations: any;
+    analysis: unknown;
+    recommendations: unknown;
     risk_level?: string;
   }): Promise<PlantScanRow | null> {
     const user = await this.getCurrentUser();
@@ -140,8 +140,8 @@ export const supabaseService = {
         scan_type: scan.scan_type,
         health_score: scan.health_score,
         status: scan.status,
-        analysis: scan.analysis,
-        recommendations: scan.recommendations,
+        analysis: scan.analysis as Json,
+        recommendations: scan.recommendations as Json,
         risk_level: scan.risk_level || 'low',
       })
       .select()

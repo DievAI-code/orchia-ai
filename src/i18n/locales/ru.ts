@@ -26,10 +26,10 @@ export const ru = {
   'common.demoData': 'Демо-данные',
 
   // App Metadata & Brand
-  'app.title': 'ORCHIA AI — AI-платформа для орхидей',
-  'app.name': 'ORCHIA',
-  'app.tagline': 'Ботанический интеллект',
-  'app.slogan': 'Понимай свою орхидею. Выращивай лучше.',
+  'app.title': 'ОРХИДЕЙКА — умный мир ваших орхидей',
+  'app.name': 'ОРХИДЕЙКА',
+  'app.tagline': 'Умный мир ваших орхидей',
+  'app.slogan': 'Понимайте свои орхидеи. Выращивайте лучше.',
 
   // Navigation
   'nav.home': 'Главная',
@@ -434,6 +434,18 @@ export const ru = {
   'auth.resetSent': 'Если такой email существует, ссылка для восстановления отправлена',
   'auth.resetError': 'Не удалось отправить ссылку для восстановления',
   'auth.backToSignIn': 'Вернуться ко входу',
+  'auth.email': 'Email',
+  'auth.password': 'Пароль',
+  'auth.signIn': 'Войти',
+  'auth.signUp': 'Регистрация',
+  'auth.resetPassword': 'Восстановление пароля',
+  'auth.sendResetLink': 'Отправить ссылку',
+  'auth.fillFields': 'Заполните все поля',
+  'auth.emailRequired': 'Введите email',
+  'auth.subtitle': 'Платформа орхидей с искусственным интеллектом',
+  'auth.registrationSuccess': 'Регистрация успешна!',
+  'auth.checkEmail': 'Проверьте почту для подтверждения',
+  'auth.signedIn': 'Вход выполнен!',
 
   // Watering Schedule
   'watering.title': 'График полива',

@@ -1,7 +1,7 @@
 import { AIProvider, AIProviderResponse, CarePlanResult, ChatMessage, DiagnosticResult, DoctorConsultContext, OrchidAnalysisResult, OrchidGateResult, OrchidIdentificationResult, OrchidScanPipelineResult, OrchidScanResult, PlantContext, RootAnalysisResult, ScanImageInput, WateringAISuggestion } from './types';
 
 export class MockProvider implements AIProvider {
-  public name: 'mock' = 'mock';
+  public name = 'mock' as const;
 
   private isRussian(): boolean {
     if (typeof localStorage !== 'undefined') {

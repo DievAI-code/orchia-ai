@@ -14,7 +14,7 @@ export default function ExplorePage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen orchia-botanical-space text-slate-100">
       <div className="orch-bg-aurora" aria-hidden="true" />
       <div className="orch-page max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8 relative">
         <div className="flex items-center justify-between">

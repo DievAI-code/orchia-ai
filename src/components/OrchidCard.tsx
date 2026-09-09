@@ -175,7 +175,7 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
           </div>
 
           <div className={`flex items-center gap-1.5 bg-black/35 px-2.5 py-1 rounded-sm text-xs font-bold border border-white/15 ${healthTone}`}>
-            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-\[var\(--orchia-moss\)\]' : plant.health_score >= 70 ? 'bg-\[var\(--orchia-copper\)\]' : 'bg-rose-400'}`} />
+            <span className={`w-2 h-2 rounded-full ${plant.health_score >= 85 ? 'bg-[var(--orchia-moss)]' : plant.health_score >= 70 ? 'bg-[var(--orchia-copper)]' : 'bg-rose-400'}`} />
             {plant.health_score}
           </div>
         </div>

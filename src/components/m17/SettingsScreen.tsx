@@ -68,7 +68,7 @@ export const SettingsScreen: React.FC<SettingsProps> = ({ displayName, displayEm
           {displayName?.slice(0, 2)?.toUpperCase() || 'OA'}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-white truncate">{displayName || 'ORCHIA'}</p>
+          <p className="text-sm font-bold text-white truncate">{displayName || t('app.name')}</p>
           <p className="text-xs text-slate-400 truncate">{displayEmail}</p>
         </div>
         <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300">

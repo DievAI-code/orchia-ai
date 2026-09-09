@@ -102,7 +102,7 @@ export default function UserPublicProfilePage() {
   const isSelf = profile.id === user?.id;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="min-h-screen orchia-botanical-space text-slate-100">
       <div className="orch-bg-aurora" aria-hidden="true" />
       <div className="orch-page max-w-3xl mx-auto p-4 sm:p-6 space-y-6 relative">
         {/* Top bar */}

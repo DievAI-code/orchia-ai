@@ -58,7 +58,7 @@ export function useWatering(plantId: string) {
         setSaving(false);
       }
     },
-    [plantId, schedule]
+    [plantId]
   );
 
   /** Persist a user-edited schedule (explicit user override wins). */
