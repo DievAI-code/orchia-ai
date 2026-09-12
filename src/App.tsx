@@ -11,6 +11,7 @@ import NotFound from "./pages/NotFound";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { FounderRoute } from "@/components/FounderRoute";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
 // Lazy-load heavy, non-critical routes so they don't inflate the initial bundle.
 // Index (main app) and Auth (entry) stay in the critical chunk.
@@ -28,13 +29,14 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <I18nProvider>
-      <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <Suspense fallback={null}>
-              <Routes>
+      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="orchia-theme">
+        <AuthProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <Suspense fallback={null}>
+                <Routes>
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/collection" element={<ProtectedRoute><Index /></ProtectedRoute>} />
@@ -51,11 +53,12 @@ const App = () => (
                 <Route path="/u/:nickname" element={<ProtectedRoute><UserPublicProfilePage /></ProtectedRoute>} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </TooltipProvider>
-      </AuthProvider>
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </TooltipProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>
   </QueryClientProvider>
 );

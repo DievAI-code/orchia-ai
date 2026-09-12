@@ -1159,19 +1159,9 @@ export default function Index() {
                 <OrchiaLogo size="sm" animate="bloom" />
               <span>{t('app.name')}</span>
             </div>
-            <p className="text-slate-400 text-[11px] leading-tight">{t('signature.foundedBy')}</p>
           </div>
 
           <div className="flex items-center gap-2 px-2">
-            {isFounder && (
-              <Link
-                to="/founder"
-                className="flex-1 flex items-center gap-2 rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-400 hover:text-slate-100 hover:bg-white/5 transition-colors"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Founder</span>
-              </Link>
-            )}
             <span className="text-[10px] text-slate-600 font-mono">v2.0</span>
           </div>
         </div>
@@ -3159,7 +3149,6 @@ export default function Index() {
                     <OrchiaLogo size="sm" />
                     <span className="text-sm font-bold text-white">{t('app.name')}</span>
                   </div>
-                  <p className="text-xs text-slate-400">{t('profile.founderInfo')}</p>
                   <p className="text-xs text-slate-500">{t('profile.version', { version: '2.5.0' })}</p>
                 </div>
               </section>

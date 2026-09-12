@@ -95,16 +95,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
 
         {/* Bottom footer */}
         <div className="pt-4 mt-2 space-y-3 border-t border-white/10">
-          {isFounder && (
-            <button
-              type="button"
-              onClick={onOpenFounder}
-              className="orch-btn-ghost w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
-            >
-              <Crown className="w-4 h-4 text-[#d4af37]" />
-              <span>Founder Console</span>
-            </button>
-          )}
           <div className="flex items-center gap-2 px-3 text-[11px] text-slate-500">
             <Leaf className="w-3.5 h-3.5 text-[var(--orchia-moss)]" />
             <span className="truncate">ОРХИДЕЙКА · Living Herbarium</span>

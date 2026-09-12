@@ -21,6 +21,9 @@ export interface PublicProfile {
   avatar_url: string | null;
   /** Number of this user's *public* plants (computed client-side w/o N+1). */
   publicPlantCount: number;
+  followerCount?: number;
+  followingCount?: number;
+  isFollowing?: boolean;
 }
 
 /** A public orchid from the Explore grid (owner safe fields joined client-side). */
@@ -37,9 +40,106 @@ export interface PublicPlant {
   owner_nickname: string | null;
 }
 
+export interface SocialNotification {
+  id: string;
+  type: 'follow' | 'like' | 'comment' | 'reply';
+  actor_id: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
 const EXPLORE_PROFILES_LIMIT = 60;
 
+type DbError = { code?: string; message?: string };
+
+type ThenableQuery<T> = PromiseLike<{
+  data: T | null;
+  count: number | null;
+  error: DbError | null;
+}> & {
+  eq: (column: string, value: string) => ThenableQuery<T>;
+  is: (column: string, value: null) => ThenableQuery<T>;
+  order: (column: string, options: { ascending: boolean }) => ThenableQuery<T>;
+  limit: (count: number) => ThenableQuery<T>;
+  maybeSingle: () => PromiseLike<{ data: unknown; error: DbError | null }>;
+};
+
+type UntypedTable<TInsert, TRow> = {
+  insert: (values: TInsert) => PromiseLike<{ error: DbError | null }>;
+  delete: () => ThenableQuery<null>;
+  select: (columns: string, options?: { count?: 'exact'; head?: boolean }) => ThenableQuery<TRow[]>;
+  update: (values: Partial<TRow>) => ThenableQuery<TRow[]>;
+};
+
+type FollowRow = {
+  follower_id: string;
+  following_id: string;
+};
+
+function followsTable() {
+  return supabase.from('follows' as never) as unknown as UntypedTable<FollowRow, FollowRow>;
+}
+
+function notificationsTable() {
+  return supabase.from('notifications' as never) as unknown as UntypedTable<SocialNotification, SocialNotification>;
+}
+
 export const socialService = {
+  async followUser(followingId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    if (user.id === followingId) throw new Error('self_follow');
+    const { error } = await followsTable()
+      .insert({ follower_id: user.id, following_id: followingId });
+    if (error && error.code !== '23505') throw error;
+  },
+  async unfollowUser(followingId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    const { error } = await followsTable()
+      .delete().eq('follower_id', user.id).eq('following_id', followingId);
+    if (error) throw error;
+  },
+  async getFollowState(followingId: string): Promise<{ isFollowing: boolean; followers: number; following: number }> {
+    const { data: { user } } = await supabase.auth.getUser();
+    const q = followsTable();
+    const [{ count: followers }, { count: following }, state] = await Promise.all([
+      q.select('follower_id', { count: 'exact', head: true }).eq('following_id', followingId),
+      q.select('following_id', { count: 'exact', head: true }).eq('follower_id', followingId),
+      user ? q.select('follower_id').eq('follower_id', user.id).eq('following_id', followingId).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    return { isFollowing: Boolean(state?.data), followers: followers ?? 0, following: following ?? 0 };
+  },
+  async getOwnPlants(): Promise<Array<{ id: string; name: string }>> {
+    const { data, error } = await supabase.from('plants').select('id, name').order('name');
+    if (error) throw error;
+    return data ?? [];
+  },
+  async listNotifications(): Promise<SocialNotification[]> {
+    const { data, error } = await notificationsTable()
+      .select('id,type,actor_id,entity_type,entity_id,read_at,created_at')
+      .order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    return data ?? [];
+  },
+  async unreadNotificationCount(): Promise<number> {
+    const { count, error } = await notificationsTable()
+      .select('id', { count: 'exact', head: true }).is('read_at', null);
+    if (error) throw error;
+    return count ?? 0;
+  },
+  async markNotificationRead(id: string): Promise<void> {
+    const { error } = await notificationsTable()
+      .update({ read_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+  },
+  async markAllNotificationsRead(): Promise<void> {
+    const { error } = await notificationsTable()
+      .update({ read_at: new Date().toISOString() }).is('read_at', null);
+    if (error) throw error;
+  },
   /**
    * Load public profiles for Explore. RLS returns only public profiles of
    * other users plus the caller's own. Sensitive fields are not selected.

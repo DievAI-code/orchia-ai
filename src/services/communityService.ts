@@ -26,6 +26,7 @@ export interface CommunityPost {
   like_count: number;
   liked_by_me: boolean;
   comments: CommunityComment[];
+  plant: { id: string; name: string } | null;
 }
 
 export interface CommunityComment {
@@ -38,7 +39,18 @@ export interface CommunityComment {
   author: CommunityAuthor | null;
 }
 
-const FEED_LIMIT = 50;
+const FEED_LIMIT = 20;
+
+type FollowRow = { following_id: string };
+type FollowQuery = {
+  select: (columns: string) => {
+    eq: (column: string, value: string) => PromiseLike<{ data: FollowRow[] | null; error: { message?: string } | null }>;
+  };
+};
+
+function followsTable(): FollowQuery {
+  return supabase.from('follows' as never) as unknown as FollowQuery;
+}
 
 type PostRow = {
   id: string;
@@ -58,6 +70,7 @@ type PostRow = {
         profiles: CommunityAuthor | null;
       } | null)[]
     | null;
+  plants?: { id: string; name: string } | null;
 };
 
 function toPost(row: PostRow, meId: string): CommunityPost {
@@ -84,6 +97,7 @@ function toPost(row: PostRow, meId: string): CommunityPost {
         is_own: c.user_id === meId,
         author: c.profiles,
       })),
+    plant: row.plants ?? null,
   };
 }
 
@@ -93,31 +107,40 @@ function getCurrentUserId(): Promise<string | null> {
 
 export const communityService = {
   /** Load the visible feed (RLS: own posts + public posts of public profiles). */
-  async loadFeed(): Promise<CommunityPost[]> {
+  async loadFeed(mode: 'forYou' | 'following' = 'forYou', offset = 0): Promise<CommunityPost[]> {
     const meId = await getCurrentUserId();
     if (!meId) return [];
-    const { data, error } = await supabase
+    let query = supabase
       .from('posts')
       .select(
         `id, user_id, body, created_at,
          profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
          post_photos(image_url),
          post_likes(user_id),
-         post_comments(id, post_id, user_id, body, created_at)`,
+          post_comments(id, post_id, user_id, body, created_at),
+          plants(id, name)`,
       )
       .order('created_at', { ascending: false })
-      .limit(FEED_LIMIT);
+      .range(offset, offset + FEED_LIMIT - 1);
+    if (mode === 'following') {
+      const { data: follows, error: followError } = await followsTable()
+        .select('following_id').eq('follower_id', meId);
+      if (followError) throw followError;
+      const ids = [meId, ...(follows ?? []).map((f: { following_id: string }) => f.following_id)];
+      query = query.in('user_id', ids);
+    }
+    const { data, error } = await query;
     if (error) throw error;
     return ((data ?? []) as unknown as PostRow[]).map((r) => toPost(r, meId));
   },
 
   /** Create a post (optionally with data-URL photos). Returns the new post id. */
-  async createPost(body: string, photos: string[]): Promise<string> {
+  async createPost(body: string, photos: string[], plantId?: string | null): Promise<string> {
     const meId = await getCurrentUserId();
     if (!meId) throw new Error('unauthenticated');
     const { data, error } = await supabase
       .from('posts')
-      .insert({ user_id: meId, body, visibility: 'public' })
+      .insert({ user_id: meId, body, visibility: 'public', plant_id: plantId ?? null } as never)
       .select('id')
       .single();
     if (error) throw error;

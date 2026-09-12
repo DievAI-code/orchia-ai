@@ -65,7 +65,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ name, email, plansWi
           <SectionTitle>{t('profile.about')}</SectionTitle>
           <Row icon={Info} label={t('profile.section.about')} chevron />
           <Row icon={Info} label={t('profile.version', { version: '2.0' })} value="Premium" />
-          <div className="text-[11px] text-slate-500 px-1 pt-1">{t('profile.founderInfo')} · © 2026</div>
 
           {/* Account */}
           <SectionTitle>{t('profile.account')}</SectionTitle>

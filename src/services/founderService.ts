@@ -38,28 +38,67 @@ export interface UserUsageResult {
 
 type DatabaseWithFunctions = Database;
 
+let adminGrant: string | null = null;
+
+async function adminRpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('ACCESS_DENIED');
+  const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/${name}`;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      ...(adminGrant ? { 'x-admin-grant': adminGrant } : {}),
+    },
+    body: JSON.stringify(args),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.message || 'ACCESS_DENIED');
+  return body as T;
+}
+
 export const founderService = {
   /** Server-authoritative "am I the founder" check. Route guard + gate. */
   async isFounder(): Promise<boolean> {
-    const { data, error } = await supabase
-      .rpc('admin_founder_status')
-      .single();
-    if (error) throw error;
-    return data?.is_founder === true;
+    const data = await adminRpc<Array<{ is_founder: boolean }>>('admin_founder_status');
+    return data?.[0]?.is_founder === true;
+  },
+
+  async authenticate(password: string): Promise<void> {
+    const { data, error } = await supabase.functions.invoke('admin-auth', {
+      body: { action: 'authenticate', password },
+    });
+    if (error || typeof data?.grant !== 'string') throw new Error('INVALID_PASSWORD');
+    adminGrant = data.grant;
+  },
+
+  async logoutAdmin(): Promise<void> {
+    const grant = adminGrant;
+    adminGrant = null;
+    if (!grant) return;
+    await supabase.functions.invoke('admin-auth', {
+      body: { action: 'logout' },
+      headers: { 'x-admin-grant': grant },
+    });
+  },
+
+  clearAdminGrant(): void {
+    adminGrant = null;
   },
 
   /** Paginated, searchable list of users (safe fields only). Founder only. */
   async listUsers(opts: { page?: number; perPage?: number; search?: string } = {}): Promise<UserListResult> {
     const { page = 1, perPage = 20, search = '' } = opts;
-    const { data, error } = await supabase
-      .rpc('admin_list_users', {
+    const data = await adminRpc<Record<string, unknown>>('admin_list_users', {
         p_page: page,
         p_per_page: perPage,
         p_search: search,
       });
-    if (error) throw error;
     // RPC returns jsonb; normalize to our shape defensively.
-    const raw = (data ?? {}) as Record<string, unknown>;
+    const raw = data ?? {};
     return {
       rows: ((raw.rows ?? []) as unknown) as FounderUserRow[],
       total: typeof raw.total === 'number' ? raw.total : 0,
@@ -70,25 +109,18 @@ export const founderService = {
 
   /** Per-user usage (current + previous month). Founder only. */
   async getUserUsage(userId: string): Promise<UserUsageResult> {
-    const { data, error } = await supabase
-      .rpc('admin_get_user_usage', { p_user_id: userId })
-      .single();
-    if (error) throw error;
+    const data = await adminRpc<UserUsageResult>('admin_get_user_usage', { p_user_id: userId });
     return (data ?? {}) as unknown as UserUsageResult;
   },
 
   /** Set a user's plan (free / pro / master_pro). Founder only. */
   async setUserPlan(userId: string, plan: string): Promise<void> {
-    const { error } = await supabase
-      .rpc('admin_set_user_plan', { p_user_id: userId, p_plan: plan });
-    if (error) throw error;
+    await adminRpc('admin_set_user_plan', { p_user_id: userId, p_plan: plan });
   },
 
   /** Set a user's custom AI limit (>= 1). Founder only. */
   async setUserLimit(userId: string, limit: number): Promise<void> {
-    const { error } = await supabase
-      .rpc('admin_set_user_limit', { p_user_id: userId, p_limit: limit });
-    if (error) throw error;
+    await adminRpc('admin_set_user_limit', { p_user_id: userId, p_limit: limit });
   },
 };
 

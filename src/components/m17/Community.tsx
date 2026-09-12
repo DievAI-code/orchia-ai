@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { communityService, type CommunityPost } from '@/services/communityService';
+import { socialService } from '@/services/socialService';
 
 type CommunityTab = 'forYou' | 'following' | 'questions' | 'showcase';
 
@@ -39,19 +40,23 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
   const [status, setStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [plantId, setPlantId] = useState('none');
+  const [plants, setPlants] = useState<Array<{ id: string; name: string }>>([]);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const posts = await communityService.loadFeed();
+      const posts = await communityService.loadFeed(tab === 'following' ? 'following' : 'forYou');
       setFeed(posts);
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tab]);
+
+  useEffect(() => { socialService.getOwnPlants().then(setPlants).catch(() => setPlants([])); }, []);
 
   useEffect(() => {
     loadFeed();
@@ -85,9 +90,10 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
     if (!draft.trim() || publishing) return;
     setPublishing(true);
     try {
-      await communityService.createPost(draft.trim(), photos);
+      await communityService.createPost(draft.trim(), photos, plantId === 'none' ? null : plantId);
       setDraft('');
       setPhotos([]);
+      setPlantId('none');
       setComposerOpen(false);
       flash('ok', t('community.postPublished'));
       await loadFeed();
@@ -181,7 +187,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
 
   // Only the main feed is backed by data today; the other tabs intentionally
   // show an honest empty state instead of mock content.
-  const visiblePosts = tab === 'forYou' ? feed : [];
+  const visiblePosts = feed;
 
   return (
     <div className="space-y-7 animate-in fade-in-50 duration-300 herb-journal">
