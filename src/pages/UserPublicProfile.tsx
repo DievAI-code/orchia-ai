@@ -4,6 +4,8 @@ import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
 import { socialService, PublicProfile, PublicPlant } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
+import { Community } from '@/components/m17/Community';
+import { showError } from '@/utils/toast';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, AlertCircle, Flower2, ArrowLeft, MessageCircle, UserX } from 'lucide-react';
@@ -14,7 +16,7 @@ import { Loader2, AlertCircle, Flower2, ArrowLeft, MessageCircle, UserX } from '
  * "not found/unavailable" state — we never try to bypass RLS.
  */
 export default function UserPublicProfilePage() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { nickname = '' } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -25,6 +27,10 @@ export default function UserPublicProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [messaging, setMessaging] = useState(false);
+  const [tab, setTab] = useState<'posts' | 'plants'>('posts');
+  const [follow, setFollow] = useState<{ isFollowing: boolean; followers: number; following: number } | null>(null);
+  const [followingBusy, setFollowingBusy] = useState(false);
+  const ru = language === 'ru';
 
   useEffect(() => {
     let active = true;
@@ -34,6 +40,8 @@ export default function UserPublicProfilePage() {
       setMissing(false);
       setProfile(null);
       setPlants([]);
+      setTab('posts');
+      setFollow(null);
       try {
         const p = await socialService.getPublicProfileByNickname(nickname);
         if (!active) return;
@@ -42,6 +50,7 @@ export default function UserPublicProfilePage() {
           return;
         }
         setProfile(p);
+        socialService.getFollowState(p.id).then((value) => { if (active) setFollow(value); }).catch(() => { if (active) setFollow(null); });
         const pl = await socialService.getPublicPlantsForUser(p.id);
         if (active) setPlants(pl);
       } catch (e) {
@@ -65,6 +74,23 @@ export default function UserPublicProfilePage() {
       navigate(`/messages?conversation=${encodeURIComponent(conversationId)}`);
     } catch (e) {
       console.error('[ORCHIA] start conversation error', e);
+      showError(t('social.publicProfileError'));
+    } finally {
+      setMessaging(false);
+    }
+  };
+
+  const toggleFollow = async () => {
+    if (!profile || !follow || followingBusy) return;
+    setFollowingBusy(true);
+    try {
+      if (follow.isFollowing) await socialService.unfollowUser(profile.id);
+      else await socialService.followUser(profile.id);
+      setFollow(await socialService.getFollowState(profile.id));
+    } catch {
+      showError(ru ? 'Не удалось изменить подписку' : 'Could not update subscription');
+    } finally {
+      setFollowingBusy(false);
     }
   };
 
@@ -163,8 +189,19 @@ export default function UserPublicProfilePage() {
           ) : null}
         </div>
 
-        {/* Public plants */}
-        <section className="space-y-3">
+        <div className="orch-glass rounded-3xl p-4 flex flex-wrap items-center gap-4">
+          <span>{profile.publicPlantCount} {ru ? 'публичных орхидей' : 'public orchids'}</span>
+          {follow && <><span>{follow.followers} {ru ? 'подписчиков' : 'followers'}</span><span>{follow.following} {ru ? 'подписок' : 'following'}</span></>}
+          {!isSelf && follow && <Button variant="outline" disabled={followingBusy} onClick={toggleFollow}>{follow.isFollowing ? (ru ? 'Отписаться' : 'Unfollow') : (ru ? 'Подписаться' : 'Follow')}</Button>}
+          {isSelf && <Link to="/collection" className="underline">{ru ? 'Управлять коллекцией' : 'Manage collection'}</Link>}
+        </div>
+        <div className="flex gap-3" role="group" aria-label={ru ? 'Разделы профиля' : 'Profile sections'}>
+          <Button variant={tab === 'posts' ? 'default' : 'outline'} aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>{ru ? 'Публикации' : 'Posts'}</Button>
+          <Button variant={tab === 'plants' ? 'default' : 'outline'} aria-pressed={tab === 'plants'} onClick={() => setTab('plants')}>{ru ? 'Орхидеи' : 'Orchids'}</Button>
+        </div>
+        {tab === 'posts' && <Community key={profile.id} authorId={profile.id} canPublish={isSelf} />}
+        {/* Only public collection fields are exposed on the social page. */}
+        {tab === 'plants' && <section className="space-y-3">
           <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">
             {t('social.explore.plants')}
           </h2>
@@ -198,7 +235,7 @@ export default function UserPublicProfilePage() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </div>
   );

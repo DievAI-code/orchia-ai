@@ -107,21 +107,26 @@ function getCurrentUserId(): Promise<string | null> {
 
 export const communityService = {
   /** Load the visible feed (RLS: own posts + public posts of public profiles). */
-  async loadFeed(mode: 'forYou' | 'following' = 'forYou', offset = 0): Promise<CommunityPost[]> {
+  async loadFeed(mode: 'forYou' | 'following' = 'forYou', offset = 0, authorId?: string): Promise<CommunityPost[]> {
     const meId = await getCurrentUserId();
     if (!meId) return [];
-    let query = supabase
-      .from('posts')
-      .select(
-        `id, user_id, body, created_at,
-         profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
-         post_photos(image_url),
-         post_likes(user_id),
-          post_comments(id, post_id, user_id, body, created_at),
-          plants(id, name)`,
-      )
-      .order('created_at', { ascending: false })
-      .range(offset, offset + FEED_LIMIT - 1);
+    const applyFilters = (query: ReturnType<typeof supabase.from>) => {
+      const filtered = query.order('created_at', { ascending: false }).range(offset, offset + FEED_LIMIT - 1);
+      return authorId ? filtered.eq('user_id', authorId) : filtered;
+    };
+    const load = (withPlant: boolean) => {
+      const select = withPlant
+        ? `id, user_id, body, created_at,
+           profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
+           post_photos(image_url), post_likes(user_id),
+           post_comments(id, post_id, user_id, body, created_at), plants(id, name)`
+        : `id, user_id, body, created_at,
+           profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
+           post_photos(image_url), post_likes(user_id),
+           post_comments(id, post_id, user_id, body, created_at)`;
+      return applyFilters(supabase.from('posts').select(select));
+    };
+    let query = load(true);
     if (mode === 'following') {
       const { data: follows, error: followError } = await followsTable()
         .select('following_id').eq('follower_id', meId);
@@ -129,7 +134,18 @@ export const communityService = {
       const ids = [meId, ...(follows ?? []).map((f: { following_id: string }) => f.following_id)];
       query = query.in('user_id', ids);
     }
-    const { data, error } = await query;
+    let { data, error } = await query;
+    // P0 adds posts.plant_id. Older production schemas should still have a
+    // fully working social feed while that optional migration is pending.
+    if (error && /plant|relationship|schema cache|column/i.test(error.message ?? '')) {
+      let fallback = load(false);
+      if (mode === 'following') {
+        const { data: follows } = await followsTable().select('following_id').eq('follower_id', meId);
+        const ids = [meId, ...((follows ?? []) as FollowRow[]).map((f) => f.following_id)];
+        fallback = fallback.in('user_id', ids);
+      }
+      ({ data, error } = await fallback);
+    }
     if (error) throw error;
     return ((data ?? []) as unknown as PostRow[]).map((r) => toPost(r, meId));
   },
@@ -138,11 +154,20 @@ export const communityService = {
   async createPost(body: string, photos: string[], plantId?: string | null): Promise<string> {
     const meId = await getCurrentUserId();
     if (!meId) throw new Error('unauthenticated');
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('posts')
       .insert({ user_id: meId, body, visibility: 'public', plant_id: plantId ?? null } as never)
       .select('id')
       .single();
+    // Keep publishing available when the optional plant reference migration
+    // has not reached the connected Supabase project yet.
+    if (error && /plant_id|schema cache|column/i.test(error.message ?? '')) {
+      ({ data, error } = await supabase
+        .from('posts')
+        .insert({ user_id: meId, body, visibility: 'public' })
+        .select('id')
+        .single());
+    }
     if (error) throw error;
     const postId = data.id as string;
     if (photos.length > 0) {

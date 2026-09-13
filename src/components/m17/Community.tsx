@@ -14,6 +14,8 @@ import { socialService } from '@/services/socialService';
 type CommunityTab = 'forYou' | 'following' | 'questions' | 'showcase';
 
 interface CommunityProps {
+  authorId?: string;
+  canPublish?: boolean;
   /** Navigates to the AI Doctor with optional context. */
   onAskDoctor?: (context?: string) => void;
 }
@@ -25,7 +27,7 @@ const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
  * M17 — Community. Real backend (posts/post_photos/post_likes/post_comments
  * via RLS, see migration 20260903060000). No mock users, no demo posts.
  */
-export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
+export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, canPublish = true }) => {
   const { t } = useTranslation();
   const [tab, setTab] = useState<CommunityTab>('forYou');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -47,14 +49,14 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
     setLoading(true);
     setLoadError(false);
     try {
-      const posts = await communityService.loadFeed(tab === 'following' ? 'following' : 'forYou');
+      const posts = await communityService.loadFeed(tab === 'following' ? 'following' : 'forYou', 0, authorId);
       setFeed(posts);
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [tab]);
+  }, [tab, authorId]);
 
   useEffect(() => { socialService.getOwnPlants().then(setPlants).catch(() => setPlants([])); }, []);
 
@@ -199,12 +201,12 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
           </h1>
           <p className="text-xs sm:text-sm text-slate-400">{t('community.subtitle')}</p>
         </div>
-        <Button
+        {canPublish && <Button
           onClick={() => setComposerOpen((v) => !v)}
           className="herb-archive-button rounded-sm text-xs font-semibold h-10 px-4"
         >
           {t('community.createPost')}
-        </Button>
+        </Button>}
       </div>
 
       {status && (
@@ -218,7 +220,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('community.title')}>
+      {!authorId && <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('community.title')}>
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -234,9 +236,9 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor }) => {
             {tb.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {composerOpen && (
+      {canPublish && composerOpen && (
         <div className="orch-glass rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold text-white">{t('community.postTitle')}</p>
