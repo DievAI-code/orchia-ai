@@ -44,6 +44,7 @@ export const en = {
   'nav.pricing': 'Pro Plans',
   'nav.profile': 'Profile',
   'nav.diagnostics': 'System Diagnostics',
+  'nav.admin': 'Admin',
   'nav.explore': 'Explore',
   'nav.messages': 'Messages',
   'nav.myProfile': 'My Profile',

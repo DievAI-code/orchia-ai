@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { OrchiaLogo } from '@/components/OrchiaLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -173,6 +173,11 @@ export default function AuthPage() {
             </Button>
           </form>
           )}
+          <div className="text-center pt-2">
+            <Link to="/admin" className="text-[10px] text-slate-500 hover:text-slate-300 transition-colors">
+              {t('nav.admin') || 'Админ'}
+            </Link>
+          </div>
         </div>
         </div>
       </div>

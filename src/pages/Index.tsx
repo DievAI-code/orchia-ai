@@ -26,7 +26,6 @@ import { Marketplace as M17Marketplace } from '@/components/m17/Marketplace';
 import { Settings as M17Settings } from '@/components/m17/Settings';
 import { SupportScreen } from '@/components/m17/SupportScreen';
 import { AdvertisingScreen } from '@/components/m17/AdvertisingScreen';
-import { AdminPanel } from '@/components/AdminPanel';
 import { NotificationsScreen } from '@/components/m17/NotificationsScreen';
 import { ChatMessage, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult } from '@/services/ai/types';
 import { Button } from '@/components/ui/button';
@@ -1198,7 +1197,7 @@ export default function Index() {
             </details>
             <LanguageSwitcher />
             <button type="button" className="orchilife-icon-button" onClick={() => selectTab('notifications')} aria-label={t('nav.notifications')}><Bell className="h-5 w-5" /></button>
-            <button type="button" className="orchilife-icon-button" onClick={() => selectTab('settings')} aria-label={t('nav.settings')}><SettingsIcon className="h-5 w-5" /></button>
+            <button type="button" className="orchilife-icon-button hidden md:inline-flex" onClick={() => selectTab('settings')} aria-label={t('nav.settings')}><SettingsIcon className="h-5 w-5" /></button>
             <button type="button" className="orchilife-icon-button" onClick={() => selectTab('profile')} aria-label={t('nav.profile')}><User className="h-5 w-5" /></button>
           </div>
         </header>
@@ -3181,8 +3180,6 @@ export default function Index() {
                   </div>
                 </div>
               </section>
-
-              <AdminPanel />
 
               {/* About */}
               <section className="space-y-3">

@@ -44,6 +44,7 @@ export const ru = {
   'nav.pricing': 'Тарифы Pro',
   'nav.profile': 'Профиль',
   'nav.diagnostics': 'Диагностика системы',
+  'nav.admin': 'Админ',
 
   // Home Dashboard
   'home.greeting': 'Добрый день 🌸',
