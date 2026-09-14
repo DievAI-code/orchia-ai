@@ -27,7 +27,7 @@ export default function UserPublicProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [messaging, setMessaging] = useState(false);
-  const [tab, setTab] = useState<'posts' | 'plants'>('posts');
+  const [tab, setTab] = useState<'posts' | 'plants' | 'collection'>('posts');
   const [follow, setFollow] = useState<{ isFollowing: boolean; followers: number; following: number } | null>(null);
   const [followingBusy, setFollowingBusy] = useState(false);
   const ru = language === 'ru';
@@ -197,9 +197,46 @@ export default function UserPublicProfilePage() {
         </div>
         <div className="flex gap-3" role="group" aria-label={ru ? 'Разделы профиля' : 'Profile sections'}>
           <Button variant={tab === 'posts' ? 'default' : 'outline'} aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>{ru ? 'Публикации' : 'Posts'}</Button>
+          <Button variant={tab === 'collection' ? 'default' : 'outline'} aria-pressed={tab === 'collection'} onClick={() => setTab('collection')}>{ru ? 'Коллекция' : 'Collection'}</Button>
           <Button variant={tab === 'plants' ? 'default' : 'outline'} aria-pressed={tab === 'plants'} onClick={() => setTab('plants')}>{ru ? 'Орхидеи' : 'Orchids'}</Button>
         </div>
         {tab === 'posts' && <Community key={profile.id} authorId={profile.id} canPublish={isSelf} />}
+        {/* Only public collection fields are exposed on the social page. */}
+        {tab === 'collection' && <section className="space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+            {t('social.collection')}
+          </h2>
+          {plants.length === 0 ? (
+            <div className="orch-glass rounded-3xl p-6 text-center text-sm text-slate-400">
+              {t('social.noPublicPlants')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {plants.map((pl) => (
+                <Link key={pl.id} to={`/u/${profile.nickname}/plant/${pl.id}`} state={{ fromProfile: true }} className="orch-glass rounded-3xl overflow-hidden block transition-colors hover:border-white/20">
+                  <div className="aspect-square bg-slate-800/40">
+                    {pl.cover_image_url ? (
+                      <img src={pl.cover_image_url} alt={pl.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Flower2 className="w-8 h-8 text-orchia-purple/50" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <p className="text-sm font-bold text-white truncate">{pl.name}</p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {[pl.genus, pl.species, pl.variety].filter(Boolean).join(' · ') || '—'}
+                    </p>
+                    <p className="text-[11px] text-orchia-pink capitalize">
+                      {t('social.explore.bloom', { state: pl.bloom_status || '—' })}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>}
         {/* Only public collection fields are exposed on the social page. */}
         {tab === 'plants' && <section className="space-y-3">
           <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">

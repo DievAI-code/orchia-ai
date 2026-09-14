@@ -19,6 +19,7 @@ const WateringPage = lazy(() => import("./pages/WateringPage"));
 
 
 const ExplorePage = lazy(() => import("./pages/Explore"));
+const PeoplePage = lazy(() => import("./pages/People"));
 const MessagesPage = lazy(() => import("./pages/Messages"));
 const UserPublicProfilePage = lazy(() => import("./pages/UserPublicProfile"));
 
@@ -46,6 +47,7 @@ const App = () => (
                 
 
                 <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
+                <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
                 <Route path="/u/:nickname" element={<ProtectedRoute><UserPublicProfilePage /></ProtectedRoute>} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

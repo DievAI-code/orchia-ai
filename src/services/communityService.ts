@@ -4,8 +4,10 @@ import { supabase } from '@/integrations/supabase/client';
 // communityService — real backend for the Community feed.
 // Uses ONLY the authenticated client; all access control lives in RLS
 // (posts/post_photos/post_likes/post_comments policies, see migration
-// 20260903060000_community_posts.sql). No service_role, no demo data.
+// 20260914110000_unified_access_control.sql). No service_role, no demo data.
 // Photos are stored as bounded data-URL strings (no storage buckets exist).
+// Unified access control model:
+//   posts.visibility → 'public' | 'followers' | 'private'
 // ============================================================================
 
 export interface CommunityAuthor {

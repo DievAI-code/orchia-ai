@@ -1066,4 +1066,15 @@ export const ru = {
   'social.chatPlaceholder': 'Напишите сообщение…',
   'social.you': 'Вы',
   'social.send': 'Отправить',
+  // Социальная механика — Люди
+  'nav.people': 'Люди',
+  'social.people.title': 'Люди',
+  'social.people.subtitle': 'Находите коллекционеров орхидей, изучайте их коллекции и связывайтесь.',
+  'social.collection': 'Коллекция',
+  'social.people.unknownUser': 'Пользователь',
+  'social.people.followed': 'вы подписаны',
+  // Единая модель доступа
+  'profile.vis.public': 'Публичный',
+  'profile.vis.limited': 'Ограниченный',
+  'profile.vis.private': 'Приватный',
 };

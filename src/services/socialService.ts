@@ -4,10 +4,9 @@ import type { Database } from '@/integrations/supabase/types';
 // ============================================================================
 // socialService — Explore + Public Profile.
 // Uses ONLY the authenticated client and relies on the existing RLS policies
-// (profiles_select_public / plants_select_public) so private profiles, private
-// plants and sensitive fields are never leaked. No service_role, no hardcoded
-// IDs, no fake/demo data.
-// ============================================================================
+// so private profiles, private plants and sensitive fields are never leaked.
+// No service_role, no hardcoded IDs, no fake/demo data.
+// ===========================================================================
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type PlantRow = Database['public']['Tables']['plants']['Row'];
@@ -24,6 +23,14 @@ export interface PublicProfile {
   followerCount?: number;
   followingCount?: number;
   isFollowing?: boolean;
+}
+
+/** Visibility levels introduced by unified access control model. */
+export type ProfileVisibilityLevel = 'public' | 'limited' | 'private';
+
+/** Extended profile for internal use including visibility level. */
+export interface PublicProfileWithVisibility extends PublicProfile {
+  _visibility?: ProfileVisibilityLevel;
 }
 
 /** A public orchid from the Explore grid (owner safe fields joined client-side). */
@@ -141,8 +148,9 @@ export const socialService = {
     if (error) throw error;
   },
   /**
-   * Load public profiles for Explore. RLS returns only public profiles of
-   * other users plus the caller's own. Sensitive fields are not selected.
+   * Load profiles for Explore. Legacy filter (visibility='public') maintained
+   * for backward compatibility. After migration RLS handles privacy via
+   * profile_visibility != 'private'.
    */
   async exploreProfiles(): Promise<PublicProfile[]> {
     const { data, error } = await supabase
@@ -163,9 +171,7 @@ export const socialService = {
   },
 
   /**
-   * Load public plants for Explore. RLS only exposes public plants (and the
-   * caller's own). Owner safe fields are joined client-side from the returned
-   * profile lookup to avoid N+1 query loops.
+   * Load plants for Explore. RLS-gated: only public plants of non-private profiles.
    */
   async explorePlants(): Promise<PublicPlant[]> {
     const { data, error } = await supabase
@@ -235,7 +241,7 @@ export const socialService = {
     };
   },
 
-  /** Number of a user's public plants (RLS-gated). */
+  /** Number of a user's public plants (explicit filter ensures consistent count across viewers). */
   async countPublicPlants(userId: string): Promise<number> {
     const { count, error } = await supabase
       .from('plants')
@@ -252,7 +258,6 @@ export const socialService = {
       .from('plants')
       .select('id, name, species, genus, variety, bloom_status, cover_image_url, user_id')
       .eq('user_id', userId)
-      .eq('visibility', 'public')
       .limit(100);
     if (error) throw error;
     return (data ?? []).map((p): PublicPlant => ({

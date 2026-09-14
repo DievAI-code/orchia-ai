@@ -19,6 +19,7 @@ import { OrchidPlant, OrchidCard } from '@/components/OrchidCard';
 import { HealthRing } from '@/components/HealthRing';
 import { OrchiaLogo } from '@/components/OrchiaLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { PeopleList } from '@/components/people/PeopleList';
 // M17 premium UX modules
 import { Community as M17Community } from '@/components/m17/Community';
 import { Marketplace as M17Marketplace } from '@/components/m17/Marketplace';
@@ -162,17 +163,18 @@ export default function Index() {
     | 'settings'
     | 'notifications'
     | 'support'
-    | 'advertising';
+    | 'advertising'
+    | 'people';
   const pathTab: Partial<Record<string, TabId>> = {
     '/app': 'home', '/collection': 'collection', '/community': 'community',
-    '/marketplace': 'marketplace', '/settings': 'settings',
+    '/marketplace': 'marketplace', '/settings': 'settings', '/people': 'people',
   };
   const [activeTab, setActiveTab] = useState<TabId>(() => pathTab[location.pathname] || 'home');
   const selectTab = (tab: TabId) => {
     setActiveTab(tab);
     const tabPath: Partial<Record<TabId, string>> = {
       home: '/app', collection: '/collection', community: '/community',
-      marketplace: '/marketplace', settings: '/settings',
+      marketplace: '/marketplace', settings: '/settings', people: '/people',
     };
     const nextPath = tabPath[tab];
     if (nextPath && location.pathname !== nextPath) navigate(nextPath);
@@ -1030,6 +1032,7 @@ export default function Index() {
       section: t('m17.groupDiscover'),
       items: [
         { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
+        { id: 'people', label: t('nav.people'), icon: Users, route: '/people' },
       ],
     },
     // SYSTEM
@@ -1045,6 +1048,7 @@ export default function Index() {
   const mobileNav: { id: TabId; label: string; icon: typeof Home }[] = [
     { id: 'home', label: t('nav.home'), icon: Home },
     { id: 'collection', label: t('nav.collection'), icon: Flower2 },
+    { id: 'people', label: t('nav.people'), icon: Users },
     { id: 'scanner', label: t('nav.doctor'), icon: Camera },
     { id: 'community', label: t('nav.community'), icon: Users },
     { id: 'settings', label: t('nav.settings'), icon: SettingsIcon },
@@ -3211,8 +3215,24 @@ export default function Index() {
           )}
 
           {/* ========================================================
+              TAB 11: PEOPLE
+              ======================================================== */}
+          {activeTab === 'people' && (
+            <div className="space-y-6 animate-in fade-in-50 duration-300">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
+                  <Users className="w-7 h-7 text-orchia-turquoise" />
+                  {t('nav.people')}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-400">{t('social.people.subtitle')}</p>
+              </div>
+              <PeopleList />
+            </div>
+          )}
+
+          {/* ========================================================
               TAB 11: COMMUNITY
-             ======================================================== */}
+              ======================================================== */}
           {activeTab === 'community' && (
             <M17Community onAskDoctor={() => setActiveTab('scanner')} />
           )}

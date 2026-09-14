@@ -1071,4 +1071,15 @@ export const en = {
   'social.chatPlaceholder': 'Write a message…',
   'social.you': 'You',
   'social.send': 'Send',
+  // Social — People
+  'nav.people': 'People',
+  'social.people.title': 'People',
+  'social.people.subtitle': 'Find orchid growers, explore their collections, and connect.',
+  'social.collection': 'Collection',
+  'social.people.unknownUser': 'User',
+  'social.people.followed': 'following',
+  // Unified access control
+  'profile.vis.public': 'Public',
+  'profile.vis.limited': 'Limited',
+  'profile.vis.private': 'Private',
 };
