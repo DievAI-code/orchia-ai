@@ -122,6 +122,16 @@ export const founderService = {
   async setUserLimit(userId: string, limit: number): Promise<void> {
     await adminRpc('admin_set_user_limit', { p_user_id: userId, p_limit: limit });
   },
+
+  async updatePaymentSettings(settings: Record<string, unknown>): Promise<void> { await adminRpc('admin_update_payment_settings', settings); },
+  async upsertPaymentPackage(pkg: Record<string, unknown>): Promise<void> { await adminRpc('admin_upsert_payment_package', pkg); },
+  async paymentRequests(): Promise<Record<string, unknown>[]> { return (await adminRpc<Record<string, unknown>[]>('admin_list_payment_requests', { p_limit: 200 })) ?? []; },
+  async confirmPaymentRequest(id: string): Promise<void> { await adminRpc('admin_confirm_payment_request', { p_request_id: id }); },
+  async rejectPaymentRequest(id: string, reason: string): Promise<void> { await adminRpc('admin_reject_payment_request', { p_request_id: id, p_reason: reason }); },
+  async adjustCredits(userId: string, delta: number, reason: string): Promise<void> { await adminRpc('admin_adjust_ai_credits', { p_user_id: userId, p_delta: delta, p_reason: reason }); },
+  async setEntitlement(userId: string, unlimitedUntil: string | null, blocked: boolean): Promise<void> { await adminRpc('admin_set_ai_entitlement', { p_user_id: userId, p_unlimited_until: unlimitedUntil, p_ai_blocked: blocked }); },
+  async setLimitWithAudit(userId: string, limit: number): Promise<void> { await adminRpc('admin_set_ai_limit_with_audit', { p_user_id: userId, p_limit: limit }); },
+  async audit(): Promise<Record<string, unknown>[]> { return (await adminRpc<Record<string, unknown>[]>('admin_list_audit', { p_limit: 100 })) ?? []; },
 };
 
 export type Database2 = DatabaseWithFunctions;

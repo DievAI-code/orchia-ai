@@ -1,0 +1,31 @@
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - generic [ref=e3]:
+    - generic [ref=e5]:
+      - button "RU" [ref=e9] [cursor=pointer]
+      - button "EN" [ref=e10] [cursor=pointer]
+    - generic [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e23]:
+          - generic [ref=e24]: ОрхиЛайф
+          - generic [ref=e25]: Ваша страсть к орхидеям начинается здесь.
+        - heading "Ваша страсть к орхидеям начинается здесь." [level=1] [ref=e26]
+        - paragraph [ref=e27]: ОрхиЛайф — сообщество людей, увлечённых орхидеями. Делитесь коллекцией, знакомьтесь с цветоводами и находите вдохновение.
+      - generic [ref=e29]:
+        - generic [ref=e30]:
+          - heading "Войти" [level=2] [ref=e31]
+          - button "Регистрация" [ref=e35] [cursor=pointer]
+        - generic [ref=e36]:
+          - generic [ref=e37]:
+            - button "auth.emailLogin" [ref=e38] [cursor=pointer]
+            - button "auth.nicknameLogin" [ref=e42] [cursor=pointer]
+          - generic [ref=e46]:
+            - text: Email
+            - textbox "collector@orchia.ai" [ref=e51]
+          - generic [ref=e52]:
+            - text: Пароль
+            - textbox "••••••••" [ref=e57]
+          - button "Забыли пароль?" [ref=e59] [cursor=pointer]
+          - button "Войти" [ref=e60] [cursor=pointer]

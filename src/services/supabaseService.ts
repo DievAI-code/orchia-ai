@@ -151,10 +151,6 @@ export const supabaseService = {
       console.warn('[ORCHIA Supabase] Error saving scan result:', error.message);
       return null;
     }
-
-    // Also record usage increment
-    await this.incrementAIUsage('scan');
-
     return data;
   },
 
@@ -184,11 +180,6 @@ export const supabaseService = {
       console.warn('[ORCHIA Supabase] Error saving message:', error.message);
       return null;
     }
-
-    if (message.role === 'user') {
-      await this.incrementAIUsage('chat');
-    }
-
     return data;
   },
 
@@ -223,44 +214,6 @@ export const supabaseService = {
       plan,
     };
   },
-
-  /**
-   * Increment AI Usage safely
-   */
-  async incrementAIUsage(type: 'scan' | 'chat') {
-    const user = await this.getCurrentUser();
-    if (!user) return;
-
-    const period = new Date().toISOString().slice(0, 7);
-
-    const { data: existing } = await supabase
-      .from('ai_usage')
-      .select('id, scan_count, chat_count')
-      .eq('user_id', user.id)
-      .eq('period', period)
-      .maybeSingle();
-
-    if (existing) {
-      await supabase
-        .from('ai_usage')
-        .update({
-          scan_count: type === 'scan' ? (existing.scan_count || 0) + 1 : existing.scan_count,
-          chat_count: type === 'chat' ? (existing.chat_count || 0) + 1 : existing.chat_count,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id);
-    } else {
-      await supabase
-        .from('ai_usage')
-        .insert({
-          user_id: user.id,
-          period,
-          scan_count: type === 'scan' ? 1 : 0,
-          chat_count: type === 'chat' ? 1 : 0,
-        });
-    }
-  },
-
   /**
    * Server-authoritative AI limit check-and-increment (atomic, via RPC).
    * Returns the RPC result ({ allowed, remaining, scan_count, chat_count, plan, ai_limit }).

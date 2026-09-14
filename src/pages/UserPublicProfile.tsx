@@ -141,7 +141,7 @@ export default function UserPublicProfilePage() {
             <ArrowLeft className="w-4 h-4" /> {t('common.back')}
           </button>
           <Link to="/" className="text-[11px] text-orchia-turquoise hover:underline">
-            ORCHIA AI
+            OrchiLife
           </Link>
         </div>
 

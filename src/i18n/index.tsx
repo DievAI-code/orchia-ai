@@ -38,8 +38,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Update dynamic document title whenever language changes
   useEffect(() => {
     document.title = language === 'ru'
-      ? 'ОРХИДЕЙКА — умный мир ваших орхидей'
-      : 'ORCHIDIKA — Your intelligent orchid world';
+      ? 'ОрхиЛайф — Ваша страсть к орхидеям начинается здесь.'
+      : 'OrchiLife — Your passion for orchids starts here.';
     document.documentElement.lang = language;
   }, [language]);
 

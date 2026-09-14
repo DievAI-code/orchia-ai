@@ -48,7 +48,7 @@ export default function AuthPage() {
         if (error) throw error;
         if (data.session) {
           showSuccess(t('auth.registrationSuccess'));
-          navigate('/');
+          navigate('/app');
         } else {
           showSuccess(t('auth.checkEmail'));
         }
@@ -57,7 +57,7 @@ export default function AuthPage() {
         dismissToast(toastId);
         if (error) throw error;
         showSuccess(t('auth.signedIn'));
-        navigate('/');
+        navigate('/app');
       }
     } catch (err: unknown) {
       dismissToast(toastId);
@@ -87,15 +87,12 @@ export default function AuthPage() {
 
   return (
     <div className="orchia-auth-page min-h-screen text-slate-100 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
-      <div className="orchia-auth-orbit orbit-one" /><div className="orchia-auth-orbit orbit-two" />
-      <div className="orchia-auth-leaf leaf-one"><Leaf /></div><div className="orchia-auth-leaf leaf-two"><Flower2 /></div>
       <div className="absolute top-6 right-6 z-20"><LanguageSwitcher variant="compact" /></div>
       <div className="w-full max-w-6xl z-10 grid lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-20 items-center">
         <div className="hidden lg:block auth-reveal">
-          <p className="text-[11px] uppercase tracking-[0.35em] text-[#c6a87b] mb-5">Living Herbarium · Social Network</p>
-          <h1 className="font-serif text-6xl xl:text-7xl leading-[0.95] text-[#f0eadf] max-w-xl">Ваш мир<br /><em className="text-[#c99bb9]">орхидей</em><br />начинается здесь.</h1>
-          <p className="mt-7 max-w-md text-[#b6c3b5] leading-relaxed">Коллекционируйте, выращивайте и общайтесь с людьми, которые понимают язык цветения.</p>
-          <div className="mt-10 flex items-center gap-4 text-xs text-[#8fa08e]"><span className="h-px w-12 bg-[#b38cab]" /> Умный мир ваших орхидей</div>
+          <OrchiaLogo size="xl" />
+          <h1 className="orch-title text-5xl xl:text-6xl mt-8 max-w-xl">{t('app.tagline')}</h1>
+          <p className="mt-7 max-w-md text-[var(--text-muted)] leading-relaxed">{t('dash.body')}</p>
         </div>
         <div className="space-y-6 auth-reveal auth-reveal-delay">
         <div className="text-center space-y-2 flex flex-col items-center lg:hidden">

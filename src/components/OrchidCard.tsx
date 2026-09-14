@@ -140,7 +140,6 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
         {/* Soft dark gradient */}
         <div className="absolute inset-0 specimen-image-vignette" />
         <div className="absolute inset-3 pointer-events-none border border-[var(--orchia-bone)]/20" />
-        <span className="absolute bottom-3 left-4 herb-plate-label">SPECIMEN · {plant.id.slice(0, 8)}</span>
 
         {/* Top badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
@@ -303,4 +302,3 @@ export const OrchidCard: React.FC<OrchidCardProps> = ({
     </div>
   );
 };
-

@@ -176,7 +176,7 @@ export class GeminiProvider implements AIProvider {
 
   async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
     const langNote = getLanguageInstruction();
-    const systemPrompt = `You are ORCHIA AI, a world-class orchidologist and orchid care specialist.
+    const systemPrompt = `You are OrchiLife AI, a world-class orchidologist and orchid care specialist.
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
 ${langNote}
 ${plantContext ? `Current Orchid Context:\nName: ${plantContext.name}\nSpecies: ${plantContext.species || 'Orchid'}\nHealth: ${plantContext.health_status || 'Unknown'} (${plantContext.health_score || 0}%)\nBloom: ${plantContext.bloom_status || 'unknown'}` : ''}

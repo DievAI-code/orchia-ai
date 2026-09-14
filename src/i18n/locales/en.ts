@@ -26,16 +26,16 @@ export const en = {
   'common.demoData': 'Demo Data',
 
   // App Metadata & Brand
-  'app.title': 'ORCHIDIKA — Your intelligent orchid world',
-  'app.name': 'ORCHIDIKA',
-  'app.tagline': 'Your intelligent orchid world',
-  'app.slogan': 'Know your orchid. Grow better.',
+  'app.title': 'OrchiLife — Your passion for orchids starts here.',
+  'app.name': 'OrchiLife',
+  'app.tagline': 'Your passion for orchids starts here.',
+  'app.slogan': 'Your passion for orchids starts here.',
 
   // Navigation
   'nav.home': 'Home',
   'nav.collection': 'My Collection',
   'nav.doctor': 'AI Doctor',
-  'nav.chat': 'Orchid AI',
+  'nav.chat': 'AI Expert',
   'nav.care': 'Care Schedule',
   'nav.journal': 'Journal',
   'nav.health': 'Health',
@@ -65,7 +65,7 @@ export const en = {
   'home.todayCare': "Today's Care Schedule",
   'home.viewAllTasks': 'View All Tasks',
   'home.featuredOrchids': 'Featured Orchids',
-  'home.instantScanBadge': 'Instant Scan',
+  'home.instantScanBadge': 'A community of orchid lovers',
 
   // Orchid Status & Bloom
   'status.healthy': 'Healthy',
@@ -100,11 +100,11 @@ export const en = {
   'collection.cardDoctor': 'AI Doctor',
   'collection.cardCare': 'Care',
   'collection.cardMore': 'More',
-  'collection.emptyDesc': 'Add your first orchid and let ORCHIA AI take care of the rest.',
+  'collection.emptyDesc': 'Add your first orchid and let OrchiLife take care of the rest.',
 
   // AI Doctor
   'doctor.title': 'AI Orchid Doctor',
-  'doctor.subtitle': 'Upload a photo and let ORCHIA AI evaluate leaves, flower petals, and velamen roots.',
+  'doctor.subtitle': 'Upload a photo and let OrchiLife evaluate leaves, flower petals, and velamen roots.',
   'doctor.dropzoneTitle': 'Drag & Drop or Capture Orchid Photo',
   'doctor.dropzoneSub': 'High resolution recommended • Leaves, blooms, or aerial roots',
   'doctor.changePhoto': 'Change Photo',
@@ -114,7 +114,7 @@ export const en = {
   'doctor.emptyDesc': 'Upload an image on the left and click "Analyze Orchid" to begin.',
   'doctor.notOrchidBlock': 'This does not appear to be an orchid. Make sure the photo shows an orchid and try again.',
   'doctor.notOrchidTitle': 'This does not appear to be an orchid',
-  'doctor.notOrchidSub': 'ORCHIA AI could not confirm that the photographed plant is an orchid.',
+  'doctor.notOrchidSub': 'OrchiLife could not confirm that the photographed plant is an orchid.',
   'doctor.notOrchidHint': 'Upload a clear photo of an orchid for analysis.',
   'doctor.botanicalSpecimen': 'Identified Orchid',
   'doctor.confidence': 'Confidence Match: {percent}%',
@@ -123,7 +123,7 @@ export const en = {
   'doctor.detectedSigns': 'Detected Signs:',
   'doctor.expertCarePlan': 'Expert Care Plan:',
   'doctor.followUpDays': 'Suggested follow-up scan in {days} days.',
-  'doctor.knowledgeBase': 'Curated ORCHIA AI Knowledge Base',
+  'doctor.knowledgeBase': 'Curated OrchiLife Knowledge Base',
   'doctor.possibleCauses': 'What this may mean:',
   'doctor.causeNotConfirmed': 'The cause cannot be confirmed from a single photo — the possible causes above are hypotheses.',
   'doctor.scanSuccess': 'Diagnostic completed successfully! Health score: {score}/100',
@@ -199,7 +199,7 @@ export const en = {
   'chat.subtitle': 'Ask anything about substrates, fertilizer ratios, watering techniques, or bloom care.',
   'chat.welcome': 'Hello! I am your **Orchid AI Specialist** 🌸. Ask me anything about watering schedules, aerial roots, yellowing foliage, repotting bark, or bloom initiation.',
   'chat.placeholder': 'Ask anything about your orchid collection...',
-  'chat.thinking': 'ORCHIA AI is thinking...',
+  'chat.thinking': 'OrchiLife is thinking...',
   'chat.prompt1': 'Why are my leaves turning yellow?',
   'chat.prompt2': 'Does my orchid need water today?',
   'chat.prompt3': 'Is it ready to spike flowers?',
@@ -257,7 +257,7 @@ export const en = {
   'marketplace.badge': 'Coming Soon for Collectors',
 
   // Pricing
-  'pricing.badge': 'ORCHIA PRO',
+  'pricing.badge': 'ORCHILIFE PRO',
   'pricing.title': 'Elevate Your Orchid Care',
   'pricing.subtitle': 'Unlock unlimited multimodal AI diagnostics, root pathology, and breeding calculators.',
   'pricing.freeTitle': 'Free Collector',
@@ -267,7 +267,7 @@ export const en = {
   'pricing.freeF2': '5 AI health scans per month',
   'pricing.freeF3': 'Basic Orchid AI chat',
   'pricing.currentPlan': 'Current Plan',
-  'pricing.proTitle': 'Orchia Master Pro',
+  'pricing.proTitle': 'OrchiLife Master Pro',
   'pricing.proPrice': '$7.99',
   'pricing.proPeriod': '/ month',
   'pricing.proYearly': 'Or $59.99 / year (save 38%)',
@@ -277,7 +277,7 @@ export const en = {
   'pricing.proF4': 'Hybrid Breeding Phenotype Predictor',
   'pricing.proF5': 'Priority botanical guidance',
   'pricing.upgradeBtn': 'Upgrade to Master Pro',
-  'pricing.subscribedSuccess': 'Subscribed to ORCHIA Master Pro!',
+  'pricing.subscribedSuccess': 'Subscribed to OrchiLife Master Pro!',
 
   // Profile & Settings
   'profile.title': 'Collector Profile',
@@ -315,13 +315,13 @@ export const en = {
 
   // Errors & Toasts
   'error.generic': 'An unexpected error occurred',
-  'error.aiUnavailable': 'ORCHIA AI is temporarily unavailable. Please try again later.',
+  'error.aiUnavailable': 'OrchiLife is temporarily unavailable. Please try again later.',
   'error.upload': 'Unable to upload this image',
   'error.analysis': 'Diagnostic analysis failed',
   'error.answer': 'Failed to get answer',
 
   // Admin Diagnostics
-  'admin.title': 'ORCHIA AI / System Diagnostics',
+  'admin.title': 'OrchiLife / System Diagnostics',
   'admin.subtitle': 'Internal AI Infrastructure Console • Route: /admin/ai-diagnostics',
   'admin.mode': 'Provider Mode:',
   'admin.auth': 'Authentication',
@@ -346,9 +346,9 @@ export const en = {
 
   // Founder Cabinet
   'founder.title': 'Founder Cabinet',
-  'founder.subtitle': 'ORCHIA AI Founder Cabinet',
+  'founder.subtitle': 'OrchiLife Founder Cabinet',
   'founder.name': 'Ekaterina Dieva',
-  'founder.role': 'Founder · ORCHIA AI',
+  'founder.role': 'Founder · OrchiLife',
   'founder.backHome': 'Back to Home',
   'founder.logout': 'Log out',
 
@@ -433,6 +433,8 @@ export const en = {
   'founder.confirmActivateDesc': 'The user will be granted Premium access immediately.',
 
   // Auth — Confirm Password & Forgot Password
+  'auth.emailLogin': 'Email',
+  'auth.nicknameLogin': 'Nickname',
   'auth.confirmPassword': 'Confirm password',
   'auth.confirmPasswordMismatch': 'Passwords do not match',
   'auth.forgotPassword': 'Forgot password?',
@@ -523,9 +525,9 @@ export const en = {
 
 
   // Signature
-  'signature.foundedBy': 'ORCHIA AI — Founded by Ekaterina Dieva',
+  'signature.foundedBy': 'OrchiLife — Founded by Ekaterina Dieva',
 
-  // ===== ORCHIA AI 2.0 — Premium Botanical Glass =====
+  // ===== OrchiLife 2.0 — Premium Botanical Glass =====
 
   // Dashboard hero
   'dash.greeting': 'Welcome to your collection',
@@ -540,7 +542,7 @@ export const en = {
 
   // Collection empty state
   'collection.emptyTitle2': 'Your collection is empty',
-  'collection.emptyDesc2': 'Add your first orchid and ORCHIA AI will create a personal care profile for it.',
+  'collection.emptyDesc2': 'Add your first orchid and OrchiLife will create a personal care profile for it.',
   'collection.addFirst': 'Add Orchid',
   'collection.deleteTitle': 'Delete plant?',
   'collection.deleteDesc': 'All data for this plant and its care history will be deleted.',
@@ -576,7 +578,7 @@ export const en = {
   'add.localization': 'where to place it?',
 
   // Scanner
-  'scan.title': 'ORCHIA SCANNER',
+  'scan.title': 'ORCHILIFE SCANNER',
   'scan.subtitle': 'AI diagnosis for your orchid',
 
   // Plant Details
@@ -603,7 +605,7 @@ export const en = {
   'profile.appearance': 'Appearance',
   'profile.security': 'Security',
   'profile.password': 'Password / Security',
-  'profile.about': 'About ORCHIA AI',
+  'profile.about': 'About OrchiLife',
   'profile.section.about': 'About',
   'profile.version': 'Version {version}',
   'profile.founderInfo': 'Founded by Ekaterina Dieva',
@@ -616,7 +618,7 @@ export const en = {
 
   // Premium
   'premium.metaTitle': 'Premium',
-  'premium.title': 'ORCHIA Premium',
+  'premium.title': 'OrchiLife Premium',
   'premium.subtitle': 'Choose a plan — unlock AI diagnostics without limits.',
   'premium.currentPlan': 'Current plan',
   'premium.currentUsage': 'AI usage this month',
@@ -646,7 +648,7 @@ export const en = {
   'premium.limitDesc': 'You have reached your monthly AI analysis limit. Upgrade to Premium to continue without limits.',
   'premium.goPremium': 'Go Premium',
 
-  // ===== ORCHIA AI M17 — Premium UX Architecture =====
+  // ===== OrchiLife M17 — Premium UX Architecture =====
   // Navigation groups
   'nav.group.main': 'Main',
   'nav.group.community': 'Community',
@@ -664,8 +666,8 @@ export const en = {
   'nav.logoutShort': 'Sign out',
 
   // Dashboard
-  'dash.goodMorning': 'Every plant is a story worth watching',
-  'dash.body': 'Track changes, care for your collection, and grow your plants together with ORCHIA AI.',
+  'dash.goodMorning': 'Welcome!',
+  'dash.body': 'OrchiLife is a community for orchid lovers. Share your collection, meet fellow growers and find inspiration.',
   'dash.emptyStory': 'Start building your plant story.',
   'dash.attentionZero': 'All good',
   'dash.attentionOne': '1 plant needs attention',
@@ -735,7 +737,7 @@ export const en = {
   'community.posting': 'Publishing...',
   'community.postPlaceholder': 'Share your orchid care moment, a question or a tip...',
   'community.postSaved': 'Post staged — visible to you once the feed is live.',
-  'community.viewBackend': 'Community feed connects to your ORCHIA backend.',
+  'community.viewBackend': 'Community feed connects to your OrchiLife backend.',
 'community.loading': 'Loading feed...',
 'community.error': 'Could not load the feed. Check your connection.',
 'community.retry': 'Retry',
@@ -777,7 +779,7 @@ export const en = {
   'marketplace.saved': 'Saved',
 
   // ===== M19 ORCHIA Market — Premium Marketplace UX =====
-  'marketplace.marketTitle': 'ORCHIA Market',
+  'marketplace.marketTitle': 'OrchiLife Market',
   'marketplace.marketSubtitle': 'The place where collectors find, sell and trade plants and everything needed to grow them.',
   'marketplace.actionBuy': 'Buy',
   'marketplace.actionSell': 'Sell',
@@ -792,7 +794,7 @@ export const en = {
   'marketplace.catAccessories': 'Accessories',
   'marketplace.quoteText': '“Flowers are music for our eyes.”',
   'marketplace.quoteAuthor': '— Allison Catrow',
-  'marketplace.readyTitle': 'ORCHIA Market is getting ready to open',
+  'marketplace.readyTitle': 'OrchiLife Market is getting ready to open',
   'marketplace.readyDesc': 'Here collectors will be able to sell, buy, trade and discover special plants and items for their collection.',
   'marketplace.fromCollection': 'From my collection',
   'marketplace.fromCollectionDesc': 'Soon you will be able to create listings directly from your plants.',
@@ -847,14 +849,14 @@ export const en = {
   'settings.appLayoutDesc': 'Smart sidebar that adapts across devices',
   'settings.sidebarLayout': 'Responsive sidebar',
   'settings.subscription': 'Subscription',
-  'settings.subscriptionDesc': 'Manage your ORCHIA plan',
+  'settings.subscriptionDesc': 'Manage your OrchiLife plan',
   'settings.viewProfile': 'View profile',
   'settings.profile': 'Profile',
   'settings.freeTier': 'FREE tier',
 
   // Monetization tiers
   'tier.free': 'FREE',
-  'tier.pro': 'ORCHIA PRO',
+  'tier.pro': 'ORCHILIFE PRO',
   'tier.credits': 'AI CREDITS',
   'tier.seller': 'SELLER PRO',
   'tier.freeDesc': 'Start your orchid journey',
@@ -883,7 +885,7 @@ export const en = {
   'm17.groupCommunity': 'Community',
   'm17.groupDiscover': 'Discover',
   'm17.groupSystem': 'System',
-  'm17.groupSupport': 'Support ORCHIA',
+  'm17.groupSupport': 'Support OrchiLife',
 
   // Navigation
   'nav.notifications': 'Notifications',
@@ -906,29 +908,29 @@ export const en = {
   'notif.emptyDesc': 'Watering reminders, AI Doctor results and community updates will appear here.',
 
   // Support & Level
-  'support.title': 'My ORCHIA level',
+  'support.title': 'My OrchiLife level',
   'support.subtitle': 'Support the project at your own pace and grow your status.',
   'support.myLevel': 'My level',
   'support.current': 'Current level',
-  'support.levelFriend': 'Friend of ORCHIA',
+  'support.levelFriend': 'Friend of OrchiLife',
   'support.levelEnthusiast': 'Enthusiast',
   'support.levelLover': 'Orchid Lover',
-  'support.levelSupporter': 'ORCHIA Supporter',
+  'support.levelSupporter': 'OrchiLife Supporter',
   'support.bonuses': 'Your benefits',
-  'support.supportTitle': 'Support ORCHIA',
-  'support.supportDesc': 'If ORCHIA AI helps you care for your plants, you can help keep the project growing.',
+  'support.supportTitle': 'Support OrchiLife',
+  'support.supportDesc': 'If OrchiLife helps you care for your plants, you can help keep the project growing.',
   'support.transferDetails': 'Transfer details',
   'support.phone': 'Phone number',
   'support.recipient': 'Recipient',
   'support.bank': 'Bank',
   'support.noQR': 'You can send a transfer by phone number only. We do not process card payments and never store your banking details.',
-  'support.supportedBtn': 'I supported ORCHIA',
+  'support.supportedBtn': 'I supported OrchiLife',
   'support.thankYou': 'Thank you!',
   'support.thankYouDesc': 'Your support helps us pay for AI, servers and future development. Your bonus tier will activate soon.',
 
   // Advertising & Partnership
   'advert.title': 'Advertising & Partnership',
-  'advert.subtitle': 'Reach orchid lovers across the ORCHIA AI community.',
+  'advert.subtitle': 'Reach orchid lovers across the OrchiLife community.',
   'advert.contactTitle': 'Work with us',
   'advert.contactDesc': 'Have a product, a nursery or a partnership idea? Let us know.',
   'advert.channelAdvertising': 'Advertising',
@@ -937,7 +939,7 @@ export const en = {
   'advert.brands': 'Plant care brands',
   'advert.partnership': 'Partnership',
   'advert.other': 'Other ideas',
-  'advert.contactBtn': 'Contact ORCHIA',
+  'advert.contactBtn': 'Contact OrchiLife',
   'advert.namePlaceholder': 'Your name',
   'advert.messagePlaceholder': 'Tell us about your idea or offer...',
   'advert.submit': 'Send request',
@@ -1003,7 +1005,7 @@ export const en = {
   'gallery.unfavorite': 'Remove from favorites',
   'gallery.favoriteLabel': 'Favorite',
   'gallery.favoriteEmpty': 'Mark your favorite plants — they will appear here faster.',
-  'gallery.passport': 'ORCHIA PLANT PASSPORT',
+  'gallery.passport': 'ORCHILIFE PLANT PASSPORT',
   'gallery.passportSpecies': 'Species',
   'gallery.passportAdded': 'Added to collection',
   'gallery.passportHealth': 'Health Score',

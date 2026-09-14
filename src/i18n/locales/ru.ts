@@ -26,16 +26,16 @@ export const ru = {
   'common.demoData': 'Демо-данные',
 
   // App Metadata & Brand
-  'app.title': 'ОРХИДЕЙКА — умный мир ваших орхидей',
-  'app.name': 'ОРХИДЕЙКА',
-  'app.tagline': 'Умный мир ваших орхидей',
-  'app.slogan': 'Понимайте свои орхидеи. Выращивайте лучше.',
+  'app.title': 'ОрхиЛайф — Ваша страсть к орхидеям начинается здесь.',
+  'app.name': 'ОрхиЛайф',
+  'app.tagline': 'Ваша страсть к орхидеям начинается здесь.',
+  'app.slogan': 'Ваша страсть к орхидеям начинается здесь.',
 
   // Navigation
   'nav.home': 'Главная',
   'nav.collection': 'Моя коллекция',
   'nav.doctor': 'AI-Доктор',
-  'nav.chat': 'Orchid AI',
+  'nav.chat': 'AI Эксперт',
   'nav.care': 'План ухода',
   'nav.journal': 'Дневник',
   'nav.health': 'Здоровье',
@@ -62,7 +62,7 @@ export const ru = {
   'home.todayCare': 'План ухода на сегодня',
   'home.viewAllTasks': 'Все задачи',
   'home.featuredOrchids': 'Избранные орхидеи',
-  'home.instantScanBadge': 'Мгновенный анализ',
+  'home.instantScanBadge': 'Сообщество любителей орхидей',
 
   // Orchid Status & Bloom
   'status.healthy': 'Здорова',
@@ -97,7 +97,7 @@ export const ru = {
   'collection.cardDoctor': 'AI Doctor',
   'collection.cardCare': 'Уход',
   'collection.cardMore': 'Дополнительно',
-  'collection.emptyDesc': 'Добавьте первую орхидею, а ORCHIA AI поможет вам заботиться о ней.',
+  'collection.emptyDesc': 'Добавьте первую орхидею, а ОрхиЛайф поможет вам заботиться о ней.',
 
   // AI Doctor
   'doctor.title': 'AI-Доктор орхидей',
@@ -111,7 +111,7 @@ export const ru = {
   'doctor.emptyDesc': 'Загрузите фото слева и нажмите «Анализировать орхидею», чтобы получить подробный отчёт.',
   'doctor.notOrchidBlock': 'Это не похоже на орхидею. Проверьте, что на фото именно орхидея, и повторите анализ.',
   'doctor.notOrchidTitle': 'Это не похоже на орхидею',
-  'doctor.notOrchidSub': 'ORCHIA AI не может подтвердить, что на фотографии находится орхидея.',
+  'doctor.notOrchidSub': 'ОрхиЛайф не может подтвердить, что на фотографии находится орхидея.',
   'doctor.notOrchidHint': 'Загрузите чёткую фотографию орхидеи целиком для анализа.',
   'doctor.botanicalSpecimen': 'Определённая орхидея',
   'doctor.confidence': 'Уверенность определения: {percent}%',
@@ -120,7 +120,7 @@ export const ru = {
   'doctor.detectedSigns': 'Обнаруженные признаки:',
   'doctor.expertCarePlan': 'Экспертный план ухода:',
   'doctor.followUpDays': 'Рекомендуемый повторный анализ через {days} дн.',
-  'doctor.knowledgeBase': 'Курируемая база знаний ORCHIA AI',
+  'doctor.knowledgeBase': 'Курируемая база знаний ОрхиЛайф',
   'doctor.possibleCauses': 'Что это может означать:',
   'doctor.causeNotConfirmed': 'Причину по одному фото подтвердить нельзя — возможные причины приведены как гипотезы.',
   'doctor.scanSuccess': 'Диагностика успешно завершена! Оценка здоровья: {score}/100',
@@ -194,7 +194,7 @@ export const ru = {
   'chat.subtitle': 'Задавайте любые вопросы о субстратах, удобрениях, режиме полива и стимуляции цветения.',
   'chat.welcome': 'Здравствуйте! Я ваш **AI-специалист по орхидеям** 🌸. Спросите меня о поливе, воздушных корнях, пожелтении листьев, субстрате из коры или стимуляции цветоноса.',
   'chat.placeholder': 'Задайте любой вопрос о вашей коллекции орхидей...',
-  'chat.thinking': 'ORCHIA AI анализирует...',
+  'chat.thinking': 'ОрхиЛайф анализирует...',
   'chat.prompt1': 'Почему у моей орхидеи желтеют листья?',
   'chat.prompt2': 'Нужно ли сейчас поливать орхидею?',
   'chat.prompt3': 'Готова ли она к цветению?',
@@ -252,7 +252,7 @@ export const ru = {
   'marketplace.badge': 'Скоро для коллекционеров',
 
   // Pricing
-  'pricing.badge': 'ORCHIA PRO',
+  'pricing.badge': 'ОРХИЛАЙФ PRO',
   'pricing.title': 'Выведите уход за орхидеями на новый уровень',
   'pricing.subtitle': 'Неограниченная мультимодальная AI-диагностика, патология корневой системы и генетический калькулятор.',
   'pricing.freeTitle': 'Коллекционер (Free)',
@@ -262,7 +262,7 @@ export const ru = {
   'pricing.freeF2': '5 AI-сканирований здоровья в месяц',
   'pricing.freeF3': 'Базовый AI-чат эксперта',
   'pricing.currentPlan': 'Текущий тариф',
-  'pricing.proTitle': 'Orchia Master Pro',
+  'pricing.proTitle': 'ОрхиЛайф Master Pro',
   'pricing.proPrice': '790 ₽',
   'pricing.proPeriod': '/ месяц',
   'pricing.proYearly': 'Или 5 990 ₽ / год (выгода 38%)',
@@ -272,7 +272,7 @@ export const ru = {
   'pricing.proF4': 'Калькулятор фенотипов селекции',
   'pricing.proF5': 'Приоритетные ботанические консультации',
   'pricing.upgradeBtn': 'Перейти на Master Pro',
-  'pricing.subscribedSuccess': 'Подписка на ORCHIA Master Pro успешно оформлена!',
+  'pricing.subscribedSuccess': 'Подписка на ОрхиЛайф Master Pro успешно оформлена!',
 
   // Profile & Settings
   'profile.title': 'Профиль коллекционера',
@@ -310,13 +310,13 @@ export const ru = {
 
   // Errors & Toasts
   'error.generic': 'Произошла непредвиденная ошибка',
-  'error.aiUnavailable': 'Сервис ORCHIA AI временно недоступен. Пожалуйста, повторите попытку позже.',
+  'error.aiUnavailable': 'Сервис ОрхиЛайф временно недоступен. Пожалуйста, повторите попытку позже.',
   'error.upload': 'Не удалось загрузить изображение',
   'error.analysis': 'Не удалось выполнить анализ',
   'error.answer': 'Не удалось получить ответ',
 
   // Admin Diagnostics
-  'admin.title': 'ORCHIA AI / Системная диагностика',
+  'admin.title': 'ОрхиЛайф / Системная диагностика',
   'admin.subtitle': 'Внутренняя консоль AI-инфраструктуры • Маршрут: /admin/ai-diagnostics',
   'admin.mode': 'Режим провайдера:',
   'admin.auth': 'Аутентификация',
@@ -341,9 +341,9 @@ export const ru = {
 
   // Founder Cabinet
   'founder.title': 'Founder Cabinet',
-  'founder.subtitle': 'Кабинет основателя ORCHIA AI',
+  'founder.subtitle': 'Кабинет основателя ОрхиЛайф',
   'founder.name': 'Екатерина Диева',
-  'founder.role': 'Основатель · ORCHIA AI',
+  'founder.role': 'Основатель · ОрхиЛайф',
   'founder.backHome': 'На главную',
   'founder.logout': 'Выйти',
 
@@ -428,6 +428,8 @@ export const ru = {
   'founder.confirmActivateDesc': 'Пользователь получит Premium-доступ немедленно.',
 
   // Auth — Confirm Password & Forgot Password
+  'auth.emailLogin': 'По email',
+  'auth.nicknameLogin': 'По никнейму',
   'auth.confirmPassword': 'Подтвердите пароль',
   'auth.confirmPasswordMismatch': 'Пароли не совпадают',
   'auth.forgotPassword': 'Забыли пароль?',
@@ -518,9 +520,9 @@ export const ru = {
 
 
   // Signature
-  'signature.foundedBy': 'ORCHIA AI — Основано Екатериной Диевой',
+  'signature.foundedBy': 'ОрхиЛайф — Основано Екатериной Диевой',
 
-  // ===== ORCHIA AI 2.0 — Premium Botanical Glass =====
+  // ===== ОрхиЛайф 2.0 — Premium Botanical Glass =====
 
   // Dashboard hero
   'dash.greeting': 'Добро пожаловать в вашу коллекцию',
@@ -535,7 +537,7 @@ export const ru = {
 
   // Collection empty state
   'collection.emptyTitle2': 'Ваша коллекция пока пуста',
-  'collection.emptyDesc2': 'Добавьте первую орхидею, и ORCHIA AI создаст её персональный профиль ухода.',
+  'collection.emptyDesc2': 'Добавьте первую орхидею, и ОрхиЛайф создаст её персональный профиль ухода.',
   'collection.addFirst': 'Добавить орхидею',
   'collection.deleteTitle': 'Удалить растение?',
   'collection.deleteDesc': 'Все данные этого растения и история ухода будут удалены.',
@@ -571,7 +573,7 @@ export const ru = {
   'add.localization': 'где поставить?',
 
   // Scanner
-  'scan.title': 'ORCHIA SCANNER',
+  'scan.title': 'СКАНЕР ОРХИЛАЙФ',
   'scan.subtitle': 'AI-диагностика вашей орхидеи',
 
   // Plant Details
@@ -598,7 +600,7 @@ export const ru = {
   'profile.appearance': 'Оформление',
   'profile.security': 'Безопасность',
   'profile.password': 'Пароль / Безопасность',
-  'profile.about': 'О ORCHIA AI',
+  'profile.about': 'О ОрхиЛайф',
   'profile.section.about': 'О приложении',
   'profile.version': 'Версия {version}',
   'profile.founderInfo': 'Основано Екатериной Диевой',
@@ -611,7 +613,7 @@ export const ru = {
 
   // Premium
   'premium.metaTitle': 'Premium',
-  'premium.title': 'ORCHIA Premium',
+  'premium.title': 'ОрхиЛайф Premium',
   'premium.subtitle': 'Выберите тариф — разблокируйте AI-диагностику без ограничений.',
   'premium.currentPlan': 'Текущий тариф',
   'premium.currentUsage': 'AI-использование в этом месяце',
@@ -641,7 +643,7 @@ export const ru = {
   'premium.limitDesc': 'Вы исчерпали месячный лимит AI-анализа. Перейдите на Premium, чтобы продолжить использование без ограничений.',
   'premium.goPremium': 'Перейти на Premium',
 
-  // ===== ORCHIA AI M17 — Premium UX Architecture =====
+  // ===== ОрхиЛайф M17 — Premium UX Architecture =====
   // Группы навигации
   'nav.group.main': 'Основное',
   'nav.group.community': 'Сообщество',
@@ -659,8 +661,8 @@ export const ru = {
   'nav.logoutShort': 'Выйти',
 
   // Дашборд
-  'dash.goodMorning': 'Каждое растение — история, за которой стоит наблюдать',
-  'dash.body': 'Следите за изменениями, заботьтесь о коллекции и развивайте свои растения вместе с ORCHIA AI.',
+  'dash.goodMorning': 'Привет!',
+  'dash.body': 'ОрхиЛайф — сообщество людей, увлечённых орхидеями. Делитесь коллекцией, знакомьтесь с цветоводами и находите вдохновение.',
   'dash.emptyStory': 'Начните собирать свою историю растений.',
   'dash.attentionZero': 'Всё в порядке',
   'dash.attentionOne': '1 растение требует внимания',
@@ -730,7 +732,7 @@ export const ru = {
   'community.posting': 'Публикация...',
   'community.postPlaceholder': 'Поделитесь моментом ухода за орхидеей, вопросом или советом...',
   'community.postSaved': 'Пост сохранён — станет видимым, когда лента заработает.',
-  'community.viewBackend': 'Лента сообщества подключается к вашему бэкенду ORCHIA.',
+  'community.viewBackend': 'Лента сообщества подключается к вашему бэкенду ОрхиЛайф.',
 'community.loading': 'Загрузка ленты...',
 'community.error': 'Не удалось загрузить ленту. Проверьте соединение.',
 'community.retry': 'Повторить',
@@ -772,7 +774,7 @@ export const ru = {
   'marketplace.saved': 'Сохранено',
 
   // ===== M19 ORCHIA Market — Premium Marketplace UX =====
-  'marketplace.marketTitle': 'ORCHIA Market',
+  'marketplace.marketTitle': 'ОрхиЛайф Market',
   'marketplace.marketSubtitle': 'Место, где коллекционеры находят, продают и обменивают растения и всё необходимое для их выращивания.',
   'marketplace.actionBuy': 'Купить',
   'marketplace.actionSell': 'Продать',
@@ -787,7 +789,7 @@ export const ru = {
   'marketplace.catAccessories': 'Аксессуары',
   'marketplace.quoteText': '«Цветы — это музыка для наших глаз.»',
   'marketplace.quoteAuthor': '— Эллисон Катроу',
-  'marketplace.readyTitle': 'ORCHIA Market готовится к открытию',
+  'marketplace.readyTitle': 'ОрхиЛайф Market готовится к открытию',
   'marketplace.readyDesc': 'Здесь коллекционеры смогут продавать, покупать, обменивать и находить особенные растения и товары для своей коллекции.',
   'marketplace.fromCollection': 'Из моей коллекции',
   'marketplace.fromCollectionDesc': 'Скоро вы сможете создавать объявления прямо из своих растений.',
@@ -842,14 +844,14 @@ export const ru = {
   'settings.appLayoutDesc': 'Умный сайдбар, адаптирующийся под устройства',
   'settings.sidebarLayout': 'Адаптивный сайдбар',
   'settings.subscription': 'Подписка',
-  'settings.subscriptionDesc': 'Управление тарифом ORCHIA',
+  'settings.subscriptionDesc': 'Управление тарифом ОрхиЛайф',
   'settings.viewProfile': 'Открыть профиль',
   'settings.profile': 'Профиль',
   'settings.freeTier': 'Тариф FREE',
 
   // Тарифы монетизации
   'tier.free': 'FREE',
-  'tier.pro': 'ORCHIA PRO',
+  'tier.pro': 'ОРХИЛАЙФ PRO',
   'tier.credits': 'AI CREDITS',
   'tier.seller': 'SELLER PRO',
   'tier.freeDesc': 'Начните путь с орхидеями',
@@ -878,7 +880,7 @@ export const ru = {
   'm17.groupCommunity': 'Сообщество',
   'm17.groupDiscover': 'Открыть',
   'm17.groupSystem': 'Система',
-  'm17.groupSupport': 'Поддержать ORCHIA',
+  'm17.groupSupport': 'Поддержать ОрхиЛайф',
 
   // Навигация
   'nav.notifications': 'Уведомления',
@@ -901,29 +903,29 @@ export const ru = {
   'notif.emptyDesc': 'Напоминания о поливе, результаты AI-Доктора и обновления сообщества появятся здесь.',
 
   // Уровень и поддержка
-  'support.title': 'Мой уровень ORCHIA',
+  'support.title': 'Мой уровень ОрхиЛайф',
   'support.subtitle': 'Поддерживайте проект в своём темпе и развивайте свой статус.',
   'support.myLevel': 'Мой уровень',
   'support.current': 'Текущий уровень',
-  'support.levelFriend': 'Друг ORCHIA',
+  'support.levelFriend': 'Друг ОрхиЛайф',
   'support.levelEnthusiast': 'Enthusiast',
   'support.levelLover': 'Orchid Lover',
-  'support.levelSupporter': 'ORCHIA Supporter',
+  'support.levelSupporter': 'Поддержка ОрхиЛайф',
   'support.bonuses': 'Ваши бонусы',
-  'support.supportTitle': 'Поддержать ORCHIA',
-  'support.supportDesc': 'Если ORCHIA AI помогает вам ухаживать за растениями, вы можете помочь проекту развиваться.',
+  'support.supportTitle': 'Поддержать ОрхиЛайф',
+  'support.supportDesc': 'Если ОрхиЛайф помогает вам ухаживать за растениями, вы можете помочь проекту развиваться.',
   'support.transferDetails': 'Реквизиты перевода',
   'support.phone': 'Номер телефона',
   'support.recipient': 'Получатель',
   'support.bank': 'Банк',
   'support.noQR': 'Перевод возможен только по номеру телефона. Мы не принимаем карты и не храним банковские данные.',
-  'support.supportedBtn': 'Я поддержал ORCHIA',
+  'support.supportedBtn': 'Я поддержал ОрхиЛайф',
   'support.thankYou': 'Спасибо!',
   'support.thankYouDesc': 'Ваша поддержка помогает оплачивать AI, серверы и дальнейшую разработку. Ваш бонусный уровень скоро активируется.',
 
   // Реклама и сотрудничество
   'advert.title': 'Реклама и сотрудничество',
-  'advert.subtitle': 'Расскажите о себе любителям орхидей в ORCHIA AI.',
+  'advert.subtitle': 'Расскажите о себе любителям орхидей в ОрхиЛайф.',
   'advert.contactTitle': 'Сотрудничайте с нами',
   'advert.contactDesc': 'У вас есть товары, питомник или идея для партнёрства? Напишите нам.',
   'advert.channelAdvertising': 'Реклама',
@@ -932,7 +934,7 @@ export const ru = {
   'advert.brands': 'Бренды товаров для ухода',
   'advert.partnership': 'Партнёрство',
   'advert.other': 'Другие идеи',
-  'advert.contactBtn': 'Связаться с ORCHIA',
+  'advert.contactBtn': 'Связаться с ОрхиЛайф',
   'advert.namePlaceholder': 'Ваше имя',
   'advert.messagePlaceholder': 'Расскажите о вашей идее или предложении...',
   'advert.submit': 'Отправить заявку',
@@ -998,7 +1000,7 @@ export const ru = {
   'gallery.unfavorite': 'Убрать из избранного',
   'gallery.favoriteLabel': 'В избранном',
   'gallery.favoriteEmpty': 'Отметьте любимые растения — они появятся здесь быстрее.',
-  'gallery.passport': 'ORCHIA PLANT PASSPORT',
+  'gallery.passport': 'ПАСПОРТ РАСТЕНИЯ ОРХИЛАЙФ',
   'gallery.passportSpecies': 'Вид',
   'gallery.passportAdded': 'Добавлено в коллекцию',
   'gallery.passportHealth': 'Health Score',

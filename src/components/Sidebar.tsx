@@ -97,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, isFounder,
         <div className="pt-4 mt-2 space-y-3 border-t border-white/10">
           <div className="flex items-center gap-2 px-3 text-[11px] text-slate-500">
             <Leaf className="w-3.5 h-3.5 text-[var(--orchia-moss)]" />
-            <span className="truncate">ОРХИДЕЙКА · Living Herbarium</span>
+            <span>{t('app.tagline')}</span>
           </div>
         </div>
       </div>

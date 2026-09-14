@@ -10,13 +10,11 @@ import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { FounderRoute } from "@/components/FounderRoute";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import PublicLanding from "./pages/PublicLanding";
 
 // Lazy-load heavy, non-critical routes so they don't inflate the initial bundle.
 // Index (main app) and Auth (entry) stay in the critical chunk.
-const AdminDiagnostics = lazy(() => import("./pages/AdminDiagnostics"));
-const Founder = lazy(() => import("./pages/Founder"));
 const WateringPage = lazy(() => import("./pages/WateringPage"));
 
 
@@ -38,13 +36,12 @@ const App = () => (
               <Suspense fallback={null}>
                 <Routes>
                 <Route path="/auth" element={<AuthPage />} />
-                <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/" element={<PublicLanding />} />
+                <Route path="/app" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/collection" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/community" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/marketplace" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/founder" element={<FounderRoute><Founder /></FounderRoute>} />
-                <Route path="/admin/ai-diagnostics" element={<FounderRoute><AdminDiagnostics /></FounderRoute>} />
                 <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
                 
 

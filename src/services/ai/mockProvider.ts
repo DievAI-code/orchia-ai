@@ -43,7 +43,7 @@ export class MockProvider implements AIProvider {
 
     let reply = isRu
       ? `Я ваш персональный AI-ассистент ORCHIA для орхидеи **${plantContext?.name || 'вашего растения'}**. Обеспечьте яркий рассеянный свет и поливайте только тогда, когда веламен корней станет серебристо-серым.`
-      : `I am your ORCHIA AI assistant for **${plantContext?.name || 'your orchid'}**. Always ensure bright indirect light and water only when the velamen turns silvery-gray.`;
+      : `I am your OrchiLife AI assistant for **${plantContext?.name || 'your orchid'}**. Always ensure bright indirect light and water only when the velamen turns silvery-gray.`;
 
     if (lastMsg.includes('полить') || lastMsg.includes('water') || lastMsg.includes('полив')) {
       reply = isRu

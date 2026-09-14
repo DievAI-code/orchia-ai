@@ -535,7 +535,7 @@ const EN_LABELS = {
 
 // Russian labels (localized, deterministic).
 const RU_LABELS: typeof EN_LABELS = {
-  title: 'БАЗА ЗНАНИЙ ORCHIA AI',
+  title: 'БАЗА ЗНАНИЙ ОРХИЛАЙФ',
   species: 'Вид',
   description: 'Описание',
   habitat: 'Среда обитания',

@@ -11,7 +11,7 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100">
         <div className="relative flex flex-col items-center gap-4">
           <Sparkles className="w-10 h-10 text-orchia-turquoise animate-spin" />
-          <span className="text-sm font-semibold tracking-wider text-slate-400">ORCHIA AI...</span>
+          <span className="text-sm font-semibold tracking-wider text-slate-400">OrchiLife...</span>
         </div>
       </div>
     );

@@ -25,6 +25,7 @@ import { Marketplace as M17Marketplace } from '@/components/m17/Marketplace';
 import { Settings as M17Settings } from '@/components/m17/Settings';
 import { SupportScreen } from '@/components/m17/SupportScreen';
 import { AdvertisingScreen } from '@/components/m17/AdvertisingScreen';
+import { AdminPanel } from '@/components/AdminPanel';
 import { NotificationsScreen } from '@/components/m17/NotificationsScreen';
 import { ChatMessage, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult } from '@/services/ai/types';
 import { Button } from '@/components/ui/button';
@@ -163,14 +164,14 @@ export default function Index() {
     | 'support'
     | 'advertising';
   const pathTab: Partial<Record<string, TabId>> = {
-    '/': 'home', '/collection': 'collection', '/community': 'community',
+    '/app': 'home', '/collection': 'collection', '/community': 'community',
     '/marketplace': 'marketplace', '/settings': 'settings',
   };
   const [activeTab, setActiveTab] = useState<TabId>(() => pathTab[location.pathname] || 'home');
   const selectTab = (tab: TabId) => {
     setActiveTab(tab);
     const tabPath: Partial<Record<TabId, string>> = {
-      home: '/', collection: '/collection', community: '/community',
+      home: '/app', collection: '/collection', community: '/community',
       marketplace: '/marketplace', settings: '/settings',
     };
     const nextPath = tabPath[tab];
@@ -1009,7 +1010,10 @@ export default function Index() {
       section: t('m17.groupMain'),
       items: [
         { id: 'home', label: t('nav.home'), icon: Home },
+        { id: 'community', label: t('nav.community'), icon: Users },
         { id: 'collection', label: t('nav.collection'), icon: Flower2 },
+        { id: 'care', label: t('nav.care'), icon: Calendar },
+        { id: 'chat', label: t('nav.chat'), icon: Sparkles },
         { id: 'scanner', label: t('nav.doctor'), icon: Stethoscope, badge: 'AI' },
       ],
     },
@@ -1017,8 +1021,8 @@ export default function Index() {
     {
       section: t('m17.groupCommunity'),
       items: [
-        { id: 'community', label: t('nav.community'), icon: Users },
         { id: 'chat', label: t('nav.messages'), icon: MessageSquare, route: '/messages' },
+        { id: 'notifications', label: t('nav.notifications'), icon: Bell },
       ],
     },
     // DISCOVER
@@ -1031,7 +1035,10 @@ export default function Index() {
     // SYSTEM
     {
       section: t('m17.groupSystem'),
-      items: [{ id: 'settings', label: t('nav.settings'), icon: SettingsIcon }],
+      items: [
+        { id: 'profile', label: t('nav.profile'), icon: User },
+        { id: 'settings', label: t('nav.settings'), icon: SettingsIcon },
+      ],
     },
   ];
 
@@ -1169,6 +1176,28 @@ export default function Index() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-h-screen pb-24 md:pb-8 z-10 overflow-y-auto">
+        <header className="orchilife-header">
+          <span className="brand-tagline">{t('app.tagline')}</span>
+          <div className="header-actions">
+            <details className="orchilife-menu md:hidden">
+              <summary className="orchilife-icon-button" aria-label={t('m17.groupMain')}><Menu className="h-5 w-5" /></summary>
+              <nav aria-label={t('m17.groupMain')}>
+                {navGroups.flatMap(group => group.items).map(item => (
+                  item.route
+                    ? <Link key={`${item.id}-${item.route}`} to={item.route} className="herb-nav-item">{item.label}</Link>
+                    : <button key={item.id} type="button" className="herb-nav-item" onClick={(event) => {
+                        selectTab(item.id);
+                        event.currentTarget.closest('details')?.removeAttribute('open');
+                      }}>{item.label}</button>
+                ))}
+              </nav>
+            </details>
+            <LanguageSwitcher />
+            <button type="button" className="orchilife-icon-button" onClick={() => selectTab('notifications')} aria-label={t('nav.notifications')}><Bell className="h-5 w-5" /></button>
+            <button type="button" className="orchilife-icon-button" onClick={() => selectTab('settings')} aria-label={t('nav.settings')}><SettingsIcon className="h-5 w-5" /></button>
+            <button type="button" className="orchilife-icon-button" onClick={() => selectTab('profile')} aria-label={t('nav.profile')}><User className="h-5 w-5" /></button>
+          </div>
+        </header>
         <div className="orch-page max-w-6xl mx-auto p-4 sm:p-6 md:p-10 space-y-8">
 
           {/* Top Mobile Bar */}
@@ -1201,7 +1230,7 @@ export default function Index() {
                   </div>
 
                   <h1 className="orch-title text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-tight">
-                    {t('dash.goodMorning')}
+                    {t('dash.goodMorning')} {displayName}
                   </h1>
 
                   <p className="text-sm sm:text-base text-slate-300 font-light leading-relaxed max-w-xl">
@@ -1233,6 +1262,14 @@ export default function Index() {
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="orchilife-quick-actions">
+                <button type="button" onClick={() => selectTab('community')}><ImagePlus />{t('community.createPost')}</button>
+                <button type="button" onClick={() => setShowAddWizard(true)}><Plus />{t('collection.addOrchid')}</button>
+                <button type="button" onClick={() => selectTab('journal')}><BookOpen />{t('nav.journal')}</button>
+                <button type="button" onClick={() => selectTab('chat')}><Sparkles />{t('nav.chat')}</button>
+                <button type="button" onClick={() => selectTab('marketplace')}><ShoppingBag />{t('nav.marketplace')}</button>
               </div>
 
               {/* Collection register — quiet museum labels, without SaaS glow. */}
@@ -3141,6 +3178,8 @@ export default function Index() {
                 </div>
               </section>
 
+              <AdminPanel />
+
               {/* About */}
               <section className="space-y-3">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('profile.section.about')}</h2>
@@ -3212,7 +3251,7 @@ export default function Index() {
       </main>
 
       {/* Mobile Bottom Navigation Bar — adapted to the new IA */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#111412] border-t border-[#b18462]/30 px-3 py-2 z-50 flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,.35)]">
+      <div className="orchilife-mobile-nav md:hidden fixed bottom-0 left-0 right-0 bg-[#111412] border-t border-[#b18462]/30 px-3 py-2 z-50 flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,.35)]">
         <button
           onClick={() => selectTab('home')}
           className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'home' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
@@ -3250,12 +3289,12 @@ export default function Index() {
         </button>
 
         <button
-          onClick={() => selectTab('settings')}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'settings' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
-          aria-label={t('nav.settings')}
+          onClick={() => selectTab('profile')}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 text-[10px] py-1 ${activeTab === 'profile' ? 'text-[#b18462] font-bold' : 'text-slate-400'}`}
+          aria-label={t('nav.profile')}
         >
-          <SettingsIcon className="w-5 h-5" />
-          <span>{t('nav.settings')}</span>
+          <User className="w-5 h-5" />
+          <span>{t('nav.profile')}</span>
         </button>
       </div>
 
@@ -3734,4 +3773,3 @@ function ProfileRow({
     </div>
   );
 }
-

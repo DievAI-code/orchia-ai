@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/i18n';
 
 interface OrchiaLogoProps {
   variant?: 'full' | 'icon' | 'monochrome' | 'gradient';
@@ -9,6 +10,7 @@ interface OrchiaLogoProps {
 }
 
 export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({ variant = 'full', size = 'md', className = '', animate = 'rest' }) => {
+  const { t } = useTranslation();
   const sizeMap = {
     sm: { icon: 24, text: 'text-lg', sub: 'text-[9px]' },
     md: { icon: 34, text: 'text-xl', sub: 'text-[10px]' },
@@ -41,8 +43,8 @@ export const OrchiaLogo: React.FC<OrchiaLogoProps> = ({ variant = 'full', size =
       </div>
       {variant !== 'icon' && (
         <div className="flex flex-col leading-none">
-          <span className={`orch-title ${textSize} tracking-[0.12em]`}>ОРХИДЕЙКА</span>
-          <span className={`orchia-wordmark-sub ${subSize}`}>УМНЫЙ МИР ВАШИХ ОРХИДЕЙ</span>
+          <span className={`orch-title ${textSize}`}>{t('app.name')}</span>
+          <span className={`orchia-wordmark-sub ${subSize}`}>{t('app.tagline')}</span>
         </div>
       )}
     </div>
