@@ -37,16 +37,8 @@ export function PeopleList() {
       // Enrich with plant counts + safe display text (never reveal email)
       const enrichedPromises = raw.map(async (p) => {
         const plantCount = await socialService.countPublicPlants(p.id).catch(() => 0);
-        // Safe display: name > @nickname > anonymized fallback
-        let displayText: string;
-        if (p.name) {
-          displayText = p.name;
-        } else if (p.nickname) {
-          displayText = `@${p.nickname}`;
-        } else {
-          // Anonymized fallback — never reveal any real identity part
-          displayText = `${t('social.people.unknownUser')} ${Math.floor(Math.random() * 9000 + 1000)}`;
-        }
+        // Safe display: name > @nickname
+        const displayText = p.name ?? (p.nickname ? `@${p.nickname}` : '@user');
         return {
           ...p,
           publicPlantCount: plantCount,
@@ -56,7 +48,8 @@ export function PeopleList() {
       });
       
       const enriched = await Promise.all(enrichedPromises);
-      setProfiles(enriched);
+      // Only show profiles with a nickname or at least a name
+      setProfiles(enriched.filter(function(p) { return p.nickname || p.name; }));
       
       // Load follow states
       const states: Record<string, { isFollowing: boolean }> = {};
@@ -174,7 +167,18 @@ export function PeopleList() {
                 className="orch-glass rounded-2xl p-5 space-y-3 border border-white/10 hover:border-white/20 transition-colors"
               >
                 <div className="flex items-start gap-3">
-                  <Link to={`/u/${profile.nickname}`}>
+                  {profile.nickname ? (
+                    <Link to={`/u/${profile.nickname}`}>
+                      <Avatar className="w-12 h-12 shrink-0">
+                        {profile.avatar_url ? (
+                          <AvatarImage src={profile.avatar_url} alt={profile.name || ''} />
+                        ) : null}
+                        <AvatarFallback className="font-bold text-white text-sm">
+                          {(profile.name || profile.nickname || '?').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Link>
+                  ) : (
                     <Avatar className="w-12 h-12 shrink-0">
                       {profile.avatar_url ? (
                         <AvatarImage src={profile.avatar_url} alt={profile.name || ''} />
@@ -183,14 +187,18 @@ export function PeopleList() {
                         {(profile.name || profile.nickname || '?').slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                  </Link>
+                  )}
                   <div className="min-w-0 flex-1">
-                    <Link
-                      to={`/u/${profile.nickname}`}
-                      className="text-base font-bold text-white truncate block hover:text-orchia-turquoise transition-colors"
-                    >
-                      {profile.displayText}
-                    </Link>
+                    {profile.nickname ? (
+                      <Link
+                        to={`/u/${profile.nickname}`}
+                        className="text-base font-bold text-white truncate block hover:text-orchia-turquoise transition-colors"
+                      >
+                        {profile.displayText}
+                      </Link>
+                    ) : (
+                      <span className="text-base font-bold text-white truncate block">{profile.displayText}</span>
+                    )}
                     {profile.nickText && (
                       <p className="text-xs text-orchia-turquoise truncate">@{profile.nickname}</p>
                     )}
@@ -250,11 +258,13 @@ export function PeopleList() {
                       {ru ? 'Вы' : 'You'}
                     </Badge>
                   ) : null}
-                  <Link to={`/u/${profile.nickname}`} className="ml-auto">
-                    <Button size="sm" variant="ghost" className="text-xs h-8 px-2 text-slate-400">
-                      {ru ? 'Профиль' : 'Profile'} &rarr;
-                    </Button>
-                  </Link>
+                  {profile.nickname && (
+                    <Link to={`/u/${profile.nickname}`} className="ml-auto">
+                      <Button size="sm" variant="ghost" className="text-xs h-8 px-2 text-slate-400">
+                        {ru ? 'Профиль' : 'Profile'} &rarr;
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             );

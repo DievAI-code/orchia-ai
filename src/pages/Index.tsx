@@ -1185,7 +1185,7 @@ export default function Index() {
             <details className="orchilife-menu md:hidden">
               <summary className="orchilife-icon-button" aria-label={t('m17.groupMain')}><Menu className="h-5 w-5" /></summary>
               <nav aria-label={t('m17.groupMain')}>
-                {navGroups.flatMap(group => group.items).map(item => (
+                {navGroups.flatMap(group => group.items).filter(i => i.id !== 'settings').map(item => (
                   item.route
                     ? <Link key={`${item.id}-${item.route}`} to={item.route} className="herb-nav-item">{item.label}</Link>
                     : <button key={item.id} type="button" className="herb-nav-item" onClick={(event) => {

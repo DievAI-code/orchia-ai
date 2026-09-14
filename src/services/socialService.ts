@@ -156,7 +156,7 @@ export const socialService = {
     const { data, error } = await supabase
       .from('profiles')
       .select('id, name, nickname, bio, avatar_url')
-      .eq('visibility', 'public')
+      .in('profile_visibility', ['public', 'limited'])
       .limit(EXPLORE_PROFILES_LIMIT);
 
     if (error) throw error;
