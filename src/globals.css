@@ -179,19 +179,19 @@
 .orch-btn-primary:focus-visible,.orchia-gradient-btn:focus-visible,.herb-archive-button:focus-visible { outline:2px solid var(--accent-warm); outline-offset:3px; }
 .orch-marketplace-page { color:var(--text); }
 .orch-marketplace-page .text-slate-400,.orch-marketplace-page .text-slate-500,.orch-marketplace-page .text-slate-300 { color:var(--text-muted) !important; }
-.orch-marketplace-page .text-\\[\\#eee9df\\] { color:var(--text) !important; }
-.orch-marketplace-page .text-\\[\\#b18462\\] { color:var(--accent-warm) !important; }
-.orch-marketplace-page article,.orch-marketplace-page .bg-\\[\\#111412\\] { background:var(--visual-glass) !important; border-color:var(--border-color) !important; }
-.orch-marketplace-page .bg-\\[\\#1b201d\\] { background:var(--surface-elevated) !important; }
-.orch-marketplace-page .border-white\\/10 { border-color:var(--border-color) !important; }
-.orch-marketplace-page button.bg-\\[\\#b18462\\] { background:var(--primary-color) !important; color:var(--primary-contrast) !important; }
+ .orch-marketplace-page [class~="text-[#eee9df]"] { color:var(--text) !important; }
+ .orch-marketplace-page [class~="text-[#b18462]"] { color:var(--accent-warm) !important; }
+.orch-marketplace-page article, .orch-marketplace-page [class~="bg-[#111412]"] { background:var(--visual-glass) !important; border-color:var(--border-color) !important; }
+ .orch-marketplace-page [class~="bg-[#1b201d]"] { background:var(--surface-elevated) !important; }
+ .orch-marketplace-page [class~="border-white/10"] { border-color:var(--border-color) !important; }
+ .orch-marketplace-page button[class~="bg-[#b18462]"] { background:var(--primary-color) !important; color:var(--primary-contrast) !important; }
 .orch-exchange-page { color:var(--text); }
 .orch-exchange-page .text-slate-100,.orch-exchange-page .text-slate-300,.orch-exchange-page .text-slate-400,.orch-exchange-page .text-slate-500 { color:var(--text-muted) !important; }
 .orch-exchange-page .text-slate-100 { color:var(--text) !important; }
-.orch-exchange-page .border-white\\/10 { border-color:var(--border-color) !important; }
-.orch-exchange-page .bg-slate-950\\/60 { background:var(--visual-glass) !important; }
-.orch-exchange-page .border-sky-300\\/20 { border-color:var(--border-color) !important; }
-.orch-exchange-page .bg-sky-950\\/20 { background:var(--surface-elevated) !important; }
+ .orch-exchange-page [class~="border-white/10"] { border-color:var(--border-color) !important; }
+ .orch-exchange-page [class~="bg-slate-950/60"] { background:var(--visual-glass) !important; }
+ .orch-exchange-page [class~="border-sky-300/20"] { border-color:var(--border-color) !important; }
+ .orch-exchange-page [class~="bg-sky-950/20"] { background:var(--surface-elevated) !important; }
 .orch-exchange-page .text-sky-300 { color:var(--accent-warm) !important; }
 .orch-exchange-page .text-amber-200 { color:var(--accent-warm) !important; }
 @media (max-width:640px) {
