@@ -143,7 +143,7 @@ declare v_deal public.exchange_deals%rowtype;
 begin
  select * into v_deal from public.exchange_deals where id = p_deal_id for update;
  if not found or auth.uid() not in (v_deal.owner_id, v_deal.proposer_id) then raise exception 'deal_not_found_or_forbidden'; end if;
- if v_deal.status in ('disputed','cancelled') then raise exception 'deal_not_confirmable'; end if;
+ if v_deal.status not in ('dispatched','received') then raise exception 'deal_not_dispatched'; end if;
  if auth.uid() = v_deal.owner_id then
   update public.exchange_deals set owner_received_at = coalesce(owner_received_at, now()) where id = p_deal_id;
  else
@@ -195,3 +195,24 @@ end;
 $$;
 revoke all on function public.decline_exchange_proposal(uuid) from public;
 grant execute on function public.decline_exchange_proposal(uuid) to authenticated;
+
+create or replace function public.mark_exchange_deal_dispatched(p_deal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare v_deal public.exchange_deals%rowtype;
+begin
+ select * into v_deal from public.exchange_deals where id = p_deal_id for update;
+ if not found or auth.uid() not in (v_deal.owner_id, v_deal.proposer_id) then
+  raise exception 'deal_not_found_or_forbidden';
+ end if;
+ if v_deal.status not in ('agreed','preparing','dispatched') then
+  raise exception 'deal_not_dispatchable';
+ end if;
+ update public.exchange_deals set status = 'dispatched', updated_at = now() where id = p_deal_id;
+end;
+$$;
+revoke all on function public.mark_exchange_deal_dispatched(uuid) from public;
+grant execute on function public.mark_exchange_deal_dispatched(uuid) to authenticated;
