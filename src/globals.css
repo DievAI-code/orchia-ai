@@ -7,12 +7,12 @@
  :root {
  color-scheme: light;
  --background:42 43% 95%; --foreground:160 30% 13%; --card:42 40% 98%; --card-foreground:var(--foreground); --popover:42 40% 98%; --popover-foreground:var(--foreground);
- --primary:267 48% 43%; --primary-foreground:0 0% 100%; --secondary:155 18% 89%; --secondary-foreground:var(--foreground); --muted:150 12% 90%; --muted-foreground:155 12% 35%; --accent:325 35% 88%; --accent-foreground:var(--foreground); --destructive:4 65% 45%; --destructive-foreground:0 0% 100%; --border:38 23% 74%; --input:var(--border); --ring:267 48% 43%; --radius:1rem;
- --background-color:#f6f1e8; --surface:#fffaf2; --surface-elevated:#eee9df; --text:#19332b; --text-muted:#52665d; --text-subtle:#627268; --border-color:#c4b69a; --accent-warm:#876329; --accent-color:#8a4673; --primary-color:#7540a3; --success:#188461; --info:#177b98; --visual-glass:rgba(255,250,242,.91); --visual-shadow:0 8px 24px rgba(15,35,28,.08); --photo-overlay:rgba(246,241,232,.87);
+ --primary:153 32% 27%; --primary-foreground:0 0% 100%; --secondary:155 18% 89%; --secondary-foreground:var(--foreground); --muted:150 12% 90%; --muted-foreground:155 12% 35%; --accent:145 25% 88%; --accent-foreground:var(--foreground); --destructive:4 65% 45%; --destructive-foreground:0 0% 100%; --border:38 23% 74%; --input:var(--border); --ring:39 48% 52%; --radius:1rem;
+ --background-color:#f6f1e8; --surface:#fffaf2; --surface-elevated:#eee9df; --text:#19332b; --text-muted:#52665d; --text-subtle:#627268; --border-color:#c4b69a; --accent-warm:#876329; --accent-color:#94647f; --primary-color:#244b3a; --primary-contrast:#ffffff; --success:#188461; --info:#177b98; --visual-glass:rgba(255,250,242,.91); --visual-shadow:0 8px 24px rgba(15,35,28,.08); --photo-overlay:rgba(246,241,232,.87);
  }
  .dark {
- color-scheme:dark; --background:164 43% 5%; --foreground:42 55% 93%; --card:161 35% 8%; --popover:162 30% 10%; --primary:265 68% 66%; --secondary:161 25% 15%; --muted:160 20% 14%; --muted-foreground:145 12% 69%; --accent:313 27% 22%; --border:40 23% 31%; --input:156 18% 26%; --ring:39 60% 72%; --destructive:4 75% 62%;
- --background-color:#07120f; --surface:#0d201a; --surface-elevated:#173129; --text:#f7f0df; --text-muted:#afbeb4; --text-subtle:#94a69a; --border-color:rgba(218,189,135,.34); --accent-warm:#e7c993; --accent-color:#d792c8; --primary-color:#986de4; --success:#65d6a5; --info:#7cd4e8; --visual-glass:rgba(8,25,21,.83); --visual-shadow:0 8px 24px rgba(0,0,0,.15); --photo-overlay:rgba(3,15,12,.70);
+ color-scheme:dark; --background:164 43% 5%; --foreground:42 55% 93%; --card:161 35% 8%; --popover:162 30% 10%; --primary:39 48% 62%; --primary-foreground:160 30% 10%; --secondary:161 25% 15%; --muted:160 20% 14%; --muted-foreground:145 12% 69%; --accent:150 22% 18%; --border:40 23% 31%; --input:156 18% 26%; --ring:39 60% 68%; --destructive:4 75% 62%;
+ --background-color:#07120f; --surface:#0d201a; --surface-elevated:#173129; --text:#f7f0df; --text-muted:#afbeb4; --text-subtle:#94a69a; --border-color:rgba(218,189,135,.34); --accent-warm:#e7c993; --accent-color:#c08ba9; --primary-color:#c6a36b; --primary-contrast:#17251d; --success:#65d6a5; --info:#7cd4e8; --visual-glass:rgba(8,25,21,.83); --visual-shadow:0 8px 24px rgba(0,0,0,.15); --photo-overlay:rgba(3,15,12,.70);
  }
  :root {
  --orchia-obsidian:var(--background-color); --orchia-ink:var(--surface); --orchia-charcoal:var(--surface-elevated); --orchia-bone:var(--text); --orchia-ivory:var(--text); --orchia-copper:var(--accent-warm); --orchia-moss:var(--success); --orchia-orchid:var(--accent-color); --orchia-ai-violet:var(--primary-color); --orchia-line:var(--border-color); --orch-c-border:var(--border-color); --orch-c-border-strong:var(--accent-warm); --orch-motion-micro:160ms ease; --orch-motion-normal:220ms ease;
@@ -35,7 +35,7 @@
 .orchia-gradient-text,.orch-text-gradient,.orch-gold,.orch-text-gold { color:var(--accent-warm); }
 .orch-meta-label,.herb-plate-label,.orch-section-label,.orch-nav-group-label { font-size:.7rem; letter-spacing:.08em; color:var(--accent-warm); }
 .orch-section-title { display:flex; align-items:center; gap:.6rem; font-size:1.3rem; }
-.orch-btn-primary,.orchia-gradient-btn,.herb-archive-button { background:var(--primary-color); color:#fff; border:1px solid transparent; border-radius:.8rem; min-height:44px; padding:.65rem 1rem; }
+.orch-btn-primary,.orchia-gradient-btn,.herb-archive-button { background:var(--primary-color); color:var(--primary-contrast); border:1px solid transparent; border-radius:.8rem; min-height:44px; padding:.65rem 1rem; }
 .orch-btn-primary:hover,.orchia-gradient-btn:hover,.herb-archive-button:hover { filter:brightness(1.1); }
 .orch-btn-secondary,.orch-btn-ghost,.herb-action-chip { background:var(--visual-glass); color:var(--text); border:1px solid var(--border-color); border-radius:.8rem; min-height:44px; padding:.6rem 1rem; }
 .orch-btn-emerald { background:var(--success); color:var(--background-color); }
@@ -171,4 +171,29 @@
   .herb-settings-panel { padding: 1rem; }
   .settings-data-actions { flex-direction: column; }
   .settings-data-actions button { width: 100%; justify-content: center; }
+}
+
+
+/* OrchiLife Botanical Glass — shared visual alignment */
+.orch-btn-primary,.orchia-gradient-btn,.herb-archive-button { box-shadow:0 4px 14px rgba(10,28,20,.12); font-weight:600; }
+.orch-btn-primary:focus-visible,.orchia-gradient-btn:focus-visible,.herb-archive-button:focus-visible { outline:2px solid var(--accent-warm); outline-offset:3px; }
+.orch-marketplace-page { color:var(--text); }
+.orch-marketplace-page .text-slate-400,.orch-marketplace-page .text-slate-500,.orch-marketplace-page .text-slate-300 { color:var(--text-muted) !important; }
+.orch-marketplace-page .text-\\[\\#eee9df\\] { color:var(--text) !important; }
+.orch-marketplace-page .text-\\[\\#b18462\\] { color:var(--accent-warm) !important; }
+.orch-marketplace-page article,.orch-marketplace-page .bg-\\[\\#111412\\] { background:var(--visual-glass) !important; border-color:var(--border-color) !important; }
+.orch-marketplace-page .bg-\\[\\#1b201d\\] { background:var(--surface-elevated) !important; }
+.orch-marketplace-page .border-white\\/10 { border-color:var(--border-color) !important; }
+.orch-marketplace-page button.bg-\\[\\#b18462\\] { background:var(--primary-color) !important; color:var(--primary-contrast) !important; }
+.orch-exchange-page { color:var(--text); }
+.orch-exchange-page .text-slate-100,.orch-exchange-page .text-slate-300,.orch-exchange-page .text-slate-400,.orch-exchange-page .text-slate-500 { color:var(--text-muted) !important; }
+.orch-exchange-page .text-slate-100 { color:var(--text) !important; }
+.orch-exchange-page .border-white\\/10 { border-color:var(--border-color) !important; }
+.orch-exchange-page .bg-slate-950\\/60 { background:var(--visual-glass) !important; }
+.orch-exchange-page .border-sky-300\\/20 { border-color:var(--border-color) !important; }
+.orch-exchange-page .bg-sky-950\\/20 { background:var(--surface-elevated) !important; }
+.orch-exchange-page .text-sky-300 { color:var(--accent-warm) !important; }
+.orch-exchange-page .text-amber-200 { color:var(--accent-warm) !important; }
+@media (max-width:640px) {
+ .orch-marketplace-page article { border-radius:1rem; }
 }
