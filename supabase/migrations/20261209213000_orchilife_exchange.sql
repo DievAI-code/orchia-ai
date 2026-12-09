@@ -170,3 +170,28 @@ grant select, insert on public.exchange_proposals to authenticated;
 grant select on public.exchange_deals to authenticated;
 grant select, insert on public.exchange_reviews to authenticated;
 grant select, insert on public.exchange_reports to authenticated;
+
+create or replace function public.decline_exchange_proposal(p_proposal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare v_listing_id uuid;
+begin
+ select listing_id into v_listing_id
+ from public.exchange_proposals
+ where id = p_proposal_id and status = 'pending'
+ for update;
+ if not found then raise exception 'proposal_not_available'; end if;
+ if not exists (
+  select 1 from public.exchange_listings
+  where id = v_listing_id and owner_id = auth.uid()
+ ) then raise exception 'not_listing_owner'; end if;
+ update public.exchange_proposals
+ set status = 'declined', updated_at = now()
+ where id = p_proposal_id;
+end;
+$$;
+revoke all on function public.decline_exchange_proposal(uuid) from public;
+grant execute on function public.decline_exchange_proposal(uuid) to authenticated;
