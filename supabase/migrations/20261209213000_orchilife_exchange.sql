@@ -96,13 +96,12 @@ drop policy if exists "Participants read exchange proposals" on public.exchange_
 create policy "Participants read exchange proposals" on public.exchange_proposals for select to authenticated using (proposer_id = auth.uid() or exists (select 1 from public.exchange_listings l where l.id = listing_id and l.owner_id = auth.uid()));
 drop policy if exists "Users create exchange proposals" on public.exchange_proposals;
 create policy "Users create exchange proposals" on public.exchange_proposals for insert to authenticated with check (proposer_id = auth.uid() and exists (select 1 from public.exchange_listings l where l.id = listing_id and l.status = 'active' and l.owner_id <> auth.uid()));
+-- Proposal status changes are performed only by narrowly scoped RPCs.
 drop policy if exists "Proposal participants update proposals" on public.exchange_proposals;
-create policy "Proposal participants update proposals" on public.exchange_proposals for update to authenticated using (proposer_id = auth.uid() or exists (select 1 from public.exchange_listings l where l.id = listing_id and l.owner_id = auth.uid())) with check (proposer_id = auth.uid() or exists (select 1 from public.exchange_listings l where l.id = listing_id and l.owner_id = auth.uid()));
 
 drop policy if exists "Deal participants read deals" on public.exchange_deals;
 create policy "Deal participants read deals" on public.exchange_deals for select to authenticated using (owner_id = auth.uid() or proposer_id = auth.uid());
-drop policy if exists "Deal participants update deals" on public.exchange_deals;
-create policy "Deal participants update deals" on public.exchange_deals for update to authenticated using (owner_id = auth.uid() or proposer_id = auth.uid()) with check (owner_id = auth.uid() or proposer_id = auth.uid());
+-- Deal state is changed only through security-definer lifecycle RPCs.
 
 drop policy if exists "Exchange reviews are public to authenticated users" on public.exchange_reviews;
 create policy "Exchange reviews are public to authenticated users" on public.exchange_reviews for select to authenticated using (true);
@@ -150,7 +149,13 @@ begin
  else
   update public.exchange_deals set proposer_received_at = coalesce(proposer_received_at, now()) where id = p_deal_id;
  end if;
- update public.exchange_deals set status = case when owner_received_at is not null and proposer_received_at is not null then 'completed' else 'received' end, updated_at = now() where id = p_deal_id;
+ update public.exchange_deals
+ set status = case
+   when coalesce(owner_received_at, case when auth.uid() = v_deal.owner_id then now() else null end) is not null
+    and coalesce(proposer_received_at, case when auth.uid() = v_deal.proposer_id then now() else null end) is not null
+   then 'completed' else 'received' end,
+   updated_at = now()
+ where id = p_deal_id;
  if (select status from public.exchange_deals where id = p_deal_id) = 'completed' then
   update public.exchange_listings set status = 'completed', updated_at = now() where id = v_deal.listing_id;
   return 'completed';
@@ -161,7 +166,7 @@ revoke all on function public.confirm_exchange_deal_received(uuid) from public;
 grant execute on function public.confirm_exchange_deal_received(uuid) to authenticated;
 
 grant select, insert, update, delete on public.exchange_listings to authenticated;
-grant select, insert, update on public.exchange_proposals to authenticated;
-grant select, update on public.exchange_deals to authenticated;
+grant select, insert on public.exchange_proposals to authenticated;
+grant select on public.exchange_deals to authenticated;
 grant select, insert on public.exchange_reviews to authenticated;
 grant select, insert on public.exchange_reports to authenticated;
