@@ -134,3 +134,7 @@ Create a Supabase development branch for the pending migrations and validate sch
 - Removed direct client UPDATE/DELETE access to `exchange_listings`; the current UI only creates and reads listings, while state transitions are handled by SECURITY DEFINER lifecycle RPCs. Dropped the corresponding owner mutation policies and revoked table privileges from `PUBLIC`, `anon`, and `authenticated`.
 - Added an explicit `auth.uid() IS NOT NULL` check to `mark_exchange_deal_dispatched()` before owner validation, closing the NULL-comparison edge case.
 - These changes are in the feature migration only; do not apply to production until the full Exchange migration has been tested on staging.
+
+
+### Latest verification — 2026-12-10
+- GitHub Actions run `48484112964` (run #80) completed successfully on the latest Exchange hardening commit: Build, ESLint, Typecheck, and dependency-audit report job all passed. The audit job is informational (`continue-on-error`); it still reports existing npm advisories until the separate compatible-update branch is validated.
