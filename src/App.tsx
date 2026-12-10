@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { I18nProvider, useTranslation } from "@/i18n";
-import Index from "./pages/Index";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -15,6 +14,7 @@ import PublicLanding from "./pages/PublicLanding";
 
 // Lazy-load heavy, non-critical routes so they don't inflate the initial bundle.
 // Index (main app) and Auth (entry) stay in the critical chunk.
+const IndexPage = lazy(() => import("./pages/Index"));
 const WateringPage = lazy(() => import("./pages/WateringPage"));
 
 
@@ -55,11 +55,11 @@ const App = () => (
                 <Routes>
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/" element={<PublicLanding />} />
-                <Route path="/app" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/collection" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/community" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/marketplace" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/settings" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/app" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
+                <Route path="/collection" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
+                <Route path="/community" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
+                <Route path="/marketplace" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
                 <Route path="/watering" element={<ProtectedRoute><WateringPage /></ProtectedRoute>} />
                 
 
