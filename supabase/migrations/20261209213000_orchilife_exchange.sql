@@ -142,26 +142,21 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_deal public.exchange_deals%rowtype;
 begin
  select * into v_deal from public.exchange_deals where id = p_deal_id for update;
- if not found or auth.uid() not in (v_deal.owner_id, v_deal.proposer_id) then raise exception 'deal_not_found_or_forbidden'; end if;
+ if not found or auth.uid() <> v_deal.proposer_id then
+  raise exception 'recipient_only_or_deal_not_found';
+ end if;
  if v_deal.status not in ('dispatched','received') then raise exception 'deal_not_dispatched'; end if;
- if auth.uid() = v_deal.owner_id then
-  update public.exchange_deals set owner_received_at = coalesce(owner_received_at, now()) where id = p_deal_id;
- else
-  update public.exchange_deals set proposer_received_at = coalesce(proposer_received_at, now()) where id = p_deal_id;
- end if;
+ -- This Exchange flow currently represents one plant sent by the listing owner
+ -- to the proposer. Completion therefore requires receipt confirmation only
+ -- from the destination participant, not an impossible second receipt.
  update public.exchange_deals
- set status = case
-   when coalesce(owner_received_at, case when auth.uid() = v_deal.owner_id then now() else null end) is not null
-    and coalesce(proposer_received_at, case when auth.uid() = v_deal.proposer_id then now() else null end) is not null
-   then 'completed' else 'received' end,
-   updated_at = now()
+ set proposer_received_at = coalesce(proposer_received_at, now()),
+     status = 'completed',
+     updated_at = now()
  where id = p_deal_id;
- if (select status from public.exchange_deals where id = p_deal_id) = 'completed' then
-  update public.exchange_listings set status = 'completed', updated_at = now() where id = v_deal.listing_id;
-  return 'completed';
- end if;
- return 'waiting_for_other_party';
-end; $$;
+ update public.exchange_listings set status = 'completed', updated_at = now() where id = v_deal.listing_id;
+ return 'completed';
+end; $;
 revoke all on function public.confirm_exchange_deal_received(uuid) from public;
 grant execute on function public.confirm_exchange_deal_received(uuid) to authenticated;
 
@@ -205,8 +200,8 @@ as $$
 declare v_deal public.exchange_deals%rowtype;
 begin
  select * into v_deal from public.exchange_deals where id = p_deal_id for update;
- if not found or auth.uid() not in (v_deal.owner_id, v_deal.proposer_id) then
-  raise exception 'deal_not_found_or_forbidden';
+ if not found or auth.uid() <> v_deal.owner_id then
+  raise exception 'listing_owner_only_or_deal_not_found';
  end if;
  if v_deal.status not in ('agreed','preparing','dispatched') then
   raise exception 'deal_not_dispatchable';
