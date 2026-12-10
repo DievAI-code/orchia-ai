@@ -479,7 +479,7 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
     max-width: 100%;
     padding-inline: clamp(1rem, 3vw, 1.75rem);
   }
-  .herb-dashboard-shell .orch-page > .md\\:hidden {
+  .herb-dashboard-shell .orch-page > .md\:hidden {
     display: flex !important;
   }
 }
