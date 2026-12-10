@@ -98,7 +98,7 @@ export default function AuthPage() {
           <div className="mt-10 flex flex-wrap gap-3">
             <div className="auth-feature"><Flower2 aria-hidden="true" /><span>{t('nav.collection')}</span></div>
             <div className="auth-feature"><Users aria-hidden="true" /><span>{t('nav.community')}</span></div>
-            <div className="auth-feature"><Sprout aria-hidden="true" /><span>{t('nav.plants')}</span></div>
+            <div className="auth-feature"><Sprout aria-hidden="true" /><span>{t('nav.marketplace')}</span></div>
           </div>
         </section>
 
