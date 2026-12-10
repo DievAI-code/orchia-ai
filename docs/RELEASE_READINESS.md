@@ -31,7 +31,7 @@ Pull request: #1 → `main`
 
 - В CI сборка `npm run build` проходила успешно на проверенной версии ветки.
 - Lint ранее падал из-за 10 правил `no-explicit-any` в `src/pages/Exchange.tsx`. После типизации Exchange Build и Lint прошли успешно на commit `55adbb7`; более поздние изменения затронули документацию и CI.
-- В CI добавлена отдельная команда `npm run typecheck` (`tsc -b --pretty false`), поскольку Vite build сам по себе не проверяет типы. Результат проверки на актуальном HEAD ожидается.
+- В CI добавлена отдельная команда `npm run typecheck` (`tsc -b --pretty false`), поскольку Vite build сам по себе не проверяет типы. Build, Lint и Typecheck прошли успешно на commit `1705b5a`; последующее изменение комментария в `App.tsx` не меняло логику.
 - Остались предупреждения ESLint, включая Fast Refresh exports и зависимость хука в PeopleList. Они не блокируют сборку, но требуют отдельной уборки.
 - В логе `npm ci` обнаружено 19 уязвимостей зависимостей: 11 moderate, 7 high, 1 critical. До релиза выполнить `npm audit`, определить прямые/транзитивные пакеты и обновлять адресно. Не запускать `npm audit fix --force` без анализа breaking changes.
 - В production bundle есть предупреждение о крупном чанке более 500 kB. Проверить lazy-loading тяжёлых экранов и разбить начальный bundle.
