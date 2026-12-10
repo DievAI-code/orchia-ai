@@ -37,12 +37,11 @@ alter table public.posts
   check (visibility in ('public','followers','private'));
 
 -- ─── 4. Drop legacy indexes (we now use new column names) ───
-drop index if exists profiles_nickname_key;
 drop index if exists profiles_nickname_idx;
 drop index if exists plants_user_visibility_idx;
 
 -- New indexes for the unified model
-create index if not exists profiles_nickname_lookup on public.profiles(lower(nickname)) where nickname is not null;
+create unique index if not exists profiles_nickname_lookup on public.profiles(lower(nickname)) where nickname is not null;
 create index if not exists profiles_visibility_search on public.profiles(lower(name), nickname) where profile_visibility != 'private';
 
 -- ─── 5. DROP ALL EXISTING RLS POLICIES ───
