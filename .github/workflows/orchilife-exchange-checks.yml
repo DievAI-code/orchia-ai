@@ -24,6 +24,8 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Verify AI proxy contract
+        run: npm run verify:ai-contract
       - name: Lint
         run: npm run lint
       - name: Typecheck
