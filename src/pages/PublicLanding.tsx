@@ -42,6 +42,10 @@ export default function PublicLanding() {
       setMessage(ru ? 'Укажите сумму от 10 до 1 000 000 ₽.' : 'Enter an amount between ₽10 and ₽1,000,000.');
       return;
     }
+    if (requestedAccess === 'all_ai' && value !== 200) {
+      setMessage(ru ? 'Месячный доступ ко всем AI-функциям стоит 200 ₽.' : 'Monthly access to all AI features costs ₽200.');
+      return;
+    }
     setBusy(true);
     try {
       const request = await paymentService.createRequest(value, requestedAccess);
@@ -84,7 +88,7 @@ export default function PublicLanding() {
         <section className="relative my-6 w-full max-w-lg rounded-3xl border border-[#d8b783]/30 bg-[#0d211a] p-6 sm:p-7">
           <button onClick={() => setOpen(false)} className="absolute right-5 top-5" aria-label="Close"><X /></button>
           <h2 className="pr-8 text-2xl font-semibold">{ru ? 'Поддержать ОрхиЛайф' : 'Support OrchiLife'}</h2>
-          <p className="mt-2 text-sm text-[#b6c9bd]">{ru ? 'Поддержать проект можно любой суммой от 10 ₽. Месячный доступ ко всем AI-функциям стоит 200 ₽. Сообщество остаётся бесплатным.' : 'Support the project with any amount from ₽10. Monthly access to all AI features costs ₽200. The community remains free.'}</p>
+          <p className="mt-2 text-sm text-[#b6c9bd]">{ru ? 'Поддержать проект можно любой суммой от 10 ₽. Пробный период: 7 дней — 3 сканирования, 3 диагностики и 10 запросов помощнику. Затем полный AI-доступ стоит 200 ₽ за 30 дней. Сообщество остаётся бесплатным.' : 'Support the project with any amount from ₽10. Trial: 7 days — 3 scans, 3 diagnoses and 10 assistant requests. Then full AI access is ₽200 for 30 days. The community remains free.'}</p>
 
           {createdRequest ? <div className="mt-5 space-y-3">
             <div className="rounded-2xl border border-[#d8b783]/40 bg-white/[0.04] p-4">
