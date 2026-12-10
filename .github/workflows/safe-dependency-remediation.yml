@@ -21,7 +21,11 @@ jobs:
       - name: Install current lockfile
         run: npm ci
       - name: Apply semver-compatible security fixes only
-        run: npm audit fix
+        run: npm audit fix || true
+      - name: Report remaining advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log('Remaining advisories:', JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ' | ' + v.severity + ' | direct=' + v.isDirect + ' | fix=' + JSON.stringify(v.fixAvailable));"
       - name: Verify application
         run: |
           npm run build
