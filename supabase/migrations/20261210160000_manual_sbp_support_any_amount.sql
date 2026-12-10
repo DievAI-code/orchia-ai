@@ -23,6 +23,9 @@ begin
   if p_requested_access not in ('support_only','assistant','doctor','scanner','all_ai') then
     raise exception 'INVALID_ACCESS_REQUEST';
   end if;
+  if p_requested_access = 'all_ai' and p_amount_kopecks <> 20000 then
+    raise exception 'MONTHLY_PRICE_IS_200';
+  end if;
   select * into v_settings
     from public.payment_settings
    where enabled = true
