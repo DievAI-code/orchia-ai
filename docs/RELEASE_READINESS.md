@@ -114,3 +114,8 @@ Pull request: #1 → `main`
 
 ### Required next step
 Create a Supabase development branch for the pending migrations and validate schema, RLS policy matrix, Exchange RPCs, and app queries there before applying anything else to production. Supabase quoted branch compute at $0.01344/hour; do not create a billable branch without explicit user approval.
+
+
+### Additional production security fix — 2026-12-10
+- Applied migration `20261210043342_revoke_authenticated_handle_new_user_execution` to production. `public.handle_new_user()` is a trigger-only SECURITY DEFINER function; direct EXECUTE is now revoked from `PUBLIC`, `anon`, and `authenticated` while its existing auth.users trigger remains installed. Verified: anon/authenticated EXECUTE = false, service_role = true, trigger count = 1.
+- The matching migration is committed to `feature/orchilife-exchange`.
