@@ -153,8 +153,24 @@ export const socialService = {
    * profile_visibility != 'private'.
    */
   async exploreProfiles(): Promise<PublicProfile[]> {
-    const { data, error } = await supabase
-      .from('profiles')
+    type ExploreProfileRow = {
+      id: string;
+      name: string | null;
+      nickname: string | null;
+      bio: string | null;
+      avatar_url: string | null;
+    };
+    const profilesQuery = supabase.from('profiles') as unknown as {
+      select: (columns: string) => {
+        in: (column: string, values: string[]) => {
+          limit: (count: number) => PromiseLike<{
+            data: ExploreProfileRow[] | null;
+            error: { message: string } | null;
+          }>;
+        };
+      };
+    };
+    const { data, error } = await profilesQuery
       .select('id, name, nickname, bio, avatar_url')
       .in('profile_visibility', ['public', 'limited'])
       .limit(EXPLORE_PROFILES_LIMIT);
