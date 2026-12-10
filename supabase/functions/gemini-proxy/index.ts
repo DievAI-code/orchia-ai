@@ -28,8 +28,10 @@ function isAllowedOrchiLifePreviewOrigin(origin: string): boolean {
 const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
 
 // Strict whitelist of Gemini models allowed through the proxy.
+// Keep the previous model temporarily for cached production clients during rollout.
 const ALLOWED_MODELS = new Set([
   'gemini-3.8-flash',
+  'gemini-3.6-flash',
 ]);
 
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB limit
