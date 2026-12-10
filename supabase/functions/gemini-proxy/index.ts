@@ -202,11 +202,11 @@ serve(async (req: Request) => {
     }
 
     // =====================================================================
-    // AI USAGE LIMIT: atomic server-side reservation BEFORE the Gemini call.
-    // consume_ai_usage() resolves plan internally and reserves the quota so
-    // parallel requests cannot exceed the free tier limit (15/month).
+    // AI USAGE LIMIT: atomically reserve one server-side use before Gemini.
+    // Free accounts receive a one-time 7-day trial with separate Scanner,
+    // Doctor and Assistant caps. Afterward, admin-granted credits can be used.
+    // Paid entitlements bypass trial caps for their active 30-day period.
     //   * action === 'test-connection' is free and does NOT consume usage.
-    //   * Everything else is reserved as 'scan' or 'chat'.
     // =====================================================================
     const usageAction: 'scanner' | 'doctor' | 'assistant' | 'unknown' =
       action === 'identify' || action === 'orchid-scan' || action === 'test-vision'
@@ -285,7 +285,7 @@ serve(async (req: Request) => {
             error: {
               status: 429,
               code: 'LIMIT_REACHED',
-              message: 'AI usage limit reached for current billing cycle.',
+              message: 'AI trial or account usage limit reached.',
             },
             usage: {
               plan: usage?.plan ?? null,
