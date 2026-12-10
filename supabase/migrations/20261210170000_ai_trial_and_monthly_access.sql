@@ -31,6 +31,7 @@ declare
   v_scan integer := 0;
   v_chat integer := 0;
   v_cap integer;
+  v_credits integer := 0;
 begin
   if auth.uid() is not null and auth.uid() <> p_user_id then raise exception 'PERMISSION_DENIED'; end if;
   if p_action not in ('scanner','doctor','assistant') then raise exception 'INVALID_ACTION'; end if;
@@ -60,13 +61,18 @@ begin
     return query select true,null::integer,v_scan,v_chat,v_plan,v_limit; return;
   end if;
 
-  if now() > v_trial.trial_expires_at then
-    return query select false,0,v_trial.scanner_count+v_trial.doctor_count,v_trial.assistant_count,v_plan,10; return;
-  end if;
-
   v_cap := case p_action when 'scanner' then 3 when 'doctor' then 3 else 10 end;
-  if (case p_action when 'scanner' then v_trial.scanner_count when 'doctor' then v_trial.doctor_count else v_trial.assistant_count end) >= v_cap then
-    return query select false,0,v_trial.scanner_count+v_trial.doctor_count,v_trial.assistant_count,v_plan,v_cap; return;
+  if now() > v_trial.trial_expires_at
+     or (case p_action when 'scanner' then v_trial.scanner_count when 'doctor' then v_trial.doctor_count else v_trial.assistant_count end) >= v_cap then
+    select credits into v_credits from public.ai_credit_balances where user_id=p_user_id for update;
+    if coalesce(v_credits,0) < 1 then
+      return query select false,0,v_trial.scanner_count+v_trial.doctor_count,v_trial.assistant_count,v_plan,v_cap; return;
+    end if;
+    update public.ai_credit_balances set credits=credits-1,updated_at=now()
+      where user_id=p_user_id returning credits into v_credits;
+    insert into public.ai_credit_ledger(user_id,delta,balance_after,reason)
+      values(p_user_id,-1,v_credits,'ai_usage');
+    return query select true,v_credits,v_trial.scanner_count+v_trial.doctor_count,v_trial.assistant_count,v_plan,v_cap; return;
   end if;
 
   if p_action='scanner' then
