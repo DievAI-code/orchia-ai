@@ -138,3 +138,10 @@ Create a Supabase development branch for the pending migrations and validate sch
 
 ### Latest verification — 2026-12-10
 - GitHub Actions run `48484112964` (run #80) completed successfully on the latest Exchange hardening commit: Build, ESLint, Typecheck, and dependency-audit report job all passed. The audit job is informational (`continue-on-error`); it still reports existing npm advisories until the separate compatible-update branch is validated.
+
+
+### Dependency remediation — 2026-12-10
+- A separate semver-compatible lockfile update was generated and verified in a dedicated workflow. `npm audit fix` changed 30 transitive packages and reduced npm advisories from 19 (1 critical, 7 high, 11 moderate) to 5 (0 critical, 2 high, 3 moderate).
+- After the lockfile update, Build, ESLint, and Typecheck all passed. The change is isolated in draft PR #2 targeting `feature/orchilife-exchange`; it has not been merged.
+- Remaining advisories require major-version compatibility work: `react-router-dom` 6→7 (high), `zod` 3→4 (high), and `@tailwindcss/typography` (moderate). Do not use `npm audit fix --force` as a blanket update; review and migrate these libraries individually.
+- Latest feature-branch CI run `48484245312` (run #82) passed Build, ESLint, Typecheck, and the audit-report job on the Exchange hardening changes.
