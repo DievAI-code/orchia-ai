@@ -24,7 +24,8 @@ export type PaymentSettings = {
   enabled: boolean;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- generated Supabase table types are refreshed separately.\nconst table = (name: string): any => supabase.from(name as never);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- generated Supabase table types are refreshed separately.
+const table = (name: string): any => supabase.from(name as never);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpc = <T>(name: string, args?: Record<string, unknown>) =>
   supabase.rpc(name as never, args as never) as unknown as Promise<{ data: T | null; error: { message: string } | null }>;
