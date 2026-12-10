@@ -1,14 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export type PaymentPackage = {
-  code: string;
-  title_ru: string;
-  title_en: string;
-  amount_kopecks: number;
-  credit_grant: number;
-  unlimited_days: number;
-};
-
 export type PaymentRequest = {
   id: string;
   user_id: string;
@@ -21,24 +12,20 @@ export type PaymentRequest = {
   sbp_phone_snapshot: string;
   recipient_name_snapshot: string;
   bank_name_snapshot: string;
-  package_title_ru_snapshot: string | null;
-  package_title_en_snapshot: string | null;
+  requested_access: 'support_only' | 'assistant' | 'doctor' | 'scanner' | 'all_ai';
 };
 
 export type PaymentSettings = {
   sbp_phone: string;
   recipient_name: string;
   bank_name: string;
-  qr_image_url: string | null;
   instructions_ru: string;
   instructions_en: string;
   enabled: boolean;
 };
 
-// The generated schema types intentionally lag newly deployed migrations.
-// This small boundary contains the casts; data is still fetched from Supabase.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- generated types are refreshed separately after DB deploys.
 const table = (name: string): any => supabase.from(name as never);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpc = <T>(name: string, args?: Record<string, unknown>) =>
   supabase.rpc(name as never, args as never) as unknown as Promise<{ data: T | null; error: { message: string } | null }>;
 
@@ -48,13 +35,12 @@ export const paymentService = {
     if (error) throw error;
     return data as PaymentSettings | null;
   },
-  async packages() {
-    const { data, error } = await table('payment_packages').select('*').eq('active', true).order('amount_kopecks');
-    if (error) throw error;
-    return (data ?? []) as PaymentPackage[];
-  },
-  async createRequest(code: string) {
-    const { data, error } = await rpc<PaymentRequest>('create_payment_request', { p_package_code: code });
+  async createRequest(amountRubles: number, requestedAccess: PaymentRequest['requested_access']) {
+    const amount = Math.round(amountRubles * 100);
+    const { data, error } = await rpc<PaymentRequest>('create_support_request', {
+      p_amount_kopecks: amount,
+      p_requested_access: requestedAccess,
+    });
     if (error) throw error;
     return data!;
   },
