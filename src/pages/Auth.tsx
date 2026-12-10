@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { showSuccess, showError, showLoading, dismissToast } from '@/utils/toast';
-import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles, Flower2, Sprout, Users } from 'lucide-react';
+import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles, Flower2, ShoppingBag, Users } from 'lucide-react';
 
 export default function AuthPage() {
   const { t } = useTranslation();
@@ -98,7 +98,7 @@ export default function AuthPage() {
           <div className="mt-10 flex flex-wrap gap-3">
             <div className="auth-feature"><Flower2 aria-hidden="true" /><span>{t('nav.collection')}</span></div>
             <div className="auth-feature"><Users aria-hidden="true" /><span>{t('nav.community')}</span></div>
-            <div className="auth-feature"><Sprout aria-hidden="true" /><span>{t('nav.marketplace')}</span></div>
+            <div className="auth-feature"><ShoppingBag aria-hidden="true" /><span>{t('nav.marketplace')}</span></div>
           </div>
         </section>
 
@@ -154,7 +154,7 @@ export default function AuthPage() {
                     <Label htmlFor="auth-password" className="text-sm text-[var(--text)]">{t('auth.password')}</Label>
                     <div className="auth-input-wrap">
                       <Lock aria-hidden="true" />
-                      <Input id="auth-password" type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required minLength={6} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} className="liquid-input" />
+                      <Input id="auth-password" type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} className="liquid-input" />
                     </div>
                   </div>
 
@@ -163,7 +163,7 @@ export default function AuthPage() {
                       <Label htmlFor="auth-confirm-password" className="text-sm text-[var(--text)]">{t('auth.confirmPassword')}</Label>
                       <div className="auth-input-wrap">
                         <Lock aria-hidden="true" />
-                        <Input id="auth-confirm-password" type="password" autoComplete="new-password" required minLength={6} placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="liquid-input" />
+                        <Input id="auth-confirm-password" type="password" autoComplete="new-password" required placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="liquid-input" />
                       </div>
                     </div>
                   )}
@@ -204,9 +204,6 @@ export default function AuthPage() {
               </div>
             </div>
           </div>
-          <p className="mt-5 text-center text-[11px] text-[var(--text-muted)]">
-            {t('auth.subtitle')}
-          </p>
         </section>
       </div>
     </main>
