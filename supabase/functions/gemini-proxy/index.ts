@@ -208,18 +208,14 @@ serve(async (req: Request) => {
     //   * action === 'test-connection' is free and does NOT consume usage.
     //   * Everything else is reserved as 'scan' or 'chat'.
     // =====================================================================
-    const usageAction: 'scan' | 'chat' | 'unknown' =
-      action === 'analyze' ||
-      action === 'test-vision' ||
-      action === 'generate-care-plan' ||
-      action === 'identify' ||
-      action === 'orchid-scan' // M13 two-stage pipeline: ONE scan usage for gate + diagnostic.
-        ? 'scan'
-        : action === 'chat' ||
-            action === 'generate-content' ||
-            action === 'watering-recommendation'
-          ? 'chat'
-          : 'unknown';
+    const usageAction: 'scanner' | 'doctor' | 'assistant' | 'unknown' =
+      action === 'identify' || action === 'orchid-scan' || action === 'test-vision'
+        ? 'scanner'
+        : action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
+          ? 'doctor'
+          : action === 'chat' || action === 'generate-content'
+            ? 'assistant'
+            : 'unknown';
 
     if (action !== 'test-connection') {
       if (usageAction === 'unknown') {
