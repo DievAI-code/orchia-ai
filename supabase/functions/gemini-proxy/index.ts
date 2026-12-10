@@ -15,6 +15,16 @@ const ALLOWED_ORIGINS = new Set([
   'https://orchia-ai.vercel.app',
 ]);
 
+function isAllowedOrchiLifePreviewOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === 'https:' &&
+      /^orchia-ai(?:-[a-z0-9-]+)?-orchiaai\.vercel\.app$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.6-flash';
 
 // Strict whitelist of Gemini models allowed through the proxy.
@@ -34,7 +44,7 @@ serve(async (req: Request) => {
 
   // Resolve CORS origin: only allow listed origins (no wildcard).
   const requestOrigin = req.headers.get('Origin');
-  const isAllowedOrigin = !requestOrigin || ALLOWED_ORIGINS.has(requestOrigin);
+  const isAllowedOrigin = !requestOrigin || ALLOWED_ORIGINS.has(requestOrigin) || isAllowedOrchiLifePreviewOrigin(requestOrigin);
   const allowOriginHeader = isAllowedOrigin && requestOrigin ? requestOrigin : '';
 
   function buildCorsHeaders(extra?: Record<string, string>): Record<string, string> {
