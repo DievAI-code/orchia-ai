@@ -14,7 +14,7 @@ alter table public.profiles
 -- Migrate existing data: 'private' → 'private', anything else → 'limited'
 update public.profiles
 set profile_visibility = case when visibility = 'private' then 'private' else 'limited' end
-where profile_visibility is null;
+;
 
 create index if not exists profiles_profile_visibility_idx on public.profiles(profile_visibility);
 
@@ -25,7 +25,7 @@ alter table public.plants
 -- Migrate existing data: visibility='public' → is_public=true
 update public.plants
 set is_public = (visibility = 'public')
-where is_public is null;
+;
 
 create index if not exists plants_user_is_public_idx on public.plants(user_id, is_public);
 
@@ -50,11 +50,18 @@ drop policy if exists profiles_select_public on public.profiles;
 drop policy if exists profiles_select_self on public.profiles;
 drop policy if exists profiles_insert_own on public.profiles;
 drop policy if exists profiles_update_own on public.profiles;
+drop policy if exists profiles_select_policy on public.profiles;
+drop policy if exists profiles_insert_policy on public.profiles;
+drop policy if exists profiles_update_policy on public.profiles;
 
 drop policy if exists plants_select_public on public.plants;
 drop policy if exists plants_insert_own on public.plants;
 drop policy if exists plants_update_own on public.plants;
 drop policy if exists plants_delete_own on public.plants;
+drop policy if exists plants_select_policy on public.plants;
+drop policy if exists plants_insert_policy on public.plants;
+drop policy if exists plants_update_policy on public.plants;
+drop policy if exists plants_delete_policy on public.plants;
 
 drop policy if exists posts_select_visible on public.posts;
 drop policy if exists posts_insert_own on public.posts;
@@ -96,12 +103,20 @@ drop policy if exists post_comments_delete_own on public.post_comments;
  */
 
 -- Helper RPC: does u follow target? Returns boolean.
-create or replace function public.is_follower(u uuid, target uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
-  select exists (
-    select 1 from public.follows f
-    where f.follower_id = u and f.following_id = target
-  );
-$$;
+create or replace function public.is_follower(u uuid, target uuid)
+returns boolean
+language sql stable security definer
+set search_path = pg_catalog, public
+as $
+  select auth.uid() is not null
+    and u = auth.uid()
+    and exists (
+      select 1 from public.follows f
+      where f.follower_id = auth.uid() and f.following_id = target
+    );
+$;
+revoke all on function public.is_follower(uuid, uuid) from public, anon;
+grant execute on function public.is_follower(uuid, uuid) to authenticated;
 
 -- ── PROFILES ──
 -- Owner always sees own profile fully.
