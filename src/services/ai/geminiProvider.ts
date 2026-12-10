@@ -56,7 +56,7 @@ export class GeminiProvider implements AIProvider {
           provider: 'gemini',
           status: 401,
           code: 'UNAUTHENTICATED',
-          message: 'Войдите в аккаунт, чтобы пользоваться AI-функциями.',
+          message: localStorage.getItem('orchia-language') === 'en' ? 'Sign in to use AI features.' : 'Войдите в аккаунт, чтобы пользоваться AI-функциями.',
           retryable: false,
           originalError: sessionError,
         });
