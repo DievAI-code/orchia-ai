@@ -12,8 +12,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import PublicLanding from "./pages/PublicLanding";
 
-// Lazy-load heavy, non-critical routes so they don't inflate the initial bundle.
-// Index (main app) and Auth (entry) stay in the critical chunk.
+// Keep public landing and auth lightweight; load the authenticated app and secondary routes on demand.
 const IndexPage = lazy(() => import("./pages/Index"));
 const WateringPage = lazy(() => import("./pages/WateringPage"));
 
