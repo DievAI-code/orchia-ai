@@ -77,7 +77,7 @@ export default function AuthPage() {
 
   return (
     <main className="orchia-auth-page relative flex min-h-screen min-h-[100dvh] items-center justify-center overflow-hidden px-4 py-8 text-[var(--text)] sm:px-8">
-      <div className="absolute right-4 top-4 z-30 sm:right-7 sm:top-7">
+      <div className="auth-language-desktop absolute right-4 top-4 z-30 sm:right-7 sm:top-7">
         <LanguageSwitcher variant="compact" />
       </div>
 
@@ -108,6 +108,9 @@ export default function AuthPage() {
             <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--text-muted)]">
               {t('auth.subtitle')}
             </p>
+            <div className="mt-4">
+              <LanguageSwitcher variant="compact" />
+            </div>
           </div>
 
           <div className="orchia-auth-card liquid-glass overflow-hidden rounded-[1.75rem] border border-[var(--border-color)] shadow-2xl">
