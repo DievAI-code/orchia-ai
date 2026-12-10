@@ -107,7 +107,7 @@ Pull request: #1 → `main`
 
 ### Remaining Supabase security/performance findings
 - Supabase Security Advisor no longer reports anonymous execution of `notify_follow()` after the permission fix.
-- Advisor still reports 22 authenticated-callable SECURITY DEFINER functions. The reviewed admin RPCs contain `is_admin_authorized()` guards; other functions require a complete caller/trigger audit before broad permission changes.
+- Advisor reports 20 authenticated-callable SECURITY DEFINER functions after the targeted revocations. The remaining app RPCs are intentionally callable by authenticated users and require individual review; do not revoke them as a batch. The reviewed admin RPCs contain `is_admin_authorized()` guards; other functions require a complete caller/trigger audit before broad permission changes.
 - Leaked-password protection is disabled in Supabase Auth. Enable it in Auth password/security settings after checking the project’s sign-up policy.
 - 73 RLS policies are flagged for per-row auth function evaluation; these are performance warnings, not by themselves evidence of an access bypass.
 - Multiple permissive policies were detected on profiles/plants. The corrected pending migration removes known duplicate policies; verify the final policy matrix after applying on a staging database.
@@ -119,3 +119,12 @@ Create a Supabase development branch for the pending migrations and validate sch
 ### Additional production security fix — 2026-12-10
 - Applied migration `20261210043342_revoke_authenticated_handle_new_user_execution` to production. `public.handle_new_user()` is a trigger-only SECURITY DEFINER function; direct EXECUTE is now revoked from `PUBLIC`, `anon`, and `authenticated` while its existing auth.users trigger remains installed. Verified: anon/authenticated EXECUTE = false, service_role = true, trigger count = 1.
 - The matching migration is committed to `feature/orchilife-exchange`.
+
+
+### Additional production security fixes — 2026-12-10 (continued)
+- Applied `revoke_direct_founder_audit_log_access`: direct table privileges for `anon` and `authenticated` were revoked; RLS remains enabled. The audit table stays server-only.
+- Applied `revoke_direct_admin_grant_validation`: direct EXECUTE on `public.admin_grant_valid_current(text)` was revoked from `PUBLIC`, `anon`, and `authenticated`. This is an internal helper called by `is_admin_authorized()`; owner EXECUTE remains enabled. Verified direct client EXECUTE is false and owner EXECUTE is true.
+- Current Security Advisor snapshot: 20 authenticated-callable SECURITY DEFINER functions remain; 6 `rls_enabled_no_policy` informational findings correspond to server-only admin/audit tables; leaked-password protection remains disabled.
+- The branch now includes matching migration `20261210055833_revoke_direct_admin_grant_validation.sql`. The migration version matches the live migration history.
+- Latest Vercel Preview for the feature branch was reported `Ready`: https://orchia-ai-git-feature-orchilife-exchange-orchiaai.vercel.app. This confirms preview deployment only, not production release or end-to-end feature acceptance.
+- The GitHub Actions workflow was adjusted to trigger on pushes to `feature/orchilife-exchange`; no run was returned for the latest commit at the time of this update, so current Build/Lint/Typecheck status must not be marked green.
