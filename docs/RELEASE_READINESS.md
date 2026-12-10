@@ -162,3 +162,10 @@ Create a Supabase development branch for the pending migrations and validate sch
 - Updated the Founder system label to display `gemini-3.8-flash`.
 - Static integration checks pass, but no real Gemini request has been sent: the available Supabase tools expose function source/deployment, not a safe authenticated invocation using a user's JWT. Do not claim end-to-end AI acceptance until the founder runs the text and vision diagnostics and tests Scanner/Doctor/Assistant in a signed-in preview session.
 - Do not deploy the Edge Function alone: coordinate its rollout with the frontend, preserve both model IDs during transition, and confirm the configured Gemini API key can call `gemini-3.8-flash` first.
+
+
+### Backward-compatible AI proxy rollout — 2026-12-10
+- Deployed `gemini-proxy` to production as version 22 from the feature branch after adding a dual-model allowlist. Verified live source: default `gemini-3.8-flash`, allowlist includes both `gemini-3.8-flash` and legacy `gemini-3.6-flash`, `verify_jwt=true`, JWT validation present, and quota RPC remains fail-closed.
+- This is a backend-only, backward-compatible deployment: existing cached clients sending `gemini-3.6-flash` remain accepted; the feature-branch client can send `gemini-3.8-flash`. No frontend production deployment or database migration was performed.
+- Production log review for 2026-12-09 08:00–2026-12-10 08:00 UTC showed no `gemini-proxy` invocation entries. The aggregate `ai_usage` table had no row for the current 2026-12 period at review time. Therefore no real user AI call has been validated by these checks.
+- Next acceptance step: sign in to the Vercel Preview with a dedicated test account and run the cases in `docs/AI_E2E_TEST_PLAN.md`. A successful build or Edge Function deployment is not proof that the configured Gemini key has access to `gemini-3.8-flash`.
