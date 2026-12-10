@@ -77,59 +77,32 @@ export default function AuthPage() {
 
   return (
     <main className="orchia-auth-page relative flex min-h-screen min-h-[100dvh] items-center justify-center overflow-hidden px-4 py-8 text-[var(--text)] sm:px-8">
-      <div className="auth-language-desktop absolute right-4 top-4 z-30 sm:right-7 sm:top-7">
-        <LanguageSwitcher variant="compact" />
-      </div>
-
-      <div className="auth-layout relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[1.05fr_0.85fr] lg:gap-16">
-        <section className="auth-intro hidden min-w-0 lg:block">
-          <div className="mb-10">
-            <OrchiaLogo size="xl" />
+      <div className="auth-layout relative z-10 mx-auto flex w-full max-w-md flex-col items-center gap-6">
+        <header className="auth-brand flex w-full flex-col items-center text-center">
+          <OrchiaLogo size="lg" />
+          <div className="mt-4">
+            <LanguageSwitcher variant="compact" />
           </div>
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--accent-warm)]">
-            OrchiLife
-          </p>
-          <h1 className="max-w-xl text-5xl font-semibold leading-[1.08] tracking-tight text-[var(--text)] xl:text-6xl">
-            {t('app.tagline')}
-          </h1>
-          <p className="mt-7 max-w-lg text-base leading-8 text-[var(--text-muted)]">
-            {t('dash.body')}
-          </p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <div className="auth-feature"><Flower2 aria-hidden="true" /><span>{t('nav.collection')}</span></div>
-            <div className="auth-feature"><Users aria-hidden="true" /><span>{t('nav.community')}</span></div>
-            <div className="auth-feature"><ShoppingBag aria-hidden="true" /><span>{t('nav.marketplace')}</span></div>
-          </div>
-        </section>
+        </header>
 
         <section className="auth-panel w-full min-w-0">
-          <div className="mb-6 flex flex-col items-center text-center lg:hidden">
-            <OrchiaLogo size="lg" />
-            <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--text-muted)]">
-              {t('auth.subtitle')}
-            </p>
-            <div className="mt-4">
-              <LanguageSwitcher variant="compact" />
-            </div>
-          </div>
-
-          <div className="orchia-auth-card liquid-glass overflow-hidden rounded-[1.75rem] border border-[var(--border-color)] shadow-2xl">
+          <div className="orchia-auth-card liquid-glass overflow-hidden rounded-[1.5rem] border border-[var(--border-color)] shadow-2xl">
             <div className="auth-card-accent" />
-            <div className="space-y-6 p-6 sm:p-9">
-              <header className="space-y-2">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--primary-color)]">
+            <div className="space-y-5 p-5 sm:p-7">
+              <header className="space-y-1.5">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--primary-color)]">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <h2 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
+                <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
                   {isForgot ? t('auth.resetPassword') : isSignUp ? t('auth.signUp') : t('auth.signIn')}
-                </h2>
-                <p className="text-sm leading-6 text-[var(--text-muted)]">
+                </h1>
+                <p className="text-sm leading-5 text-[var(--text-muted)]">
                   {isForgot ? t('auth.emailRequired') : t('auth.subtitle')}
                 </p>
               </header>
 
               {isForgot ? (
-                <form onSubmit={handleForgot} className="space-y-5">
+                <form onSubmit={handleForgot} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="auth-email" className="text-sm text-[var(--text)]">{t('auth.email')}</Label>
                     <div className="auth-input-wrap">
@@ -137,7 +110,7 @@ export default function AuthPage() {
                       <Input id="auth-email" type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} className="liquid-input" />
                     </div>
                   </div>
-                  <Button type="submit" disabled={loading} className="orchia-gradient-btn h-12 w-full rounded-xl text-sm font-semibold shadow-lg">
+                  <Button type="submit" disabled={loading} className="orchia-gradient-btn h-12 w-full rounded-xl text-sm font-semibold">
                     {loading ? <Sparkles className="h-4 w-4 animate-spin" /> : <>{t('auth.sendResetLink')}<ArrowRight className="ml-2 h-4 w-4" /></>}
                   </Button>
                   <button type="button" onClick={() => setIsForgot(false)} className="auth-text-link w-full">
@@ -145,7 +118,7 @@ export default function AuthPage() {
                   </button>
                 </form>
               ) : (
-                <form onSubmit={handleAuth} className="space-y-5">
+                <form onSubmit={handleAuth} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="auth-email" className="text-sm text-[var(--text)]">{t('auth.email')}</Label>
                     <div className="auth-input-wrap">
@@ -179,14 +152,14 @@ export default function AuthPage() {
                     </div>
                   )}
 
-                  <Button type="submit" disabled={loading} className="orchia-gradient-btn h-12 w-full rounded-xl text-sm font-semibold shadow-lg">
+                  <Button type="submit" disabled={loading} className="orchia-gradient-btn h-12 w-full rounded-xl text-sm font-semibold">
                     {loading ? <Sparkles className="h-4 w-4 animate-spin" /> : <>{isSignUp ? t('auth.signUp') : t('auth.signIn')}<ArrowRight className="ml-2 h-4 w-4" /></>}
                   </Button>
                 </form>
               )}
 
               {!isForgot && (
-                <div className="auth-switch border-t border-[var(--border-color)] pt-5 text-center text-sm">
+                <div className="auth-switch border-t border-[var(--border-color)] pt-4 text-center text-sm">
                   <span className="text-[var(--text-muted)]">
                     {isSignUp ? t('auth.signIn') : t('auth.signUp')}
                   </span>
