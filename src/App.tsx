@@ -24,7 +24,20 @@ const MessagesPage = lazy(() => import("./pages/Messages"));
 const UserPublicProfilePage = lazy(() => import("./pages/UserPublicProfile"));
 const ExchangePage = lazy(() => import("./pages/Exchange"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false },
+  },
+});
+
+const RouteLoading = () => (
+  <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+    <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--visual-glass)] px-5 py-4 text-sm text-[var(--text-muted)] shadow-lg">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-warm)] border-t-transparent" />
+      <span>Загрузка раздела…</span>
+    </div>
+  </div>
+);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -35,7 +48,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <BrowserRouter>
-              <Suspense fallback={null}>
+              <Suspense fallback={<RouteLoading />}>
                 <Routes>
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/" element={<PublicLanding />} />
@@ -51,7 +64,7 @@ const App = () => (
                 <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
                 <Route path="/exchange" element={<ProtectedRoute><ExchangePage /></ProtectedRoute>} />
-                <Route path="/u/:nickname" element={<ProtectedRoute><UserPublicProfilePage /></ProtectedRoute>} />
+                <Route path="/u/:nickname" element={<UserPublicProfilePage />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
                 </Routes>
