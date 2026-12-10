@@ -86,3 +86,31 @@ Pull request: #1 → `main`
 ## Ограничения текущей проверки
 
 Этот документ основан на чтении репозитория и результатах GitHub Actions. Без доступа к активной тестовой Supabase-среде, секретам проекта и полноценному браузерному прогону нельзя подтвердить end-to-end работу AI, платежей, RLS и реальных пользовательских сценариев.
+
+
+## Supabase live audit — 2026-12-10
+
+### Current production state
+- Project `fvnooxlcmzmkbqbbyued` is `ACTIVE_HEALTHY` (Postgres 17.6, eu-central-1).
+- Live migration history ends at `20260914100000_protect_profile_plan_columns`; repository also contains `20260914110000_unified_access_control` and `20261209213000_orchilife_exchange`, neither is applied to this database.
+- Live `profiles` and `plants` still have legacy `visibility`; they do not have `profile_visibility` or `is_public`. The current app branch expects the new fields. Do not deploy the branch as fully compatible until the migration gap is resolved.
+- Live `gemini-proxy` had version 20. Deployed branch version 21 with the scoped OrchiLife Vercel Preview origin check; JWT verification remains enabled. The live function source previously differed from repository source.
+- Applied migration `20261210032750_revoke_public_notify_follow_execution`. Verified `anon` and `authenticated` can no longer execute `public.notify_follow()`; the PostgreSQL trigger can still invoke it.
+- Database contains existing user content; production is not an empty test database. Treat all future schema changes as production-sensitive.
+
+### Findings that block the pending privacy migration
+- The original `20260914110000_unified_access_control.sql` used `WHERE profile_visibility IS NULL` and `WHERE is_public IS NULL` after adding NOT NULL columns with defaults. Existing rows would therefore not be backfilled from legacy `visibility`, potentially exposing previously private profiles/plants.
+- It also left legacy permissive UPDATE policies (`profiles_update_policy`, `plants_update_policy`) and duplicate insert/select policies in place. The permissive UPDATE policies lack `WITH CHECK`, which can weaken ownership protection.
+- Fixed the migration in this branch: unconditional legacy-value backfill, removal of duplicate legacy policies, and `is_follower` restricted to the current authenticated user with EXECUTE granted only to authenticated.
+- Exchange RPCs were hardened in the migration source: `pg_catalog` first in `search_path` and explicit authenticated-user checks.
+- These migration fixes are committed to the feature branch only. They have NOT been applied to production.
+
+### Remaining Supabase security/performance findings
+- Supabase Security Advisor no longer reports anonymous execution of `notify_follow()` after the permission fix.
+- Advisor still reports 22 authenticated-callable SECURITY DEFINER functions. The reviewed admin RPCs contain `is_admin_authorized()` guards; other functions require a complete caller/trigger audit before broad permission changes.
+- Leaked-password protection is disabled in Supabase Auth. Enable it in Auth password/security settings after checking the project’s sign-up policy.
+- 73 RLS policies are flagged for per-row auth function evaluation; these are performance warnings, not by themselves evidence of an access bypass.
+- Multiple permissive policies were detected on profiles/plants. The corrected pending migration removes known duplicate policies; verify the final policy matrix after applying on a staging database.
+
+### Required next step
+Create a Supabase development branch for the pending migrations and validate schema, RLS policy matrix, Exchange RPCs, and app queries there before applying anything else to production. Supabase quoted branch compute at $0.01344/hour; do not create a billable branch without explicit user approval.
