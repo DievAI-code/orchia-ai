@@ -299,3 +299,69 @@
   .auth-input-wrap .liquid-input { min-height:3.25rem; font-size:1rem; }
   .orchia-auth-card .orchia-gradient-btn { min-height:3.35rem; }
 }
+
+
+/* Final auth composition: quiet botanical header, compact centered form */
+.orchia-auth-page {
+  min-height:100svh;
+  padding:clamp(1.25rem,4vh,2.75rem) 1rem;
+  background:
+    linear-gradient(180deg,rgba(5,17,12,.76),rgba(5,17,12,.88)),
+    url('/images/ChatGPT%20.jpg') center 46% / cover no-repeat,
+    var(--background);
+}
+.auth-layout {
+  width:min(100%,28rem);
+  gap:1.35rem;
+}
+.auth-brand { gap:.15rem; }
+.auth-brand .orchia-wordmark { justify-content:center; }
+.auth-brand .orchia-wordmark-sub {
+  max-width:18rem;
+  margin-top:.4rem;
+  color:rgba(235,232,218,.72);
+  font-size:.72rem;
+  line-height:1.45;
+}
+.auth-brand .orchia-wordmark .orch-title {
+  color:#e4c58e;
+  font-family:Georgia,serif;
+  letter-spacing:.015em;
+}
+.auth-brand > div:last-child { margin-top:.75rem; }
+.auth-brand > div:last-child > div {
+  padding:.28rem .4rem;
+  border-color:rgba(198,163,107,.26);
+  background:rgba(8,24,17,.7);
+  backdrop-filter:blur(14px);
+}
+.orchia-auth-card {
+  background:rgba(9,25,18,.88);
+  border-color:rgba(198,163,107,.28);
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+  backdrop-filter:blur(20px);
+}
+.orchia-auth-card .orchia-gradient-btn {
+  background:#c6a36b !important;
+  color:#17251d !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.18);
+}
+.orchia-auth-card .orchia-gradient-btn:hover { background:#d5b77f !important; }
+.orchia-auth-card .auth-input-wrap .liquid-input {
+  background:rgba(255,255,255,.055);
+  border-color:rgba(198,163,107,.32);
+  color:#f3eee3;
+}
+.orchia-auth-card .auth-input-wrap .liquid-input:focus {
+  border-color:#c6a36b;
+  box-shadow:0 0 0 2px rgba(198,163,107,.14);
+}
+@media(max-width:640px) {
+  .orchia-auth-page { padding:1.15rem .9rem max(1.5rem,env(safe-area-inset-bottom)); }
+  .auth-layout { gap:1rem; }
+  .auth-brand .orch-logo-mark { width:2.5rem; height:2.5rem; }
+  .auth-brand .orch-title { font-size:1.55rem; }
+  .auth-brand .orchia-wordmark-sub { max-width:16rem; font-size:.68rem; }
+  .orchia-auth-card { border-radius:1.25rem; }
+  .orchia-auth-card > .space-y-5 { padding:1.2rem; }
+}
