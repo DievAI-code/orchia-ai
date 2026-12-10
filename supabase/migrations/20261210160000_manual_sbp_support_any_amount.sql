@@ -37,7 +37,7 @@ begin
     credit_grant_snapshot, unlimited_days_snapshot, requested_access
   ) values (
     auth.uid(), p_amount_kopecks, 'RUB', 'donation',
-    upper(substr(encode(gen_random_bytes(10), 'hex'), 1, 12)), 'pending',
+    upper(substr(encode(extensions.gen_random_bytes(10), 'hex'), 1, 12)), 'pending',
     v_settings.sbp_phone, v_settings.recipient_name, v_settings.bank_name,
     null, 'Поддержка проекта', 'Project support', 0, 0, p_requested_access
   ) returning * into v_request;
