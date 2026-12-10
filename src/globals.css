@@ -455,3 +455,78 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+
+/* OrchiLife adaptive refinements: foldable-width navigation and TV canvas */
+/* Treat the unfolded iPhone Duo and compact tablets as touch-first layouts.
+   The viewport, not the device model, determines the layout. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .herb-dashboard-shell { display: flex; flex-direction: column; }
+  .herb-dashboard-shell > aside { display: none !important; }
+  .herb-dashboard-shell > main {
+    width: 100%;
+    min-width: 0;
+    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  .herb-dashboard-shell .orchilife-menu { display: block; }
+  .herb-dashboard-shell .orchilife-mobile-nav {
+    display: flex !important;
+    padding-bottom: max(.5rem, env(safe-area-inset-bottom, 0px));
+  }
+  .herb-dashboard-shell .orchilife-header .brand-tagline { display: none; }
+  .herb-dashboard-shell .orch-page {
+    width: min(100%, 56rem);
+    max-width: 100%;
+    padding-inline: clamp(1rem, 3vw, 1.75rem);
+  }
+  .herb-dashboard-shell .orch-page > .md\\:hidden {
+    display: flex !important;
+  }
+}
+
+/* Wide screens and televisions: use the available canvas without letting
+   long text lines or cards become uncomfortably stretched. */
+@media (min-width: 1600px) {
+  .herb-dashboard-shell > main { min-width: 0; }
+  .herb-dashboard-shell .orch-page {
+    width: min(100% - 5vw, 1800px);
+    max-width: 1800px;
+  }
+  .orch-page :where(p, li) { max-width: 78ch; }
+  .orch-page :where(input, select, textarea) { font-size: 1rem; }
+  .orchilife-mobile-nav { display: none !important; }
+}
+@media (min-width: 2400px) {
+  .herb-dashboard-shell .orch-page {
+    width: min(100% - 8vw, 2000px);
+    max-width: 2000px;
+  }
+}
+
+/* Remote/keyboard navigation: visible focus and generous hit areas. */
+@media (min-width: 1200px) and (hover: hover) {
+  button, a, [role="button"], summary {
+    scroll-margin: 2rem;
+  }
+  button:focus-visible, a:focus-visible,
+  [role="button"]:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--accent-warm);
+    outline-offset: 4px;
+  }
+}
+@media (min-width: 1600px) {
+  .herb-nav-item, .orchilife-icon-button,
+  .orch-btn-primary, .orch-btn-secondary,
+  .orch-btn-ghost, .orchia-gradient-btn {
+    min-height: 48px;
+  }
+}
+
+/* Short landscape viewports: keep fixed navigation clear of the content. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
+  .herb-dashboard-shell > main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .orchilife-mobile-nav { padding-block: .25rem; }
+  .orchilife-mobile-nav button { min-height: 42px; }
+}
