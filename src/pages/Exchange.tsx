@@ -20,11 +20,16 @@ type ExchangeQuery<Row> = PromiseLike<ExchangeResult<Row>> & {
   order: (column: string, options?: { ascending?: boolean }) => PromiseLike<ExchangeResult<Row>>;
 };
 type ExchangeMutation = PromiseLike<{ error: ExchangeError | null }>;
+type ExchangeTable<Row> = {
+  select: (columns?: string) => ExchangeQuery<Row>;
+  insert: (values: Record<string, unknown>) => ExchangeMutation;
+};
 type ExchangeDatabase = {
-  from: (table: 'exchange_listings' | 'exchange_proposals' | 'exchange_deals' | 'exchange_reviews' | 'exchange_reports') => {
-    select: (columns?: string) => ExchangeQuery<Listing | Proposal | Deal | Review>;
-    insert: (values: Record<string, unknown>) => ExchangeMutation;
-  };
+  from(table: 'exchange_listings'): ExchangeTable<Listing>;
+  from(table: 'exchange_proposals'): ExchangeTable<Proposal>;
+  from(table: 'exchange_deals'): ExchangeTable<Deal>;
+  from(table: 'exchange_reviews'): ExchangeTable<Review>;
+  from(table: 'exchange_reports'): ExchangeTable<{ id: string }>;
   rpc: (name: string, args: Record<string, string>) => ExchangeMutation;
 };
 
