@@ -50,7 +50,7 @@ Pull request: #1 → `main`
 ### 3. AI Assistant / Doctor / Scanner
 
 - Проверить наличие Edge Function secrets: `GEMINI_API_KEY` (или `GOOGLE_API_KEY`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-- Проверить фактическую доступность разрешённой модели `gemini-3.6-flash` для используемого API key и проекта; текущая строка модели в коде сама по себе не доказывает доступность модели.
+- Проверить фактическую доступность разрешённой модели `gemini-3.8-flash` для используемого API key и проекта; текущая строка модели в коде сама по себе не доказывает доступность модели.
 - Проверить тестовые AI-запросы с реальным Supabase JWT и Edge Function secrets; CI не может проверить доступность пользовательского аккаунта, секретов или Gemini API.
 - Пройти реальные сценарии chat, Doctor/analysis, identify, orchid scan, watering recommendation и vision с активной пользовательской сессией.
 - Проверить отображение исчерпания лимита, сетевых ошибок, таймаута и отсутствующей конфигурации.
@@ -145,3 +145,11 @@ Create a Supabase development branch for the pending migrations and validate sch
 - After the lockfile update, Build, ESLint, and Typecheck all passed. The change is isolated in draft PR #2 targeting `feature/orchilife-exchange`; it has not been merged.
 - Remaining advisories require major-version compatibility work: `react-router-dom` 6→7 (high), `zod` 3→4 (high), and `@tailwindcss/typography` (moderate). Do not use `npm audit fix --force` as a blanket update; review and migrate these libraries individually.
 - Latest feature-branch CI run `48484245312` (run #82) passed Build, ESLint, Typecheck, and the audit-report job on the Exchange hardening changes.
+
+
+### AI request and model correction — 2026-12-10
+- Fixed three client operations that previously omitted the required proxy `action`: orchid identification now sends `identify`, root analysis sends `analyze`, and care-plan generation sends `generate-care-plan`. All three are explicitly accepted by the Edge Function and consume the existing scan quota; no quota or authentication behavior was relaxed.
+- Updated the AI router, provider default, Edge Function default, and model allowlist to stable `gemini-3.8-flash`. Google documents support for text, images, and structured output. Model/API-key access still requires a real authenticated request.
+- These AI source changes are on `feature/orchilife-exchange` only. Production Edge Function remains on deployed version 21 until a coordinated frontend + Edge Function release is approved; no production deployment was made.
+- GitHub Actions run `48501056697` (run #90) passed Build, ESLint, Typecheck, and dependency-audit report.
+- End-to-end AI behavior remains unverified until tested with a real Supabase user JWT and the configured Gemini API key.
