@@ -10,7 +10,8 @@ import NotFound from "./pages/NotFound";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import PublicLanding from "./pages/PublicLanding";\nimport { AdminPanel } from "@/components/AdminPanel";
+import PublicLanding from "./pages/PublicLanding";
+import { AdminPanel } from "@/components/AdminPanel";
 
 // Keep public landing and auth lightweight; load the authenticated app and secondary routes on demand.
 const IndexPage = lazy(() => import("./pages/Index"));
@@ -52,7 +53,8 @@ const App = () => (
             <BrowserRouter>
               <Suspense fallback={<RouteLoading />}>
                 <Routes>
-                <Route path="/auth" element={<AuthPage />} />\n                <Route path="/admin" element={<div className="min-h-screen bg-[#07130f] p-4 text-white sm:p-8"><div className="mx-auto max-w-5xl"><AdminPanel /></div></div>} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/admin" element={<div className="min-h-screen bg-[#07130f] p-4 text-white sm:p-8"><div className="mx-auto max-w-5xl"><AdminPanel /></div></div>} />
                 <Route path="/" element={<PublicLanding />} />
                 <Route path="/app" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
                 <Route path="/collection" element={<ProtectedRoute><IndexPage /></ProtectedRoute>} />
