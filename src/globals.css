@@ -365,3 +365,93 @@
   .orchia-auth-card { border-radius:1.25rem; }
   .orchia-auth-card > .space-y-5 { padding:1.2rem; }
 }
+
+
+/* Responsive system: phones, foldables/dual-screen, tablets and TV displays */
+:root {
+  --orch-content-gutter: clamp(1rem, 2.2vw, 2.5rem);
+  --orch-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+}
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+#root { width: 100%; min-height: 100vh; min-height: 100dvh; }
+img, video, canvas, svg { max-width: 100%; }
+button, a, input, select, textarea, [role="button"] { touch-action: manipulation; }
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+:where(main, section, article, aside, nav, header, footer) { min-width: 0; }
+.orch-page, .orch-overflow-x-safe { min-width: 0; max-width: 100%; }
+.orch-overflow-x-safe { overflow-x: auto; overscroll-behavior-inline: contain; }
+.orchilife-mobile-nav {
+  padding-bottom: max(.5rem, var(--orch-safe-bottom));
+}
+.orch-modal {
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - var(--orch-safe-bottom));
+  overscroll-behavior: contain;
+}
+:focus-visible { scroll-margin-block: 6rem; }
+
+/* Large phones and compact foldables in either orientation */
+@media (min-width: 540px) and (max-width: 900px) {
+  .orchilife-header { padding-inline: clamp(1rem, 3vw, 2rem); }
+  .orchilife-quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .orchilife-quick-actions button:last-child { grid-column: auto; min-height: 100px; flex-direction: column; }
+  .orchid-hero { min-height: clamp(250px, 34vw, 360px); }
+  .orch-page { padding-inline: clamp(1rem, 2.5vw, 1.75rem); }
+}
+@media (max-width: 767px) {
+  html { scroll-padding-top: 4rem; }
+  body { overflow-x: hidden; }
+  .orch-page { padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
+  .orchilife-header { gap: .6rem; padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
+  .orchilife-icon-button { flex: 0 0 44px; }
+  .orch-modal-backdrop, [data-radix-dialog-overlay] { padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, var(--orch-safe-bottom)) max(.5rem, env(safe-area-inset-left)); }
+  input, select, textarea { max-width: 100%; }
+  .orchilife-mobile-nav { padding-left: max(.25rem, env(safe-area-inset-left)); padding-right: max(.25rem, env(safe-area-inset-right)); }
+}
+@media (max-width: 380px) {
+  .orchilife-header { gap: .4rem; padding-inline: .65rem; }
+  .orchia-wordmark-sub { display: none; }
+  .orchilife-quick-actions { gap: .5rem; }
+  .orchilife-quick-actions button { padding: .6rem .45rem; font-size: .74rem; }
+}
+
+/* TV / 4K / ultrawide: readable from a distance, without stretching text lines */
+@media (min-width: 1600px) {
+  html { font-size: clamp(16px, .72vw, 20px); }
+  body { line-height: 1.6; }
+  .orch-page { width: min(100% - 5vw, 1800px); margin-inline: auto; }
+  .orchilife-header { padding: 1.1rem clamp(2rem, 3vw, 4rem); }
+  .orchilife-quick-actions { gap: 1rem; }
+  .orchilife-quick-actions button { min-height: 120px; font-size: .95rem; }
+  .herb-dashboard-sidebar, .orch-sidebar { font-size: .95rem; }
+  button, a, [role="button"] { scroll-margin: 2rem; }
+}
+@media (min-width: 2400px) {
+  html { font-size: 20px; }
+  .orch-page { width: min(100% - 8vw, 2000px); }
+}
+/* TV remotes, keyboard navigation and other non-touch pointers */
+@media (hover: none) and (pointer: coarse) {
+  button, a, [role="button"], input, select, textarea { min-height: 44px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+  :focus-visible { outline-width: 3px; outline-offset: 4px; }
+  button, a, [role="button"] { transition: outline-color .15s ease, border-color .15s ease, background-color .15s ease; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .orch-modal { max-height: calc(100dvh - 1rem); }
+  .orchid-hero { min-height: 220px; }
+  .orchia-auth-page { min-height: 100dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
