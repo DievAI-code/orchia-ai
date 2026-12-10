@@ -1,0 +1,40 @@
+name: Safe dependency remediation
+
+on:
+  push:
+    branches: [security/npm-audit-fix]
+    paths:
+      - ".github/workflows/safe-dependency-remediation.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install current lockfile
+        run: npm ci
+      - name: Apply semver-compatible security fixes only
+        run: npm audit fix
+      - name: Verify application
+        run: |
+          npm run build
+          npm run lint
+          npm run typecheck
+      - name: Commit lockfile only when all checks pass
+        run: |
+          if git diff --quiet -- package-lock.json package.json; then
+            echo "No compatible dependency updates were required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json package.json
+          git commit -m "security: apply compatible npm audit fixes"
+          git push origin HEAD:security/npm-audit-fix
