@@ -7,7 +7,7 @@ import { paymentService, type PaymentRequest, type PaymentSettings } from '@/ser
 
 const accessOptions = [
   { value: 'support_only', ru: 'Просто поддержать проект', en: 'Support the project only' },
-  { value: 'all_ai', ru: 'Запросить доступ ко всем AI-функциям', en: 'Request access to all AI features' },
+  { value: 'all_ai', ru: 'Месячный доступ ко всем AI-функциям — 200 ₽ / 30 дней', en: 'All AI features — ₽200 / 30 days' },
 ] as const;
 
 export default function PublicLanding() {
@@ -17,7 +17,7 @@ export default function PublicLanding() {
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<PaymentSettings | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [amount, setAmount] = useState('300');
+  const [amount, setAmount] = useState('200');
   const [requestedAccess, setRequestedAccess] = useState<PaymentRequest['requested_access']>('support_only');
   const [message, setMessage] = useState('');
   const [createdRequest, setCreatedRequest] = useState<PaymentRequest | null>(null);
@@ -84,7 +84,7 @@ export default function PublicLanding() {
         <section className="relative my-6 w-full max-w-lg rounded-3xl border border-[#d8b783]/30 bg-[#0d211a] p-6 sm:p-7">
           <button onClick={() => setOpen(false)} className="absolute right-5 top-5" aria-label="Close"><X /></button>
           <h2 className="pr-8 text-2xl font-semibold">{ru ? 'Поддержать ОрхиЛайф' : 'Support OrchiLife'}</h2>
-          <p className="mt-2 text-sm text-[#b6c9bd]">{ru ? 'Любая сумма от 10 ₽ — столько, сколько считаете нужным. Все основные возможности сообщества остаются бесплатными.' : 'Any amount from ₽10 — whatever feels right. Core community features remain free.'}</p>
+          <p className="mt-2 text-sm text-[#b6c9bd]">{ru ? 'Поддержать проект можно любой суммой от 10 ₽. Месячный доступ ко всем AI-функциям стоит 200 ₽. Сообщество остаётся бесплатным.' : 'Support the project with any amount from ₽10. Monthly access to all AI features costs ₽200. The community remains free.'}</p>
 
           {createdRequest ? <div className="mt-5 space-y-3">
             <div className="rounded-2xl border border-[#d8b783]/40 bg-white/[0.04] p-4">
@@ -108,7 +108,7 @@ export default function PublicLanding() {
                 {accessOptions.map(option => <option key={option.value} value={option.value}>{ru ? option.ru : option.en}</option>)}
               </select>
             </label>
-            <p className="text-xs text-[#91a99a]">{ru ? 'Запрос доступа не означает автоматическое включение платных функций. После проверки перевода администратор вручную откроет согласованные возможности.' : 'An access request does not automatically unlock paid features. An administrator reviews the transfer and manually enables approved features.'}</p>
+            <p className="text-xs text-[#91a99a]">{ru ? 'Месячный доступ стоит 200 ₽ и действует 30 дней после подтверждения перевода администратором. Доступ открывается вручную.' : 'Monthly access costs ₽200 for 30 days after the administrator confirms the transfer. Access is enabled manually.'}</p>
             <button disabled={busy || !settingsLoaded || !settings?.enabled} onClick={createRequest} className="w-full rounded-xl bg-[#c6a36b] px-5 py-3 font-semibold text-[#17251d] disabled:cursor-not-allowed disabled:opacity-50">{busy ? (ru ? 'Создаём заявку…' : 'Creating request…') : user ? (ru ? 'Создать заявку и получить номер СБП' : 'Create request and get SBP number') : (ru ? 'Войти для создания заявки' : 'Sign in to create a request')}</button>
             {!user && <Link to="/auth" className="block text-center text-sm text-[#d8b783]">{ru ? 'Перейти ко входу' : 'Go to sign in'}</Link>}
           </div>}
