@@ -87,10 +87,10 @@ drop policy if exists "Exchange listings are visible to owners and active commun
 create policy "Exchange listings are visible to owners and active community" on public.exchange_listings for select to authenticated using (status = 'active' or owner_id = auth.uid());
 drop policy if exists "Users create their own exchange listings" on public.exchange_listings;
 create policy "Users create their own exchange listings" on public.exchange_listings for insert to authenticated with check (owner_id = auth.uid());
+-- Listing state changes are server-controlled; the client currently needs only read/create access.
 drop policy if exists "Owners update their exchange listings" on public.exchange_listings;
-create policy "Owners update their exchange listings" on public.exchange_listings for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "Owners delete their exchange listings" on public.exchange_listings;
-create policy "Owners delete their exchange listings" on public.exchange_listings for delete to authenticated using (owner_id = auth.uid());
+revoke update, delete on public.exchange_listings from public, anon, authenticated;
 
 drop policy if exists "Participants read exchange proposals" on public.exchange_proposals;
 create policy "Participants read exchange proposals" on public.exchange_proposals for select to authenticated using (proposer_id = auth.uid() or exists (select 1 from public.exchange_listings l where l.id = listing_id and l.owner_id = auth.uid()));
@@ -162,7 +162,7 @@ end; $$;
 revoke all on function public.confirm_exchange_deal_received(uuid) from public;
 grant execute on function public.confirm_exchange_deal_received(uuid) to authenticated;
 
-grant select, insert, update, delete on public.exchange_listings to authenticated;
+grant select, insert on public.exchange_listings to authenticated;
 grant select, insert on public.exchange_proposals to authenticated;
 grant select on public.exchange_deals to authenticated;
 grant select, insert on public.exchange_reviews to authenticated;
@@ -202,6 +202,7 @@ set search_path = pg_catalog, public, pg_temp
 as $$
 declare v_deal public.exchange_deals%rowtype;
 begin
+ if auth.uid() is null then raise exception 'authentication_required'; end if;
  select * into v_deal from public.exchange_deals where id = p_deal_id for update;
  if not found or auth.uid() <> v_deal.owner_id then
   raise exception 'listing_owner_only_or_deal_not_found';
