@@ -153,3 +153,12 @@ Create a Supabase development branch for the pending migrations and validate sch
 - These AI source changes are on `feature/orchilife-exchange` only. Production Edge Function remains on deployed version 21 until a coordinated frontend + Edge Function release is approved; no production deployment was made.
 - GitHub Actions run `48501056697` (run #90) passed Build, ESLint, Typecheck, and dependency-audit report.
 - End-to-end AI behavior remains unverified until tested with a real Supabase user JWT and the configured Gemini API key.
+
+
+### AI integration checks and rollout compatibility — 2026-12-10
+- Added `scripts/check-ai-proxy-contract.mjs` and wired `npm run verify:ai-contract` into CI. The check verifies that every client proxy call declares an explicit action, each action is classified by the Edge Function for quota enforcement, the client/router model matches the server allowlist, JWT validation is present, and quota failures remain fail-closed.
+- The contract check passed in GitHub Actions run `48501722933` (run #100) and pull-request run `48501791542` (run #102), together with Build, ESLint, Typecheck, and dependency-audit report.
+- Production `gemini-proxy` is still version 21 and uses the legacy `gemini-3.6-flash` allowlist. The feature branch now defaults to `gemini-3.8-flash`; its Edge Function allowlist retains `gemini-3.6-flash` temporarily so cached clients remain compatible during a future coordinated rollout.
+- Updated the Founder system label to display `gemini-3.8-flash`.
+- Static integration checks pass, but no real Gemini request has been sent: the available Supabase tools expose function source/deployment, not a safe authenticated invocation using a user's JWT. Do not claim end-to-end AI acceptance until the founder runs the text and vision diagnostics and tests Scanner/Doctor/Assistant in a signed-in preview session.
+- Do not deploy the Edge Function alone: coordinate its rollout with the frontend, preserve both model IDs during transition, and confirm the configured Gemini API key can call `gemini-3.8-flash` first.
