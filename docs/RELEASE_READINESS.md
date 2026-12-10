@@ -22,6 +22,9 @@ Pull request: #1 → `main`
 - Добавлена отдельная загрузочная заглушка для lazy routes вместо пустого экрана.
 - Публичный профиль больше не закрыт общей авторизацией маршрута; приватность данных должна обеспечиваться RLS.
 - CORS для `gemini-proxy` расширен только на Vercel Preview-домены проекта OrchiLife.
+- AI-клиент больше не пытается вызывать Gemini без JWT: при отсутствии активной Supabase-сессии возвращается понятная локализованная ошибка входа. Это устраняет несоответствие между клиентом и обязательной серверной JWT-проверкой.
+- Исправлен синтаксис закрытия PL/pgSQL-функции `confirm_exchange_deal_received` в Exchange migration (`$`), который ранее делал миграцию неприменимой.
+- Включены еженедельные Dependabot PR для npm и GitHub Actions; в CI добавлен отчёт npm audit.
 - Убраны неявные `any` из слоя доступа к Exchange; типы запросов описаны явно.
 - В Exchange отправку объявления может инициировать владелец, а получение подтверждает адресат. Это соответствует текущей модели одной отправляемой позиции.
 
@@ -33,7 +36,7 @@ Pull request: #1 → `main`
 - Lint ранее падал из-за 10 правил `no-explicit-any` в `src/pages/Exchange.tsx`. После типизации Exchange Build и Lint прошли успешно на commit `55adbb7`; более поздние изменения затронули документацию и CI.
 - В CI добавлена отдельная команда `npm run typecheck` (`tsc -b --pretty false`), поскольку Vite build сам по себе не проверяет типы. Build, Lint и Typecheck прошли успешно на commit `1705b5a`; последующее изменение комментария в `App.tsx` не меняло логику.
 - Остались предупреждения ESLint, включая Fast Refresh exports и зависимость хука в PeopleList. Они не блокируют сборку, но требуют отдельной уборки.
-- В логе `npm ci` обнаружено 19 уязвимостей зависимостей: 11 moderate, 7 high, 1 critical. До релиза выполнить `npm audit`, определить прямые/транзитивные пакеты и обновлять адресно. Не запускать `npm audit fix --force` без анализа breaking changes.
+- `npm audit` на PR merge ref подтвердил 19 уязвимостей: 11 moderate, 7 high, 1 critical. Критическая — `cross-spawn` (транзитивная, доступно исправление в рамках текущего диапазона); high: `brace-expansion`, `js-yaml`, `source-map-js`, `vite`, `ws`, `react-router`/`react-router-dom`; high `zod` требует major-обновления до v4. У `@tailwindcss/typography` также отмечено исправление через major-обновление. Большинство остальных advisory имеют non-major fix. Dependabot включён; нужно принять и проверить адресные PR. Не запускать `npm audit fix --force` без анализа breaking changes.
 - В production bundle есть предупреждение о крупном чанке более 500 kB. Проверить lazy-loading тяжёлых экранов и разбить начальный bundle.
 
 ### 2. Supabase и безопасность
@@ -48,6 +51,7 @@ Pull request: #1 → `main`
 
 - Проверить наличие Edge Function secrets: `GEMINI_API_KEY` (или `GOOGLE_API_KEY`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 - Проверить фактическую доступность разрешённой модели `gemini-3.6-flash` для используемого API key и проекта; текущая строка модели в коде сама по себе не доказывает доступность модели.
+- Проверить тестовые AI-запросы с реальным Supabase JWT и Edge Function secrets; CI не может проверить доступность пользовательского аккаунта, секретов или Gemini API.
 - Пройти реальные сценарии chat, Doctor/analysis, identify, orchid scan, watering recommendation и vision с активной пользовательской сессией.
 - Проверить отображение исчерпания лимита, сетевых ошибок, таймаута и отсутствующей конфигурации.
 - Не включать MockProvider как незаметную замену реального AI в production.
