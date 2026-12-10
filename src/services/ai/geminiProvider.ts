@@ -48,23 +48,24 @@ export class GeminiProvider implements AIProvider {
   private async callProxy(payload: JsonRecord): Promise<ProxyResponse> {
     const startTime = Date.now();
     try {
-      // Get current Supabase session token if available
-      let authHeaderValue = '';
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          authHeaderValue = `Bearer ${session.access_token}`;
-        }
-      } catch {
-        // Fallback to anon mode
+      // Gemini proxy is authenticated-only and enforces per-user AI quotas.
+      // Never retry in anonymous mode: the Edge Function must receive a real user JWT.
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) {
+        throw new AIException({
+          provider: 'gemini',
+          status: 401,
+          code: 'UNAUTHENTICATED',
+          message: 'Войдите в аккаунт, чтобы пользоваться AI-функциями.',
+          retryable: false,
+          originalError: sessionError,
+        });
       }
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
       };
-      if (authHeaderValue) {
-        headers['Authorization'] = authHeaderValue;
-      }
 
       const res = await fetch(PROXY_URL, {
         method: 'POST',
