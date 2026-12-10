@@ -128,3 +128,9 @@ Create a Supabase development branch for the pending migrations and validate sch
 - The branch now includes matching migration `20261210055833_revoke_direct_admin_grant_validation.sql`. The migration version matches the live migration history.
 - Latest Vercel Preview for the feature branch was reported `Ready`: https://orchia-ai-git-feature-orchilife-exchange-orchiaai.vercel.app. This confirms preview deployment only, not production release or end-to-end feature acceptance.
 - The GitHub Actions workflow was adjusted to trigger on pushes to `feature/orchilife-exchange`; no run was returned for the latest commit at the time of this update, so current Build/Lint/Typecheck status must not be marked green.
+
+
+### Exchange access-control hardening — 2026-12-10
+- Removed direct client UPDATE/DELETE access to `exchange_listings`; the current UI only creates and reads listings, while state transitions are handled by SECURITY DEFINER lifecycle RPCs. Dropped the corresponding owner mutation policies and revoked table privileges from `PUBLIC`, `anon`, and `authenticated`.
+- Added an explicit `auth.uid() IS NOT NULL` check to `mark_exchange_deal_dispatched()` before owner validation, closing the NULL-comparison edge case.
+- These changes are in the feature migration only; do not apply to production until the full Exchange migration has been tested on staging.
