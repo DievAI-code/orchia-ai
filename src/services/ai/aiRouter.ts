@@ -9,7 +9,7 @@ export class AIRouter {
   private currentPreference: AIProviderType = 'auto';
 
   constructor() {
-    this.gemini = new GeminiProvider('gemini-3.6-flash');
+    this.gemini = new GeminiProvider('gemini-3.8-flash');
     this.mock = new MockProvider();
   }
 
