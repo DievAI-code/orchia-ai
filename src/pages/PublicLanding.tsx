@@ -16,6 +16,7 @@ export default function PublicLanding() {
   const ru = language === 'ru';
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<PaymentSettings | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [amount, setAmount] = useState('300');
   const [requestedAccess, setRequestedAccess] = useState<PaymentRequest['requested_access']>('support_only');
   const [message, setMessage] = useState('');
@@ -24,9 +25,11 @@ export default function PublicLanding() {
 
   useEffect(() => {
     if (!open) return;
+    setSettingsLoaded(false);
     paymentService.publicSettings()
       .then(setSettings)
-      .catch(() => setMessage(ru ? 'Не удалось загрузить реквизиты.' : 'Could not load payment details.'));
+      .catch(() => setMessage(ru ? 'Не удалось загрузить реквизиты.' : 'Could not load payment details.'))
+      .finally(() => setSettingsLoaded(true));
   }, [open, ru]);
 
   const createRequest = async () => {
@@ -96,7 +99,7 @@ export default function PublicLanding() {
             </div>
             <p className="text-sm text-[#b6c9bd]">{ru ? 'После проверки перевода администратор отметит поддержку. Если вы запросили доступ к AI-функциям, администратор рассмотрит его отдельно и откроет нужные возможности.' : 'After verifying the transfer, an administrator will record the support. If you requested AI access, it will be reviewed and enabled separately.'}</p>
           </div> : <div className="mt-5 space-y-4">
-            {settings ? <div className="rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-[#c8d5cb]">{ru ? 'Получатель' : 'Recipient'}: {settings.recipient_name}<p className="mt-1">{ru ? 'Перевод по СБП на номер телефона будет показан после создания заявки.' : 'The SBP phone number will be shown after creating your request.'}</p></div> : <p className="text-sm text-[#b6c9bd]">{ru ? 'Загружаем реквизиты…' : 'Loading payment details…'}</p>}
+            {settings ? <div className="rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-[#c8d5cb]">{ru ? 'Получатель' : 'Recipient'}: {settings.recipient_name}<p className="mt-1">{ru ? 'Перевод по СБП на номер телефона будет показан после создания заявки.' : 'The SBP phone number will be shown after creating your request.'}</p></div> : <p className="text-sm text-[#b6c9bd]">{settingsLoaded ? (ru ? 'Приём поддержки временно отключён.' : 'Support is temporarily unavailable.') : (ru ? 'Загружаем реквизиты…' : 'Loading payment details…')}</p>}
             <label className="block text-sm">{ru ? 'Сумма поддержки, ₽' : 'Support amount, RUB'}
               <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className="mt-1 w-full rounded-xl border border-white/15 bg-black/20 px-4 py-3 text-white outline-none focus:border-[#d8b783]" placeholder="300" />
             </label>
@@ -106,7 +109,7 @@ export default function PublicLanding() {
               </select>
             </label>
             <p className="text-xs text-[#91a99a]">{ru ? 'Запрос доступа не означает автоматическое включение платных функций. После проверки перевода администратор вручную откроет согласованные возможности.' : 'An access request does not automatically unlock paid features. An administrator reviews the transfer and manually enables approved features.'}</p>
-            <button disabled={busy || !settings?.enabled} onClick={createRequest} className="w-full rounded-xl bg-[#c6a36b] px-5 py-3 font-semibold text-[#17251d] disabled:cursor-not-allowed disabled:opacity-50">{busy ? (ru ? 'Создаём заявку…' : 'Creating request…') : user ? (ru ? 'Создать заявку и получить номер СБП' : 'Create request and get SBP number') : (ru ? 'Войти для создания заявки' : 'Sign in to create a request')}</button>
+            <button disabled={busy || !settingsLoaded || !settings?.enabled} onClick={createRequest} className="w-full rounded-xl bg-[#c6a36b] px-5 py-3 font-semibold text-[#17251d] disabled:cursor-not-allowed disabled:opacity-50">{busy ? (ru ? 'Создаём заявку…' : 'Creating request…') : user ? (ru ? 'Создать заявку и получить номер СБП' : 'Create request and get SBP number') : (ru ? 'Войти для создания заявки' : 'Sign in to create a request')}</button>
             {!user && <Link to="/auth" className="block text-center text-sm text-[#d8b783]">{ru ? 'Перейти ко входу' : 'Go to sign in'}</Link>}
           </div>}
           {message && <p className="mt-4 text-sm text-[#d8b783]">{message}</p>}
