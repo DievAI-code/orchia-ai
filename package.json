@@ -9,7 +9,8 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "typecheck": "tsc -b --pretty false",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:ai-contract": "node scripts/check-ai-proxy-contract.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.18.0",
