@@ -7,9 +7,6 @@ import { paymentService, type PaymentRequest, type PaymentSettings } from '@/ser
 
 const accessOptions = [
   { value: 'support_only', ru: 'Просто поддержать проект', en: 'Support the project only' },
-  { value: 'assistant', ru: 'Запросить доступ к AI Assistant', en: 'Request AI Assistant access' },
-  { value: 'doctor', ru: 'Запросить доступ к AI Doctor', en: 'Request AI Doctor access' },
-  { value: 'scanner', ru: 'Запросить доступ к AI Scanner', en: 'Request AI Scanner access' },
   { value: 'all_ai', ru: 'Запросить доступ ко всем AI-функциям', en: 'Request access to all AI features' },
 ] as const;
 
