@@ -277,3 +277,25 @@
 @media (prefers-reduced-motion:reduce) {
   .auth-layout { animation:none; }
 }
+
+
+/* Auth responsive polish: keep brand and locale control on separate rows */
+@media (max-width:1023px) {
+  .auth-language-desktop { display:none; }
+  .auth-layout { gap:1.25rem; }
+  .auth-panel { width:100%; }
+  .auth-panel > div:first-child { margin-bottom:1.15rem; }
+}
+@media (max-width:640px) {
+  .orchia-auth-page {
+    min-height:100svh;
+    padding:1.25rem 1rem 2rem;
+    background-position:58% center;
+  }
+  .auth-layout { max-width:30rem; }
+  .auth-panel { max-width:100%; }
+  .orchia-auth-card { border-radius:1.4rem; }
+  .orchia-auth-card > .space-y-6 { padding:1.35rem; }
+  .auth-input-wrap .liquid-input { min-height:3.25rem; font-size:1rem; }
+  .orchia-auth-card .orchia-gradient-btn { min-height:3.35rem; }
+}
