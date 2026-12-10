@@ -239,6 +239,7 @@ Return ONLY valid JSON matching this schema:
 }`;
 
     const res = await this.callProxy({
+      action: 'identify',
       contents: [
         {
           role: 'user',
@@ -533,6 +534,7 @@ Return ONLY valid JSON:
 }`;
 
     const res = await this.callProxy({
+      action: 'analyze',
       contents: [
         {
           role: 'user',
@@ -591,6 +593,7 @@ Return ONLY valid JSON:
 }`;
 
     const res = await this.callProxy({
+      action: 'generate-care-plan',
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         responseMimeType: 'application/json',
