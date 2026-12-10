@@ -30,14 +30,17 @@ const queryClient = new QueryClient({
   },
 });
 
-const RouteLoading = () => (
-  <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
-    <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--visual-glass)] px-5 py-4 text-sm text-[var(--text-muted)] shadow-lg">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-warm)] border-t-transparent" />
-      <span>Загрузка раздела…</span>
+const RouteLoading = () => {
+  const { language } = useTranslation();
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--visual-glass)] px-5 py-4 text-sm text-[var(--text-muted)] shadow-lg">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-warm)] border-t-transparent" />
+        <span>{language === 'ru' ? 'Загрузка раздела…' : 'Loading section…'}</span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
