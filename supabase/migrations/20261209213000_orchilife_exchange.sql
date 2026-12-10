@@ -119,9 +119,10 @@ drop policy if exists "Reporters read their own reports" on public.exchange_repo
 create policy "Reporters read their own reports" on public.exchange_reports for select to authenticated using (reporter_id = auth.uid());
 
 create or replace function public.accept_exchange_proposal(p_proposal_id uuid) returns uuid
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_proposal public.exchange_proposals%rowtype; v_listing public.exchange_listings%rowtype; v_deal_id uuid;
 begin
+ if auth.uid() is null then raise exception 'authentication_required'; end if;
  select * into v_proposal from public.exchange_proposals where id = p_proposal_id and status = 'pending' for update;
  if not found then raise exception 'proposal_not_available'; end if;
  select * into v_listing from public.exchange_listings where id = v_proposal.listing_id and status = 'active' for update;
@@ -138,9 +139,10 @@ revoke all on function public.accept_exchange_proposal(uuid) from public;
 grant execute on function public.accept_exchange_proposal(uuid) to authenticated;
 
 create or replace function public.confirm_exchange_deal_received(p_deal_id uuid) returns text
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_deal public.exchange_deals%rowtype;
 begin
+ if auth.uid() is null then raise exception 'authentication_required'; end if;
  select * into v_deal from public.exchange_deals where id = p_deal_id for update;
  if not found or auth.uid() <> v_deal.proposer_id then
   raise exception 'recipient_only_or_deal_not_found';
@@ -170,10 +172,11 @@ create or replace function public.decline_exchange_proposal(p_proposal_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare v_listing_id uuid;
 begin
+ if auth.uid() is null then raise exception 'authentication_required'; end if;
  select listing_id into v_listing_id
  from public.exchange_proposals
  where id = p_proposal_id and status = 'pending'
@@ -195,7 +198,7 @@ create or replace function public.mark_exchange_deal_dispatched(p_deal_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare v_deal public.exchange_deals%rowtype;
 begin
