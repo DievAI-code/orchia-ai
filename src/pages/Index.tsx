@@ -956,7 +956,7 @@ export default function Index() {
       }]);
       const res = await aiRouter.chat(chatMessages, planContext, language, (chunk) => {
         setDoctorMsgs((prev) => prev.map((message) =>
-          message.id === assistantId ? { ...message, content: message.content + chunk } : message
+          message.id === assistantId ? { ...message, content: replace ? chunk : message.content + chunk } : message
         ));
       });
       setDoctorMsgs((prev) => prev.map((message) =>
@@ -1041,7 +1041,7 @@ export default function Index() {
         language,
         (chunk) => {
           setMessages((prev) => prev.map((message) =>
-            message.id === assistantId ? { ...message, content: message.content + chunk } : message
+            message.id === assistantId ? { ...message, content: replace ? chunk : message.content + chunk } : message
           ));
         }
       );
