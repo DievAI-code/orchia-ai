@@ -95,7 +95,22 @@ revoke update, delete on public.exchange_listings from public, anon, authenticat
 drop policy if exists "Participants read exchange proposals" on public.exchange_proposals;
 create policy "Participants read exchange proposals" on public.exchange_proposals for select to authenticated using (proposer_id = auth.uid() or exists (select 1 from public.exchange_listings l where l.id = listing_id and l.owner_id = auth.uid()));
 drop policy if exists "Users create exchange proposals" on public.exchange_proposals;
-create policy "Users create exchange proposals" on public.exchange_proposals for insert to authenticated with check (proposer_id = auth.uid() and exists (select 1 from public.exchange_listings l where l.id = listing_id and l.status = 'active' and l.owner_id <> auth.uid()));
+create policy "Users create exchange proposals" on public.exchange_proposals for insert to authenticated with check (
+ proposer_id = auth.uid()
+ and exists (
+  select 1 from public.exchange_listings l
+  where l.id = listing_id and l.status = 'active' and l.owner_id <> auth.uid()
+ )
+ and (
+  offered_listing_id is null
+  or exists (
+   select 1 from public.exchange_listings offered
+   where offered.id = offered_listing_id
+    and offered.owner_id = auth.uid()
+    and offered.status = 'active'
+  )
+ )
+);
 -- Proposal status changes are performed only by narrowly scoped RPCs.
 drop policy if exists "Proposal participants update proposals" on public.exchange_proposals;
 
