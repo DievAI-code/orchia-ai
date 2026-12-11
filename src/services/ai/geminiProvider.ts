@@ -295,7 +295,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       contents: formattedContents,
       generationConfig: {
         temperature: 0.7,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 4096,
       },
     });
 
