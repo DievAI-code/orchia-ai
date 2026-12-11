@@ -88,16 +88,18 @@ export async function searchOrchidKnowledge(query: string): Promise<OrchidKnowle
 
   // Run independent exact-match tiers together, but retain deterministic
   // priority when selecting a result.
-  const [byScientific, bySpeciesName, bySynonym, genusCandidates] = await Promise.all([
-    findSpeciesByExact('scientific_name', q),
-    findSpeciesByExact('species_name', q),
-    findSpeciesBySynonym(q),
-    findSpeciesByExactGenus(q),
-  ]);
-  if (byScientific) return enrichSpecies(byScientific, 'scientific_name');
-  if (bySpeciesName) return enrichSpecies(bySpeciesName, 'species_name');
-  if (bySynonym) return enrichSpecies(bySynonym, 'synonym');
-  if (genusCandidates?.length) return enrichGenus(genusCandidates);
+  if (tokenize(q).length <= 2) {
+    const [byScientific, bySpeciesName, bySynonym, genusCandidates] = await Promise.all([
+      findSpeciesByExact('scientific_name', q),
+      findSpeciesByExact('species_name', q),
+      findSpeciesBySynonym(q),
+      findSpeciesByExactGenus(q),
+    ]);
+    if (byScientific) return enrichSpecies(byScientific, 'scientific_name');
+    if (bySpeciesName) return enrichSpecies(bySpeciesName, 'species_name');
+    if (bySynonym) return enrichSpecies(bySynonym, 'synonym');
+    if (genusCandidates?.length) return enrichGenus(genusCandidates);
+  }
 
   // Natural-language questions often contain a plant name plus care words.
   // Search a few meaningful name candidates exactly before broad problem search.
