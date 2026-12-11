@@ -255,7 +255,7 @@ export default function Index() {
   const [editName, setEditName] = useState('');
   const [editNickname, setEditNickname] = useState('');
   const [editBio, setEditBio] = useState('');
-  const [editVisibility, setEditVisibility] = useState<'public' | 'private'>('public');
+  const [editVisibility, setEditVisibility] = useState<'public' | 'limited' | 'private'>('limited');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
 
   const profileName = profileRow?.name || displayName;
@@ -304,7 +304,7 @@ export default function Index() {
     setEditName(row.name ?? '');
     setEditNickname(row.nickname ?? '');
     setEditBio(row.bio ?? '');
-    setEditVisibility(row.visibility === 'private' ? 'private' : 'public');
+    setEditVisibility(row.profile_visibility ?? (row.visibility === 'private' ? 'private' : 'limited'));
     setNicknameError(null);
   };
 
@@ -344,7 +344,7 @@ export default function Index() {
         nickname: nicknameToSave,
         bio: editBio.trim() || null,
         avatar_url: profileRow.avatar_url,
-        visibility: editVisibility,
+        profile_visibility: editVisibility,
       });
 
       if (result.ok) {
@@ -368,6 +368,27 @@ export default function Index() {
   };
 
   const [selectedPlant, setSelectedPlant] = useState<OrchidPlant | null>(null);
+  const [selectedPlantIsPublic, setSelectedPlantIsPublic] = useState(true);
+  const [isSavingPlantVisibility, setIsSavingPlantVisibility] = useState(false);
+
+  useEffect(() => {
+    if (!selectedPlant?.id) return;
+    let active = true;
+    supabase.from('plants').select('is_public').eq('id', selectedPlant.id).maybeSingle()
+      .then(({ data }) => { if (active && data) setSelectedPlantIsPublic(data.is_public); });
+    return () => { active = false; };
+  }, [selectedPlant?.id]);
+
+  const handleTogglePlantVisibility = async () => {
+    if (!selectedPlant || isSavingPlantVisibility) return;
+    const nextValue = !selectedPlantIsPublic;
+    setIsSavingPlantVisibility(true);
+    const { error } = await supabase.from('plants').update({ is_public: nextValue }).eq('id', selectedPlant.id);
+    setIsSavingPlantVisibility(false);
+    if (error) { showError(t('plant.visibility.saveError')); return; }
+    setSelectedPlantIsPublic(nextValue);
+    showSuccess(t(nextValue ? 'plant.visibility.publicSaved' : 'plant.visibility.privateSaved'));
+  };
 
   // Open the watering schedule for a specific plant (uses the real plant.id).
   const handleOpenWatering = (p: OrchidPlant) => {
@@ -1820,6 +1841,16 @@ export default function Index() {
                     </div>
                   </div>
 
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/40 p-4 mb-5">
+                    <div className="flex items-center gap-2 text-sm text-white">
+                      {selectedPlantIsPublic ? <Globe className="w-4 h-4 text-emerald-300" /> : <Lock className="w-4 h-4 text-amber-300" />}
+                      <span>{t(selectedPlantIsPublic ? 'plant.visibility.public' : 'plant.visibility.private')}</span>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={handleTogglePlantVisibility} disabled={isSavingPlantVisibility} className="rounded-xl">
+                      {isSavingPlantVisibility ? t('common.saving') : t(selectedPlantIsPublic ? 'plant.visibility.makePrivate' : 'plant.visibility.makePublic')}
+                    </Button>
+                  </div>
+
                   {(() => {
                     const score = selectedPlant.health_score ?? 0;
                     const emotional =
@@ -3096,7 +3127,7 @@ export default function Index() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs text-slate-400">{t('profile.visible')}</label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <button
                           type="button"
                           onClick={() => setEditVisibility('public')}
@@ -3110,6 +3141,20 @@ export default function Index() {
                             <Globe className="w-3.5 h-3.5" /> {t('profile.visibility.public')}
                           </span>
                           <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.publicDesc')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditVisibility('limited')}
+                          className={`rounded-2xl p-3 text-left border transition-colors ${
+                            editVisibility === 'limited'
+                              ? 'border-orchia-turquoise bg-orchia-turquoise/10'
+                              : 'border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="text-sm font-bold text-white flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5" /> {t('profile.visibility.limited')}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.limitedDesc')}</span>
                         </button>
                         <button
                           type="button"
@@ -3157,9 +3202,9 @@ export default function Index() {
                       <ProfileRow icon={Feather} label={t('profile.bio')} value={profileRow.bio} />
                     ) : null}
                     <ProfileRow
-                      icon={profileRow?.visibility === 'private' ? Lock : Globe}
+                      icon={(profileRow?.profile_visibility ?? profileRow?.visibility) === 'private' ? Lock : (profileRow?.profile_visibility === 'limited' ? Users : Globe)}
                       label={t('profile.visible')}
-                      value={profileRow?.visibility === 'private' ? t('profile.visibility.private') : t('profile.visibility.public')}
+                      value={t(`profile.visibility.${profileRow?.profile_visibility ?? (profileRow?.visibility === 'private' ? 'private' : 'limited')}`)}
                     />
                     <ProfileRow icon={LogOut} label={t('profile.email')} value={displayEmail} />
                   </div>
