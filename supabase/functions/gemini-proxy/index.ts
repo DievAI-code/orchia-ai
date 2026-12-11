@@ -30,6 +30,7 @@ const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
 // Strict whitelist of Gemini models allowed through the proxy.
 // Keep the previous model temporarily for cached production clients during rollout.
 const ALLOWED_MODELS = new Set([
+  'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.6-flash',
 ]);
@@ -603,7 +604,12 @@ serve(async (req: Request) => {
                 maxOutputTokens: Math.max(4096, originalMaxOutputTokens),
               };
               const retryBody: JsonRecord = { ...streamBody, generationConfig: retryConfig };
-              const retryModels = [...new Set([model, model === 'gemini-3.6-flash' ? 'gemini-3.8-flash' : 'gemini-3.6-flash'])];
+              const retryModels = [...new Set([
+                model,
+                ...(model === 'gemini-3.5-flash-lite'
+                  ? ['gemini-3.6-flash', 'gemini-3.8-flash']
+                  : [model === 'gemini-3.6-flash' ? 'gemini-3.8-flash' : 'gemini-3.6-flash']),
+              ])];
               let recovered: { text: string; model: string } | null = null;
 
               for (const retryModel of retryModels) {
@@ -709,7 +715,7 @@ serve(async (req: Request) => {
 
         // Prefer the alternate stable Flash model before retrying Gemini 3.8,
         // which has recently returned repeated 503/high-demand errors.
-        const fallbackModels = model === 'gemini-3.8-flash'
+        const fallbackModels = model === 'gemini-3.5-flash-lite' || model === 'gemini-3.8-flash'
           ? ['gemini-3.6-flash', 'gemini-3.8-flash']
           : [model, 'gemini-3.8-flash'];
         let fallback: { text: string; model: string } | null = null;
