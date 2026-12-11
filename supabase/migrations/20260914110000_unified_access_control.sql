@@ -106,14 +106,14 @@ create or replace function public.is_follower(u uuid, target uuid)
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog, public
-as $
+as $$
   select auth.uid() is not null
     and u = auth.uid()
     and exists (
       select 1 from public.follows f
       where f.follower_id = auth.uid() and f.following_id = target
     );
-$;
+$$;
 revoke all on function public.is_follower(uuid, uuid) from public, anon;
 grant execute on function public.is_follower(uuid, uuid) to authenticated;
 
