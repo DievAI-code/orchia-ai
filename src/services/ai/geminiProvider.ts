@@ -287,14 +287,17 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       };
     });
 
-    const chatModel = 'gemini-3.6-flash';
+    // Use the current Flash model for interactive chat. LOW thinking reduces
+    // first-token latency for routine care questions while preserving the
+    // separate, deeper settings used by diagnostic and scanner workflows.
+    const chatModel = 'gemini-3.8-flash';
     const res = await this.callProxyStream({
       model: chatModel,
       action: 'chat',
       systemInstruction: systemPrompt,
       contents: formattedContents,
       generationConfig: {
-        temperature: 0.7,
+        thinkingConfig: { thinkingLevel: 'LOW' },
         maxOutputTokens: 4096,
       },
     });
