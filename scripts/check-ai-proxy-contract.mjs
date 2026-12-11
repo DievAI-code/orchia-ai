@@ -26,18 +26,21 @@ assert.ok(serverModels.includes("'" + clientModel + "'") || serverModels.include
 
 assert.ok(client.includes('supabase.auth.getSession()'), 'Proxy requests must require an authenticated Supabase session.');
 assert.ok(client.includes('access_token') && client.includes('Authorization'), 'Proxy requests must forward the user JWT.');
+assert.ok(client.includes("const chatModel = 'gemini-3.6-flash'"), 'Chat must use the less-congested stable Flash model.');
+assert.ok(client.includes('maxOutputTokens: 2048'), 'Chat must have enough output tokens to finish complete answers.');
 assert.ok(proxy.includes('authClient.auth.getUser(token)'), 'Edge Function must validate the user JWT.');
 assert.ok(proxy.includes("adminDb.rpc('consume_ai_usage'"), 'Edge Function must reserve AI usage server-side.');
 assert.ok(proxy.includes("code: 'USAGE_CHECK_FAILED'"), 'Quota RPC errors must fail closed.');
 assert.ok(proxy.includes('Array.isArray(data) ? data[0] : data'), 'Quota RPC must accept the one-row RETURNS TABLE result.');
 assert.ok(proxy.includes("if (action === 'chat' && stream === true)"), 'Streaming chat route must exist.');
-assert.ok(proxy.includes('requestGenerateContent(model)'), 'Streaming chat must fall back to non-streaming generation.');
-assert.ok(proxy.includes("requestGenerateContent('gemini-3.6-flash')"), 'Streaming chat must have a stable secondary model fallback.');
+assert.ok(proxy.includes('for (const fallbackModel of [...new Set(fallbackModels)])'), 'Streaming chat must try an ordered set of fallback models.');
+assert.ok(proxy.includes("? ['gemini-3.6-flash', 'gemini-3.8-flash']"), 'Streaming chat must prefer Gemini 3.6 when Gemini 3.8 is overloaded.');
 assert.ok(proxy.includes('chat fallback succeeded'), 'Fallback path must emit a safe success diagnostic.');
 
 const app = fs.readFileSync('src/pages/Index.tsx', 'utf8');
 assert.ok(app.includes('siteStatsService.getPublicStats()'), 'Authenticated app must load public site statistics.');
 assert.ok(app.includes('siteStats.onlineUsers'), 'Authenticated app must render the online count.');
+assert.ok(app.includes('needsOrchidKnowledge'), 'Knowledge retrieval must be skipped for unrelated/general chat messages.');
 
 console.log('AI proxy contract: PASS');
 console.log('Validated ' + new Set(clientCalls).size + ' client actions: ' + [...new Set(clientCalls)].join(', '));
