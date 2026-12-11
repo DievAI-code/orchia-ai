@@ -788,6 +788,7 @@ export type Database = {
           name: string | null
           nickname: string | null
           plan: string | null
+          last_seen_at: string | null
           updated_at: string | null
           visibility: string
         }
@@ -800,6 +801,7 @@ export type Database = {
           name?: string | null
           nickname?: string | null
           plan?: string | null
+          last_seen_at?: string | null
           updated_at?: string | null
           visibility?: string
         }
@@ -812,6 +814,7 @@ export type Database = {
           name?: string | null
           nickname?: string | null
           plan?: string | null
+          last_seen_at?: string | null
           updated_at?: string | null
           visibility?: string
         }
@@ -955,6 +958,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_site_stats: {
+        Args: never
+        Returns: { registered_users: number; online_users: number; new_users_30d: number }[]
+      }
+      ping_user_presence: { Args: never; Returns: undefined }
       admin_founder_status: {
         Args: never
         Returns: {
