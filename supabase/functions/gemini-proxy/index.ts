@@ -120,7 +120,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt } = payload;
+    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt, stream } = payload;
 
     // =====================================================================
     // REQUIRED authentication: no anonymous access to Gemini.
@@ -504,6 +504,38 @@ serve(async (req: Request) => {
         }),
         { status: 400, headers: buildCorsHeaders() }
       );
+    }
+
+    if (action === 'chat' && stream === true) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`;
+      const streamBody: JsonRecord = { contents };
+      if (systemInstruction) {
+        streamBody.systemInstruction = { parts: [{ text: typeof systemInstruction === 'string' ? systemInstruction.slice(0, MAX_PROMPT_LENGTH) : systemInstruction }] };
+      }
+      if (generationConfig) streamBody.generationConfig = generationConfig;
+
+      const streamRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(streamBody),
+      });
+      if (!streamRes.ok) {
+        const rawError = await streamRes.text();
+        let errData: unknown = null;
+        try { errData = rawError ? JSON.parse(rawError) : null; } catch { errData = null; }
+        const gErr = isJsonRecord(errData) && isJsonRecord(errData.error) ? errData.error : null;
+        const safeReason = typeof gErr?.message === 'string' ? gErr.message.slice(0, 300) : 'AI service temporarily unavailable';
+        return new Response(JSON.stringify({
+          success: false, provider: 'gemini', model,
+          error: { status: streamRes.status, code: streamRes.status === 429 ? 'RATE_LIMITED' : 'AI_ERROR', message: safeReason },
+        }), { status: streamRes.status, headers: buildCorsHeaders() });
+      }
+      const streamHeaders = buildCorsHeaders({
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
+      });
+      return new Response(streamRes.body, { status: 200, headers: streamHeaders });
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
