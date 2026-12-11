@@ -310,8 +310,11 @@ create policy post_comments_insert_own on public.post_comments
   with check (
     auth.uid() = user_id
     and exists (
+      -- The parent post SELECT policy enforces public/follower/private visibility.
+      -- This permits comments on posts the current user can actually read,
+      -- rather than incorrectly restricting comments to the post owner.
       select 1 from public.posts ps
-      where ps.id = post_comments.post_id and ps.user_id = auth.uid()
+      where ps.id = post_comments.post_id
     )
   );
 
