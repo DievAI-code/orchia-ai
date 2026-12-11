@@ -305,7 +305,7 @@ serve(async (req: Request) => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
       const parts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
 
-      const callGemini = async (promptText: string) => {
+      const callGemini = async (promptText: string, maxOutputTokens: number) => {
         if (!promptText || !promptText.trim()) {
           throw new Error('Missing promptText');
         }
@@ -315,7 +315,7 @@ serve(async (req: Request) => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: localParts }],
-            generationConfig: generationConfig ?? { temperature: 0.2 },
+            generationConfig: { ...(isJsonRecord(generationConfig) ? generationConfig : { temperature: 0.2 }), maxOutputTokens },
           }),
         });
         const rawBody = await res.text();
@@ -339,7 +339,7 @@ serve(async (req: Request) => {
       };
 
       // STAGE 1 — ORCHID GATE. Never identifies species, never uses KB.
-      const gateText = await callGemini(String(gatePrompt ?? ''));
+      const gateText = await callGemini(String(gatePrompt ?? ''), 128);
 
       // STAGE 2 — full diagnostic ONLY when the gate confirmed an orchid.
       let scanText: string | null = null;
@@ -372,7 +372,7 @@ serve(async (req: Request) => {
 
       if (gateObj?.is_orchid === true) {
         console.log('[orchid-scan] stage2=started');
-        scanText = await callGemini(String(scanPrompt ?? ''));
+        scanText = await callGemini(String(scanPrompt ?? ''), 1536);
         console.log(`[orchid-scan] stage2_text_len=${String(scanText || '').length}`);
       } else {
         console.log('[orchid-scan] stage2=skipped (gate not orchid)');
