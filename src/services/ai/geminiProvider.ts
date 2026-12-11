@@ -163,7 +163,17 @@ export class GeminiProvider implements AIProvider {
           if (!raw || raw === '[DONE]') continue;
           try {
             const item: unknown = JSON.parse(raw);
-            if (!isJsonRecord(item) || !Array.isArray(item.candidates)) continue;
+            if (!isJsonRecord(item)) continue;
+            if (typeof item.orchilifeReplaceText === 'string' && item.orchilifeReplaceText.trim()) {
+              fullText = item.orchilifeReplaceText;
+              onChunk?.(fullText, true);
+              continue;
+            }
+            if (item.orchilifeIncomplete === true) {
+              console.warn('[OrchiLife AI] The stream ended early and automatic recovery was unavailable.');
+              continue;
+            }
+            if (!Array.isArray(item.candidates)) continue;
             const candidate = isJsonRecord(item.candidates[0]) ? item.candidates[0] : null;
             const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
             const parts = content && Array.isArray(content.parts) ? content.parts : [];
