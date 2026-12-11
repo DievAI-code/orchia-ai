@@ -52,7 +52,7 @@ export class AIRouter {
     }
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext, language?: string, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, language?: string, onChunk?: (chunk: string, replace?: boolean) => void): Promise<AIProviderResponse<string>> {
     return this.executeWithFallback('chat', (p) => p.chat(messages, plantContext, onChunk));
   }
 
