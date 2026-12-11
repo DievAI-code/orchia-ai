@@ -46,7 +46,7 @@ assert.ok(knowledge.includes('Promise.all(['), 'Independent exact knowledge look
 assert.ok(knowledge.includes('extractNameCandidates(q)'), 'Natural-language questions must extract likely orchid-name tokens.');
 assert.ok(knowledge.includes('KNOWLEDGE_QUERY_STOP_WORDS'), 'Care/question words must be excluded from name candidates.');
 assert.ok(knowledge.includes('meaningfulTokens.map(async'), 'Independent problem-token lookups must run concurrently.');
-assert.ok(knowledge.includes('tokenize(q).length <= 2'), 'Broad description fallback must not scan full natural-language questions.');
+assert.ok(knowledge.includes("/^[A-Z][a-z]+$/.test(q)"), 'Fuzzy description fallback must be limited to a single capitalized Latin genus.');
 
 const app = fs.readFileSync('src/pages/Index.tsx', 'utf8');
 assert.ok(app.includes('[ORCHILIFE AI] knowledge retrieval ms='), 'Client must log safe knowledge-retrieval timing.'); 
