@@ -159,6 +159,7 @@ export const socialService = {
       nickname: string | null;
       bio: string | null;
       avatar_url: string | null;
+      profile_visibility: ProfileVisibilityLevel;
     };
     const profilesQuery = supabase.from('profiles') as unknown as {
       select: (columns: string) => {
@@ -171,7 +172,7 @@ export const socialService = {
       };
     };
     const { data, error } = await profilesQuery
-      .select('id, name, nickname, bio, avatar_url')
+      .select('id, name, nickname, bio, avatar_url, profile_visibility')
       .in('profile_visibility', ['public', 'limited'])
       .limit(EXPLORE_PROFILES_LIMIT);
 
@@ -181,7 +182,8 @@ export const socialService = {
       name: p.name,
       nickname: p.nickname,
       bio: p.bio,
-      avatar_url: p.avatar_url,
+      avatar_url: p.profile_visibility === 'limited' ? null : p.avatar_url,
+      bio: p.profile_visibility === 'limited' ? null : p.bio,
       publicPlantCount: 0,
     }));
   },
@@ -193,7 +195,7 @@ export const socialService = {
     const { data, error } = await supabase
       .from('plants')
       .select('id, name, species, genus, variety, bloom_status, cover_image_url, user_id')
-      .eq('visibility', 'public')
+      .eq('is_public', true)
       .limit(120);
 
     if (error) throw error;
@@ -238,7 +240,7 @@ export const socialService = {
 
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, name, nickname, bio, avatar_url')
+      .select('id, name, nickname, bio, avatar_url, profile_visibility')
       .eq('nickname', normalized)
       .maybeSingle();
 
@@ -251,8 +253,8 @@ export const socialService = {
       id: data.id,
       name: data.name,
       nickname: data.nickname,
-      bio: data.bio,
-      avatar_url: data.avatar_url,
+      bio: data.profile_visibility === 'limited' ? null : data.bio,
+      avatar_url: data.profile_visibility === 'limited' ? null : data.avatar_url,
       publicPlantCount,
     };
   },
@@ -274,6 +276,7 @@ export const socialService = {
       .from('plants')
       .select('id, name, species, genus, variety, bloom_status, cover_image_url, user_id')
       .eq('user_id', userId)
+      .eq('is_public', true)
       .limit(100);
     if (error) throw error;
     return (data ?? []).map((p): PublicPlant => ({
