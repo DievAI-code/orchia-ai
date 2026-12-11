@@ -304,7 +304,7 @@ export default function Index() {
     setEditName(row.name ?? '');
     setEditNickname(row.nickname ?? '');
     setEditBio(row.bio ?? '');
-    setEditVisibility(row.profile_visibility ?? (row.visibility === 'private' ? 'private' : 'limited'));
+    setEditVisibility(row.profile_visibility === 'public' || row.profile_visibility === 'private' ? row.profile_visibility : 'limited');
     setNicknameError(null);
   };
 
