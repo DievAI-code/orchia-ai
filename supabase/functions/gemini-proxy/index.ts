@@ -630,10 +630,10 @@ serve(async (req: Request) => {
 
               if (recovered) {
                 // Client replaces the partial stream with the recovered complete answer.
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeReplaceText: recovered.text })}\\n\\n`));
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeReplaceText: recovered.text })}\n\n`));
                 console.log(`[gemini-proxy] chat completion recovered model=${recovered.model} originalFinishReason=${finishReason ?? 'missing'}`);
               } else {
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeIncomplete: true })}\\n\\n`));
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeIncomplete: true })}\n\n`));
                 console.log(`[gemini-proxy] chat completion recovery unavailable finishReason=${finishReason ?? 'missing'}`);
               }
             }
