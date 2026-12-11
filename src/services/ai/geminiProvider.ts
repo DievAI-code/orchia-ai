@@ -275,7 +275,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       };
     });
 
-    const res = await this.callProxy({
+    const res = await this.callProxyStream({
       action: 'chat',
       systemInstruction: systemPrompt,
       contents: formattedContents,
