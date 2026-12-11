@@ -15,10 +15,22 @@ const ALLOWED_ORIGINS = new Set([
   'https://orchia-ai.vercel.app',
 ]);
 
-const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.6-flash';
+function isAllowedOrchiLifePreviewOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === 'https:' &&
+      /^orchia-ai(?:-[a-z0-9-]+)?-orchiaai\.vercel\.app$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
 
 // Strict whitelist of Gemini models allowed through the proxy.
+// Keep the previous model temporarily for cached production clients during rollout.
 const ALLOWED_MODELS = new Set([
+  'gemini-3.8-flash',
   'gemini-3.6-flash',
 ]);
 
@@ -34,7 +46,7 @@ serve(async (req: Request) => {
 
   // Resolve CORS origin: only allow listed origins (no wildcard).
   const requestOrigin = req.headers.get('Origin');
-  const isAllowedOrigin = !requestOrigin || ALLOWED_ORIGINS.has(requestOrigin);
+  const isAllowedOrigin = !requestOrigin || ALLOWED_ORIGINS.has(requestOrigin) || isAllowedOrchiLifePreviewOrigin(requestOrigin);
   const allowOriginHeader = isAllowedOrigin && requestOrigin ? requestOrigin : '';
 
   function buildCorsHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -108,7 +120,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt } = payload;
+    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt, stream } = payload;
 
     // =====================================================================
     // REQUIRED authentication: no anonymous access to Gemini.
@@ -190,24 +202,20 @@ serve(async (req: Request) => {
     }
 
     // =====================================================================
-    // AI USAGE LIMIT: atomic server-side reservation BEFORE the Gemini call.
-    // consume_ai_usage() resolves plan internally and reserves the quota so
-    // parallel requests cannot exceed the free tier limit (15/month).
+    // AI USAGE LIMIT: atomically reserve one server-side use before Gemini.
+    // Free accounts receive a one-time 7-day trial with separate Scanner,
+    // Doctor and Assistant caps. Afterward, admin-granted credits can be used.
+    // Paid entitlements bypass trial caps for their active 30-day period.
     //   * action === 'test-connection' is free and does NOT consume usage.
-    //   * Everything else is reserved as 'scan' or 'chat'.
     // =====================================================================
-    const usageAction: 'scan' | 'chat' | 'unknown' =
-      action === 'analyze' ||
-      action === 'test-vision' ||
-      action === 'generate-care-plan' ||
-      action === 'identify' ||
-      action === 'orchid-scan' // M13 two-stage pipeline: ONE scan usage for gate + diagnostic.
-        ? 'scan'
-        : action === 'chat' ||
-            action === 'generate-content' ||
-            action === 'watering-recommendation'
-          ? 'chat'
-          : 'unknown';
+    const usageAction: 'scanner' | 'doctor' | 'assistant' | 'unknown' =
+      action === 'identify' || action === 'orchid-scan' || action === 'test-vision'
+        ? 'scanner'
+        : action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
+          ? 'doctor'
+          : action === 'chat' || action === 'generate-content'
+            ? 'assistant'
+            : 'unknown';
 
     if (action !== 'test-connection') {
       if (usageAction === 'unknown') {
@@ -277,7 +285,7 @@ serve(async (req: Request) => {
             error: {
               status: 429,
               code: 'LIMIT_REACHED',
-              message: 'AI usage limit reached for current billing cycle.',
+              message: 'AI trial or account usage limit reached.',
             },
             usage: {
               plan: usage?.plan ?? null,
@@ -297,7 +305,7 @@ serve(async (req: Request) => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
       const parts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
 
-      const callGemini = async (promptText: string) => {
+      const callGemini = async (promptText: string, maxOutputTokens: number) => {
         if (!promptText || !promptText.trim()) {
           throw new Error('Missing promptText');
         }
@@ -307,7 +315,7 @@ serve(async (req: Request) => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: localParts }],
-            generationConfig: generationConfig ?? { temperature: 0.2 },
+            generationConfig: { ...(isJsonRecord(generationConfig) ? generationConfig : { temperature: 0.2 }), maxOutputTokens },
           }),
         });
         const rawBody = await res.text();
@@ -331,7 +339,7 @@ serve(async (req: Request) => {
       };
 
       // STAGE 1 — ORCHID GATE. Never identifies species, never uses KB.
-      const gateText = await callGemini(String(gatePrompt ?? ''));
+      const gateText = await callGemini(String(gatePrompt ?? ''), 128);
 
       // STAGE 2 — full diagnostic ONLY when the gate confirmed an orchid.
       let scanText: string | null = null;
@@ -364,7 +372,7 @@ serve(async (req: Request) => {
 
       if (gateObj?.is_orchid === true) {
         console.log('[orchid-scan] stage2=started');
-        scanText = await callGemini(String(scanPrompt ?? ''));
+        scanText = await callGemini(String(scanPrompt ?? ''), 1536);
         console.log(`[orchid-scan] stage2_text_len=${String(scanText || '').length}`);
       } else {
         console.log('[orchid-scan] stage2=skipped (gate not orchid)');
@@ -496,6 +504,38 @@ serve(async (req: Request) => {
         }),
         { status: 400, headers: buildCorsHeaders() }
       );
+    }
+
+    if (action === 'chat' && stream === true) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`;
+      const streamBody: JsonRecord = { contents };
+      if (systemInstruction) {
+        streamBody.systemInstruction = { parts: [{ text: typeof systemInstruction === 'string' ? systemInstruction.slice(0, MAX_PROMPT_LENGTH) : systemInstruction }] };
+      }
+      if (generationConfig) streamBody.generationConfig = generationConfig;
+
+      const streamRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(streamBody),
+      });
+      if (!streamRes.ok) {
+        const rawError = await streamRes.text();
+        let errData: unknown = null;
+        try { errData = rawError ? JSON.parse(rawError) : null; } catch { errData = null; }
+        const gErr = isJsonRecord(errData) && isJsonRecord(errData.error) ? errData.error : null;
+        const safeReason = typeof gErr?.message === 'string' ? gErr.message.slice(0, 300) : 'AI service temporarily unavailable';
+        return new Response(JSON.stringify({
+          success: false, provider: 'gemini', model,
+          error: { status: streamRes.status, code: streamRes.status === 429 ? 'RATE_LIMITED' : 'AI_ERROR', message: safeReason },
+        }), { status: streamRes.status, headers: buildCorsHeaders() });
+      }
+      const streamHeaders = buildCorsHeaders({
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
+      });
+      return new Response(streamRes.body, { status: 200, headers: streamHeaders });
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;

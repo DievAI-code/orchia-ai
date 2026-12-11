@@ -37,7 +37,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
     const isRu = this.isRussian();
     const lastMsg = messages[messages.length - 1]?.content.toLowerCase() || '';
 
@@ -55,6 +55,7 @@ export class MockProvider implements AIProvider {
         : `**Yellow leaf inspection:** If it is the bottom leaf, it is natural shedding. If top leaves or yellowing is accompanied by mushiness, check roots for overwatering immediately.`;
     }
 
+    onChunk?.(reply);
     return {
       data: reply,
       provider: 'mock',

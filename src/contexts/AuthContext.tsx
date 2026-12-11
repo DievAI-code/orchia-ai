@@ -40,6 +40,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  // Record only the authenticated user's last activity. The database RPC updates
+  // the caller's own profile and exposes aggregate counts only to public visitors.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const ping = async () => {
+      try {
+        const { error } = await supabase.rpc('ping_user_presence');
+        if (error && active) console.debug('[OrchiLife] Presence ping unavailable:', error.message);
+      } catch (error) {
+        if (active) console.debug('[OrchiLife] Presence ping failed:', error);
+      }
+    };
+    void ping();
+    const interval = window.setInterval(() => void ping(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [user?.id]);
+
   const signOut = async () => {
     try {
       await supabase.auth.signOut();

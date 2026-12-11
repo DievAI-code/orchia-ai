@@ -9,7 +9,7 @@ export class AIRouter {
   private currentPreference: AIProviderType = 'auto';
 
   constructor() {
-    this.gemini = new GeminiProvider('gemini-3.6-flash');
+    this.gemini = new GeminiProvider('gemini-3.8-flash');
     this.mock = new MockProvider();
   }
 
@@ -52,8 +52,8 @@ export class AIRouter {
     }
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext, language?: string): Promise<AIProviderResponse<string>> {
-    return this.executeWithFallback('chat', (p) => p.chat(messages, plantContext));
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, language?: string, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
+    return this.executeWithFallback('chat', (p) => p.chat(messages, plantContext, onChunk));
   }
 
   async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {

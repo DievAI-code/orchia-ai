@@ -96,6 +96,7 @@ import {
   Megaphone,
   Gem,
   CalendarClock,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 function readAIError(error: unknown): { code?: string; status?: number | string; message?: string } {
@@ -163,10 +164,12 @@ export default function Index() {
     | 'notifications'
     | 'support'
     | 'advertising'
-    | 'people';
+    | 'people'
+    | 'exchange';
   const pathTab: Partial<Record<string, TabId>> = {
     '/app': 'home', '/collection': 'collection', '/community': 'community',
     '/marketplace': 'marketplace', '/settings': 'settings', '/people': 'people',
+    '/exchange': 'exchange',
   };
   const [activeTab, setActiveTab] = useState<TabId>(() => pathTab[location.pathname] || 'home');
   const selectTab = (tab: TabId) => {
@@ -174,6 +177,7 @@ export default function Index() {
     const tabPath: Partial<Record<TabId, string>> = {
       home: '/app', collection: '/collection', community: '/community',
       marketplace: '/marketplace', settings: '/settings', people: '/people',
+      exchange: '/exchange',
     };
     const nextPath = tabPath[tab];
     if (nextPath && location.pathname !== nextPath) navigate(nextPath);
@@ -251,7 +255,7 @@ export default function Index() {
   const [editName, setEditName] = useState('');
   const [editNickname, setEditNickname] = useState('');
   const [editBio, setEditBio] = useState('');
-  const [editVisibility, setEditVisibility] = useState<'public' | 'private'>('public');
+  const [editVisibility, setEditVisibility] = useState<'public' | 'limited' | 'private'>('limited');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
 
   const profileName = profileRow?.name || displayName;
@@ -300,7 +304,7 @@ export default function Index() {
     setEditName(row.name ?? '');
     setEditNickname(row.nickname ?? '');
     setEditBio(row.bio ?? '');
-    setEditVisibility(row.visibility === 'private' ? 'private' : 'public');
+    setEditVisibility(row.profile_visibility === 'public' || row.profile_visibility === 'private' ? row.profile_visibility : 'limited');
     setNicknameError(null);
   };
 
@@ -340,7 +344,7 @@ export default function Index() {
         nickname: nicknameToSave,
         bio: editBio.trim() || null,
         avatar_url: profileRow.avatar_url,
-        visibility: editVisibility,
+        profile_visibility: editVisibility,
       });
 
       if (result.ok) {
@@ -364,6 +368,27 @@ export default function Index() {
   };
 
   const [selectedPlant, setSelectedPlant] = useState<OrchidPlant | null>(null);
+  const [selectedPlantIsPublic, setSelectedPlantIsPublic] = useState(true);
+  const [isSavingPlantVisibility, setIsSavingPlantVisibility] = useState(false);
+
+  useEffect(() => {
+    if (!selectedPlant?.id) return;
+    let active = true;
+    supabase.from('plants').select('is_public').eq('id', selectedPlant.id).maybeSingle()
+      .then(({ data }) => { if (active && data) setSelectedPlantIsPublic(data.is_public); });
+    return () => { active = false; };
+  }, [selectedPlant?.id]);
+
+  const handleTogglePlantVisibility = async () => {
+    if (!selectedPlant || isSavingPlantVisibility) return;
+    const nextValue = !selectedPlantIsPublic;
+    setIsSavingPlantVisibility(true);
+    const { error } = await supabase.from('plants').update({ is_public: nextValue }).eq('id', selectedPlant.id);
+    setIsSavingPlantVisibility(false);
+    if (error) { showError(t('plant.visibility.saveError')); return; }
+    setSelectedPlantIsPublic(nextValue);
+    showSuccess(t(nextValue ? 'plant.visibility.publicSaved' : 'plant.visibility.privateSaved'));
+  };
 
   // Open the watering schedule for a specific plant (uses the real plant.id).
   const handleOpenWatering = (p: OrchidPlant) => {
@@ -904,14 +929,18 @@ export default function Index() {
         { id: 'sys', role: 'assistant', content: systemNote },
         ...updated,
       ];
-      const res = await aiRouter.chat(chatMessages, planContext, language);
-      const assistantMsg: ChatMessage = {
-        id: `doc-a-${Date.now()}`,
-        role: 'assistant',
-        content: res.data || '',
-        timestamp: timeFmt(language),
-      };
-      setDoctorMsgs((prev) => [...prev, assistantMsg]);
+      const assistantId = `doc-a-${Date.now()}`;
+      setDoctorMsgs((prev) => [...prev, {
+        id: assistantId, role: 'assistant', content: '', timestamp: timeFmt(language),
+      }]);
+      const res = await aiRouter.chat(chatMessages, planContext, language, (chunk) => {
+        setDoctorMsgs((prev) => prev.map((message) =>
+          message.id === assistantId ? { ...message, content: message.content + chunk } : message
+        ));
+      });
+      setDoctorMsgs((prev) => prev.map((message) =>
+        message.id === assistantId ? { ...message, content: res.data || message.content } : message
+      ));
     } catch (err: unknown) {
       const { code, status } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
@@ -949,7 +978,11 @@ export default function Index() {
     };
 
     const newMsgs = [...messages, userMsg];
-    setMessages(newMsgs);
+    const assistantId = (Date.now() + 1).toString();
+    setMessages([...newMsgs, {
+      id: assistantId, role: 'assistant', content: '',
+      timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+    }]);
     setChatInput('');
     setChatLoading(true);
 
@@ -977,18 +1010,17 @@ export default function Index() {
           health_score: selectedPlant?.health_score ?? 75,
           orchidKnowledge,
         },
-        language
+        language,
+        (chunk) => {
+          setMessages((prev) => prev.map((message) =>
+            message.id === assistantId ? { ...message, content: message.content + chunk } : message
+          ));
+        }
       );
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: response.data,
-          timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      setMessages((prev) => prev.map((message) =>
+        message.id === assistantId ? { ...message, content: response.data || message.content } : message
+      ));
     } catch (err: unknown) {
       // The edge function returns 429 / LIMIT_REACHED when the monthly chat quota
       // is exhausted — show the existing limit modal (with a link to /premium)
@@ -1032,6 +1064,7 @@ export default function Index() {
       items: [
         { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
         { id: 'people', label: t('nav.people'), icon: Users, route: '/people' },
+        { id: 'exchange', label: language === 'ru' ? 'Обмен орхидеями' : 'Orchid Exchange', icon: ArrowLeftRight, route: '/exchange' },
       ],
     },
     // SYSTEM
@@ -1273,6 +1306,7 @@ export default function Index() {
                 <button type="button" onClick={() => selectTab('journal')}><BookOpen />{t('nav.journal')}</button>
                 <button type="button" onClick={() => selectTab('chat')}><Sparkles />{t('nav.chat')}</button>
                 <button type="button" onClick={() => selectTab('marketplace')}><ShoppingBag />{t('nav.marketplace')}</button>
+                <button type="button" onClick={() => selectTab('exchange')}><ArrowLeftRight />{language === 'ru' ? 'Обмен' : 'Exchange'}</button>
               </div>
 
               {/* Collection register — quiet museum labels, without SaaS glow. */}
@@ -1805,6 +1839,16 @@ export default function Index() {
                         <Droplet className="w-3.5 h-3.5 mr-1.5 text-cyan-500" /> {t('collection.logWater')}
                       </Button>
                     </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/40 p-4 mb-5">
+                    <div className="flex items-center gap-2 text-sm text-white">
+                      {selectedPlantIsPublic ? <Globe className="w-4 h-4 text-emerald-300" /> : <Lock className="w-4 h-4 text-amber-300" />}
+                      <span>{t(selectedPlantIsPublic ? 'plant.visibility.public' : 'plant.visibility.private')}</span>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={handleTogglePlantVisibility} disabled={isSavingPlantVisibility} className="rounded-xl">
+                      {isSavingPlantVisibility ? t('common.saving') : t(selectedPlantIsPublic ? 'plant.visibility.makePrivate' : 'plant.visibility.makePublic')}
+                    </Button>
                   </div>
 
                   {(() => {
@@ -2638,9 +2682,9 @@ export default function Index() {
               TAB 4: ORCHID AI CHAT
              ======================================================== */}
           {activeTab === 'chat' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-300">
+            <div className="orch-chat-screen space-y-6 animate-in fade-in-50 duration-300">
 
-              <div>
+              <header>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Sparkles className="w-7 h-7 text-orchia-pink" />
                   {t('chat.title')}
@@ -2648,10 +2692,10 @@ export default function Index() {
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                   {t('chat.subtitle')}
                 </p>
-              </div>
+              </header>
 
               {/* Quick Prompts */}
-              <div className="flex flex-wrap gap-2">
+              <div className="orch-chat-prompts flex flex-wrap gap-2">
                 {quickChatPrompts.map((prompt, idx) => (
                   <button
                     key={idx}
@@ -2664,16 +2708,16 @@ export default function Index() {
               </div>
 
               {/* Chat Container */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card space-y-4">
+              <div className="orch-chat-panel bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card space-y-4">
 
-                <div className="h-96 overflow-y-auto space-y-4 pr-2">
+                <div className="orch-chat-history h-96 overflow-y-auto space-y-4 pr-2">
                   {messages.map((m) => (
                     <div
                       key={m.id}
                       className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] rounded-3xl p-4 text-sm leading-relaxed ${
+                        className={`orch-chat-message max-w-[85%] rounded-3xl p-4 text-sm leading-relaxed ${
                           m.role === 'user'
                             ? 'orchia-gradient-btn text-white rounded-br-none shadow-orchia'
                             : 'bg-slate-50 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/70 dark:border-slate-700'
@@ -2701,7 +2745,7 @@ export default function Index() {
                 <Separator className="dark:bg-slate-800" />
 
                 {/* Input Area */}
-                <div className="flex gap-2">
+                <div className="orch-chat-composer flex gap-2">
                   <Input
                     placeholder={t('chat.placeholder')}
                     value={chatInput}
@@ -3083,7 +3127,7 @@ export default function Index() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs text-slate-400">{t('profile.visible')}</label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <button
                           type="button"
                           onClick={() => setEditVisibility('public')}
@@ -3097,6 +3141,20 @@ export default function Index() {
                             <Globe className="w-3.5 h-3.5" /> {t('profile.visibility.public')}
                           </span>
                           <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.publicDesc')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditVisibility('limited')}
+                          className={`rounded-2xl p-3 text-left border transition-colors ${
+                            editVisibility === 'limited'
+                              ? 'border-orchia-turquoise bg-orchia-turquoise/10'
+                              : 'border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="text-sm font-bold text-white flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5" /> {t('profile.visibility.limited')}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block mt-1">{t('profile.visibility.limitedDesc')}</span>
                         </button>
                         <button
                           type="button"
@@ -3144,9 +3202,9 @@ export default function Index() {
                       <ProfileRow icon={Feather} label={t('profile.bio')} value={profileRow.bio} />
                     ) : null}
                     <ProfileRow
-                      icon={profileRow?.visibility === 'private' ? Lock : Globe}
+                      icon={(profileRow?.profile_visibility ?? profileRow?.visibility) === 'private' ? Lock : (profileRow?.profile_visibility === 'limited' ? Users : Globe)}
                       label={t('profile.visible')}
-                      value={profileRow?.visibility === 'private' ? t('profile.visibility.private') : t('profile.visibility.public')}
+                      value={t(`profile.visibility.${profileRow?.profile_visibility ?? (profileRow?.visibility === 'private' ? 'private' : 'limited')}`)}
                     />
                     <ProfileRow icon={LogOut} label={t('profile.email')} value={displayEmail} />
                   </div>

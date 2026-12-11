@@ -1,0 +1,35 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const client = fs.readFileSync('src/services/ai/geminiProvider.ts', 'utf8');
+const router = fs.readFileSync('src/services/ai/aiRouter.ts', 'utf8');
+const proxy = fs.readFileSync('supabase/functions/gemini-proxy/index.ts', 'utf8');
+
+const clientCalls = [...client.matchAll(/this\.callProxy\(\{\s*action:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+const allCallSites = (client.match(/this\.callProxy\(\{/g) || []).length;
+assert.equal(clientCalls.length, allCallSites, 'Every Gemini proxy call must declare an explicit action.');
+
+const usageBlock = proxy.match(/const usageAction[\s\S]*?if \(action !== 'test-connection'\)/)?.[0];
+assert.ok(usageBlock, 'Proxy usage-action classification block must exist.');
+const accepted = new Set([...usageBlock.matchAll(/action === ['"]([^'"]+)['"]/g)].map((m) => m[1]));
+for (const action of new Set(clientCalls)) {
+  if (action === 'test-connection') continue;
+  assert.ok(accepted.has(action), 'Client action "' + action + '" is not classified for server-side quota enforcement.');
+}
+
+const clientModel = client.match(/const DEFAULT_MODEL = ['"]([^'"]+)['"]/)?.[1];
+const routerModel = router.match(/new GeminiProvider\(['"]([^'"]+)['"]\)/)?.[1];
+const serverModels = proxy.match(/const ALLOWED_MODELS = new Set\(\[([\s\S]*?)\]\);/)?.[1] || '';
+assert.ok(clientModel, 'Client default Gemini model must be explicit.');
+assert.equal(routerModel, clientModel, 'AI router and Gemini provider model defaults must match.');
+assert.ok(serverModels.includes("'" + clientModel + "'") || serverModels.includes('"' + clientModel + '"'), 'Proxy allowlist must include client model "' + clientModel + '".');
+
+assert.ok(client.includes('supabase.auth.getSession()'), 'Proxy requests must require an authenticated Supabase session.');
+assert.ok(client.includes('access_token') && client.includes('Authorization'), 'Proxy requests must forward the user JWT.');
+assert.ok(proxy.includes('authClient.auth.getUser(token)'), 'Edge Function must validate the user JWT.');
+assert.ok(proxy.includes("adminDb.rpc('consume_ai_usage'"), 'Edge Function must reserve AI usage server-side.');
+assert.ok(proxy.includes("code: 'USAGE_CHECK_FAILED'"), 'Quota RPC errors must fail closed.');
+
+console.log('AI proxy contract: PASS');
+console.log('Validated ' + new Set(clientCalls).size + ' client actions: ' + [...new Set(clientCalls)].join(', '));
+console.log('Validated Gemini model: ' + clientModel);

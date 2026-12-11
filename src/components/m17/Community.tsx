@@ -199,7 +199,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
             <Users className="w-7 h-7 text-orchia-turquoise" />
             {t('community.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400">{t('community.subtitle')}</p>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">{t('community.subtitle')}</p>
         </div>
         {canPublish && <Button
           onClick={() => setComposerOpen((v) => !v)}
@@ -230,7 +230,7 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
             className={`herb-tab px-3 py-2 text-xs font-semibold transition-all ${
               tab === tb.id
                 ? 'text-[var(--orchia-bone)]'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+                : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-elevated)]'
             }`}
           >
             {tb.label}
@@ -241,11 +241,11 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
       {canPublish && composerOpen && (
         <div className="orch-glass rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-white">{t('community.postTitle')}</p>
+            <p className="text-sm font-bold text-[var(--text)]">{t('community.postTitle')}</p>
             <button
               onClick={() => setComposerOpen(false)}
               aria-label="close"
-              className="text-slate-400 hover:text-white transition-colors"
+              className="text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

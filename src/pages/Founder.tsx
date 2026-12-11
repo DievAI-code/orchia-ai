@@ -128,7 +128,7 @@ export default function Founder() {
     auth: string;
   }>({
     aiProvider: 'Google Gemini',
-    aiModel: import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.6-flash',
+    aiModel: 'gemini-3.8-flash',
     geminiProxy: window.location.origin.includes('localhost') ? 'local' : 'production',
     database: 'Supabase · PostgreSQL',
     auth: 'Supabase Auth',
