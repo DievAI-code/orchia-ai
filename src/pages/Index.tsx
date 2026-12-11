@@ -13,6 +13,7 @@ import type { WateringStatus, WateringLogRow } from '@/types/watering';
 import { toOrchidPlant } from '@/services/plantAdapter';
 import type { Database } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
+import { siteStatsService, type PublicSiteStats } from '@/services/siteStatsService';
 import type { PlantScanRow, CareTaskRow } from '@/services/supabaseService';
 type PlantPhotoRow = Database['public']['Tables']['plant_photos']['Row'];
 import { OrchidPlant, OrchidCard } from '@/components/OrchidCard';
@@ -145,6 +146,26 @@ export default function Index() {
   const { user, session, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const [siteStats, setSiteStats] = useState<PublicSiteStats | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refreshStats = async () => {
+      try {
+        const stats = await siteStatsService.getPublicStats();
+        if (active) setSiteStats(stats);
+      } catch {
+        // Keep navigation responsive when aggregate statistics are temporarily unavailable.
+      }
+    };
+    void refreshStats();
+    const interval = window.setInterval(() => void refreshStats(), 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   // Navigation (variant 6 permanent left sidebar destinations)
   type TabId =
@@ -1215,6 +1236,16 @@ export default function Index() {
         <header className="orchilife-header">
           <span className="brand-tagline">{t('app.tagline')}</span>
           <div className="header-actions">
+            <div
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-[10px] text-slate-300 sm:text-xs"
+              aria-label={language === 'ru' ? 'Пользователей онлайн' : 'Users online'}
+              title={language === 'ru' ? 'Сейчас на сайте' : 'Online now'}
+              aria-live="polite"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+              <span className="tabular-nums">{siteStats ? siteStats.onlineUsers.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') : '—'}</span>
+              <span>{language === 'ru' ? 'онлайн' : 'online'}</span>
+            </div>
             <details className="orchilife-menu md:hidden">
               <summary className="orchilife-icon-button" aria-label={t('m17.groupMain')}><Menu className="h-5 w-5" /></summary>
               <nav aria-label={t('m17.groupMain')}>

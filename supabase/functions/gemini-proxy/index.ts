@@ -250,8 +250,13 @@ serve(async (req: Request) => {
         if (error) {
           throw error;
         }
-        if (!isJsonRecord(data)) throw new Error('invalid usage response');
-        usage = data as typeof usage;
+        // Postgres RETURNS TABLE is exposed by supabase-js as an array of rows.
+        // Accept the canonical one-row RPC result while validating its shape.
+        const usageRow = Array.isArray(data) ? data[0] : data;
+        if (!isJsonRecord(usageRow) || typeof usageRow.allowed !== 'boolean') {
+          throw new Error('invalid usage response');
+        }
+        usage = usageRow as typeof usage;
       } catch (rpcErr: unknown) {
         // Safe diagnostics only — never log JWT, access token, API key or secrets.
         // Fail closed: never let an unchecked request consume Gemini quota.
@@ -259,7 +264,7 @@ serve(async (req: Request) => {
         const rpcCode = typeof rpcRecord.code === 'string' ? rpcRecord.code : '';
         const rpcMsg =
           typeof rpcRecord.message === 'string'
-            ? rpcRecord.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
+            ? rpcRecord.message.replace(/\s+/g, ' ').trim().slice(0, 200)
             : '(no message)';
         console.log(
           `[gemini-proxy] usage RPC failed action=${usageAction} userIdPresent=${Boolean(authenticatedUser?.id)} rpcError.code=${rpcCode} rpcError.message=${rpcMsg}`
@@ -507,35 +512,111 @@ serve(async (req: Request) => {
     }
 
     if (action === 'chat' && stream === true) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`;
+      const streamEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`;
       const streamBody: JsonRecord = { contents };
       if (systemInstruction) {
         streamBody.systemInstruction = { parts: [{ text: typeof systemInstruction === 'string' ? systemInstruction.slice(0, MAX_PROMPT_LENGTH) : systemInstruction }] };
       }
       if (generationConfig) streamBody.generationConfig = generationConfig;
 
-      const streamRes = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(streamBody),
-      });
-      if (!streamRes.ok) {
-        const rawError = await streamRes.text();
-        let errData: unknown = null;
-        try { errData = rawError ? JSON.parse(rawError) : null; } catch { errData = null; }
-        const gErr = isJsonRecord(errData) && isJsonRecord(errData.error) ? errData.error : null;
-        const safeReason = typeof gErr?.message === 'string' ? gErr.message.slice(0, 300) : 'AI service temporarily unavailable';
-        return new Response(JSON.stringify({
-          success: false, provider: 'gemini', model,
-          error: { status: streamRes.status, code: streamRes.status === 429 ? 'RATE_LIMITED' : 'AI_ERROR', message: safeReason },
-        }), { status: streamRes.status, headers: buildCorsHeaders() });
+      let streamRes: Response | null = null;
+      try {
+        streamRes = await fetch(streamEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(streamBody),
+        });
+      } catch {
+        // A transient stream transport failure can still be recovered by generateContent below.
       }
-      const streamHeaders = buildCorsHeaders({
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        'X-Accel-Buffering': 'no',
-      });
-      return new Response(streamRes.body, { status: 200, headers: streamHeaders });
+
+      if (streamRes?.ok && streamRes.body) {
+        const streamHeaders = buildCorsHeaders({
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+        return new Response(streamRes.body, { status: 200, headers: streamHeaders });
+      }
+
+      const streamStatus = streamRes?.status ?? 503;
+      const rawStreamError = streamRes ? await streamRes.text() : '';
+      let streamErrorData: unknown = null;
+      try { streamErrorData = rawStreamError ? JSON.parse(rawStreamError) : null; } catch { streamErrorData = null; }
+      const streamGeminiError = isJsonRecord(streamErrorData) && isJsonRecord(streamErrorData.error) ? streamErrorData.error : null;
+      const streamReason = typeof streamGeminiError?.message === 'string'
+        ? streamGeminiError.message.replace(/\s+/g, ' ').trim().slice(0, 200)
+        : 'stream transport unavailable';
+
+      console.log(`[gemini-proxy] chat stream unavailable status=${streamStatus} code=${streamGeminiError?.status ?? ''} message=${streamReason}`);
+
+      // Do not retry quota, authentication, or malformed-request errors.
+      // For transient upstream failures, fall back to the non-streaming endpoint.
+      if ([502, 503, 504].includes(streamStatus)) {
+        const requestGenerateContent = async (targetModel: string): Promise<{ text: string; model: string } | null> => {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${geminiApiKey}`;
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(streamBody),
+            });
+            const raw = await response.text();
+            let parsed: unknown = null;
+            try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
+            if (!response.ok) {
+              const error = isJsonRecord(parsed) && isJsonRecord(parsed.error) ? parsed.error : null;
+              const code = typeof error?.status === 'string' || typeof error?.status === 'number' ? error.status : '';
+              const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+              console.log(`[gemini-proxy] chat fallback failed model=${targetModel} status=${response.status} code=${code} message=${message}`);
+              return null;
+            }
+            const candidates = isJsonRecord(parsed) && Array.isArray(parsed.candidates) ? parsed.candidates : [];
+            const candidate = isJsonRecord(candidates[0]) ? candidates[0] : null;
+            const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
+            const parts = content && Array.isArray(content.parts) ? content.parts : [];
+            const text = parts
+              .map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '')
+              .join('');
+            if (!text.trim()) {
+              console.log(`[gemini-proxy] chat fallback returned empty text model=${targetModel}`);
+              return null;
+            }
+            return { text, model: targetModel };
+          } catch {
+            console.log(`[gemini-proxy] chat fallback transport failed model=${targetModel}`);
+            return null;
+          }
+        };
+
+        let fallback = await requestGenerateContent(model);
+        if (!fallback && model !== 'gemini-3.6-flash') {
+          fallback = await requestGenerateContent('gemini-3.6-flash');
+        }
+        if (fallback) {
+          const latency_ms = Date.now() - startTime;
+          console.log(`[gemini-proxy] chat fallback succeeded model=${fallback.model} latency_ms=${latency_ms}`);
+          return new Response(JSON.stringify({
+            success: true,
+            provider: 'gemini',
+            model: fallback.model,
+            latency_ms,
+            text: fallback.text,
+          }), { status: 200, headers: buildCorsHeaders() });
+        }
+      }
+
+      const errorStatus = streamStatus >= 500 ? 503 : streamStatus;
+      return new Response(JSON.stringify({
+        success: false,
+        provider: 'gemini',
+        model,
+        error: {
+          status: errorStatus,
+          code: errorStatus === 429 ? 'RATE_LIMITED' : 'AI_ERROR',
+          message: streamReason === 'stream transport unavailable' ? 'AI service temporarily unavailable' : streamReason,
+        },
+      }), { status: errorStatus, headers: buildCorsHeaders() });
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
