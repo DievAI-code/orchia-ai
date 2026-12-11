@@ -55,6 +55,7 @@ export class MockProvider implements AIProvider {
         : `**Yellow leaf inspection:** If it is the bottom leaf, it is natural shedding. If top leaves or yellowing is accompanied by mushiness, check roots for overwatering immediately.`;
     }
 
+    onChunk?.(reply);
     return {
       data: reply,
       provider: 'mock',
