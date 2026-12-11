@@ -34,7 +34,7 @@ export default function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: 'https://orchia-ai.vercel.app' },
+          options: { emailRedirectTo: window.location.origin },
         });
         dismissToast(toastId);
         if (error) throw error;
