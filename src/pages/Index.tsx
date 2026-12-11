@@ -908,14 +908,18 @@ export default function Index() {
         { id: 'sys', role: 'assistant', content: systemNote },
         ...updated,
       ];
-      const res = await aiRouter.chat(chatMessages, planContext, language);
-      const assistantMsg: ChatMessage = {
-        id: `doc-a-${Date.now()}`,
-        role: 'assistant',
-        content: res.data || '',
-        timestamp: timeFmt(language),
-      };
-      setDoctorMsgs((prev) => [...prev, assistantMsg]);
+      const assistantId = `doc-a-${Date.now()}`;
+      setDoctorMsgs((prev) => [...prev, {
+        id: assistantId, role: 'assistant', content: '', timestamp: timeFmt(language),
+      }]);
+      const res = await aiRouter.chat(chatMessages, planContext, language, (chunk) => {
+        setDoctorMsgs((prev) => prev.map((message) =>
+          message.id === assistantId ? { ...message, content: message.content + chunk } : message
+        ));
+      });
+      setDoctorMsgs((prev) => prev.map((message) =>
+        message.id === assistantId ? { ...message, content: res.data || message.content } : message
+      ));
     } catch (err: unknown) {
       const { code, status } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
@@ -953,7 +957,11 @@ export default function Index() {
     };
 
     const newMsgs = [...messages, userMsg];
-    setMessages(newMsgs);
+    const assistantId = (Date.now() + 1).toString();
+    setMessages([...newMsgs, {
+      id: assistantId, role: 'assistant', content: '',
+      timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+    }]);
     setChatInput('');
     setChatLoading(true);
 
@@ -981,18 +989,17 @@ export default function Index() {
           health_score: selectedPlant?.health_score ?? 75,
           orchidKnowledge,
         },
-        language
+        language,
+        (chunk) => {
+          setMessages((prev) => prev.map((message) =>
+            message.id === assistantId ? { ...message, content: message.content + chunk } : message
+          ));
+        }
       );
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: response.data,
-          timestamp: new Date().toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      setMessages((prev) => prev.map((message) =>
+        message.id === assistantId ? { ...message, content: response.data || message.content } : message
+      ));
     } catch (err: unknown) {
       // The edge function returns 429 / LIMIT_REACHED when the monthly chat quota
       // is exhausted — show the existing limit modal (with a link to /premium)
