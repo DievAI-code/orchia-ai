@@ -267,7 +267,7 @@ export class GeminiProvider implements AIProvider {
       latestMessage?.role === 'user' &&
       !latestMessage.attachments?.length &&
       !plantContext &&
-      /^(?:привет|приветик|здравствуйте|здравствуй|добрый день|доброе утро|добрый вечер|hello|hi|hey|good morning|good afternoon|good evening)[!.?,\\s]*$/i.test(greetingText || '');
+      /^(?:привет|приветик|здравствуйте|здравствуй|добрый день|доброе утро|добрый вечер|hello|hi|hey|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(greetingText || '');
 
     if (isStandaloneGreeting) {
       const isEnglish = localStorage.getItem('orchia-language') === 'en';
@@ -307,9 +307,8 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       };
     });
 
-    // Use the current Flash model for interactive chat. LOW thinking reduces
-    // first-token latency for routine care questions while preserving the
-    // separate, deeper settings used by diagnostic and scanner workflows.
+    // Use Flash-Lite with minimal thinking for routine chat latency. The
+    // separate, deeper settings used by diagnostic and scanner workflows remain unchanged.
     const chatModel = 'gemini-3.5-flash-lite';
     const res = await this.callProxyStream({
       model: chatModel,
