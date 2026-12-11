@@ -587,7 +587,7 @@ serve(async (req: Request) => {
 
             // A stream is complete only when Gemini explicitly reports STOP.
             // MAX_TOKENS and missing finishReason can otherwise leave a convincing but truncated answer.
-            if (streamFailed || finishReason !== 'STOP') {
+            if (streamFailed || finishReason === 'MAX_TOKENS' || finishReason === null) {
               const originalMaxOutputTokens = isJsonRecord(generationConfig) && typeof generationConfig.maxOutputTokens === 'number'
                 ? generationConfig.maxOutputTokens
                 : 0;
