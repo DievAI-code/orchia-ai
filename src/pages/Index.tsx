@@ -2111,9 +2111,9 @@ export default function Index() {
               TAB 3: AI DOCTOR (DIAGNOSIS SCANNER)
              ======================================================== */}
           {activeTab === 'scanner' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-300">
+            <div className="orch-chat-screen space-y-6 animate-in fade-in-50 duration-300">
 
-              <div>
+              <header>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Stethoscope className="w-7 h-7 text-orchia-turquoise" />
                   {t('doctor.title')}
@@ -2654,10 +2654,10 @@ export default function Index() {
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                   {t('chat.subtitle')}
                 </p>
-              </div>
+              </header>
 
               {/* Quick Prompts */}
-              <div className="flex flex-wrap gap-2">
+              <div className="orch-chat-prompts flex flex-wrap gap-2">
                 {quickChatPrompts.map((prompt, idx) => (
                   <button
                     key={idx}
@@ -2670,16 +2670,16 @@ export default function Index() {
               </div>
 
               {/* Chat Container */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card space-y-4">
+              <div className="orch-chat-panel bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-orchia-card space-y-4">
 
-                <div className="h-96 overflow-y-auto space-y-4 pr-2">
+                <div className="orch-chat-history h-96 overflow-y-auto space-y-4 pr-2">
                   {messages.map((m) => (
                     <div
                       key={m.id}
                       className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] rounded-3xl p-4 text-sm leading-relaxed ${
+                        className={`orch-chat-message max-w-[85%] rounded-3xl p-4 text-sm leading-relaxed ${
                           m.role === 'user'
                             ? 'orchia-gradient-btn text-white rounded-br-none shadow-orchia'
                             : 'bg-slate-50 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/70 dark:border-slate-700'
@@ -2707,7 +2707,7 @@ export default function Index() {
                 <Separator className="dark:bg-slate-800" />
 
                 {/* Input Area */}
-                <div className="flex gap-2">
+                <div className="orch-chat-composer flex gap-2">
                   <Input
                     placeholder={t('chat.placeholder')}
                     value={chatInput}
