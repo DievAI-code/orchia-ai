@@ -519,6 +519,8 @@ serve(async (req: Request) => {
       }
       if (generationConfig) streamBody.generationConfig = generationConfig;
 
+      const streamStartedAt = Date.now();
+      let firstChunkAt: number | null = null;
       let streamRes: Response | null = null;
       try {
         streamRes = await fetch(streamEndpoint, {
@@ -545,6 +547,8 @@ serve(async (req: Request) => {
             let pending = '';
             let finishReason: string | null = null;
             let streamFailed = false;
+            let recoveryMs = 0;
+            let recoveryStatus = 'not-needed';
 
             const inspectEvents = (text: string) => {
               const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -571,6 +575,7 @@ serve(async (req: Request) => {
                 const { value, done } = await reader.read();
                 if (done) break;
                 if (value) {
+                  if (firstChunkAt === null) firstChunkAt = Date.now();
                   controller.enqueue(value);
                   pending += decoder.decode(value, { stream: true });
                   const frames = pending.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n\n');
@@ -588,6 +593,8 @@ serve(async (req: Request) => {
             // A stream is complete only when Gemini explicitly reports STOP.
             // MAX_TOKENS and missing finishReason can otherwise leave a convincing but truncated answer.
             if (streamFailed || finishReason === 'MAX_TOKENS' || finishReason === null) {
+              const recoveryStartedAt = Date.now();
+              recoveryStatus = 'failed';
               const originalMaxOutputTokens = isJsonRecord(generationConfig) && typeof generationConfig.maxOutputTokens === 'number'
                 ? generationConfig.maxOutputTokens
                 : 0;
@@ -629,6 +636,7 @@ serve(async (req: Request) => {
               }
 
               if (recovered) {
+                recoveryStatus = 'success';
                 // Client replaces the partial stream with the recovered complete answer.
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeReplaceText: recovered.text })}\n\n`));
                 console.log(`[gemini-proxy] chat completion recovered model=${recovered.model} originalFinishReason=${finishReason ?? 'missing'}`);
@@ -637,6 +645,10 @@ serve(async (req: Request) => {
                 console.log(`[gemini-proxy] chat completion recovery unavailable finishReason=${finishReason ?? 'missing'}`);
               }
             }
+              recoveryMs = Date.now() - recoveryStartedAt;
+            }
+            const streamMs = Date.now() - streamStartedAt - recoveryMs;
+            console.log(`[gemini-proxy] chat stream metrics model=${model} firstChunkMs=${firstChunkAt === null ? -1 : firstChunkAt - streamStartedAt} streamMs=${streamMs} recoveryMs=${recoveryMs} totalMs=${Date.now() - streamStartedAt} finishReason=${finishReason ?? 'missing'} streamFailed=${streamFailed} recovery=${recoveryStatus}`);
             controller.close();
           },
           cancel() {
