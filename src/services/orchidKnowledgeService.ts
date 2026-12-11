@@ -117,8 +117,9 @@ export async function searchOrchidKnowledge(query: string): Promise<OrchidKnowle
   const problemMatch = await findProblemMatch(q);
   if (problemMatch) return enrichSpecies(problemMatch.species, 'problem');
 
-  // Fuzzy description fallback is restricted to short, name-like queries.
-  if (tokenize(q).length <= 2) {
+  // Fuzzy description fallback is limited to a single capitalized Latin genus.
+  // Never run broad description scans for natural-language or symptom phrases.
+  if (/^[A-Z][a-z]+$/.test(q)) {
     const nameShape = await findNameShaped(q);
     if (nameShape) return enrichSpecies(nameShape, 'description');
   }
