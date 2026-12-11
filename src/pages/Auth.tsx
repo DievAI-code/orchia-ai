@@ -80,7 +80,7 @@ export default function AuthPage() {
       <div className="auth-layout relative z-10 mx-auto flex w-full max-w-md flex-col items-center gap-6">
         <header className="auth-brand flex w-full flex-col items-center text-center">
           <OrchiaLogo size="lg" />
-          <div className="mt-4">
+          <div className="auth-language-switch mt-3">
             <LanguageSwitcher variant="compact" />
           </div>
         </header>
