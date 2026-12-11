@@ -118,6 +118,75 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
+  private async callProxyStream(payload: JsonRecord, onChunk?: (chunk: string) => void): Promise<ProxyResponse> {
+    const startTime = Date.now();
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !session?.access_token) {
+      throw new AIException({
+        provider: 'gemini', status: 401, code: 'UNAUTHENTICATED',
+        message: localStorage.getItem('orchia-language') === 'en' ? 'Sign in to use AI features.' : 'Войдите в аккаунт, чтобы пользоваться AI-функциями.',
+        retryable: false, originalError: sessionError,
+      });
+    }
+
+    const res = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
+      body: JSON.stringify({ model: this.model, ...payload, stream: true }),
+    });
+    if (!res.ok) {
+      const json: unknown = await res.json().catch(() => null);
+      const response = isJsonRecord(json) ? json as ProxyResponse : {};
+      const errorObj = response.error || { message: 'AI service temporarily unavailable', status: res.status };
+      const parsed = parseAIError(errorObj, 'gemini');
+      logAISecure({ provider: 'gemini', operation: 'chat', model: this.model, latency_ms: Date.now() - startTime, success: false, error: parsed });
+      throw new AIException(parsed);
+    }
+
+    let fullText = '';
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.body || !contentType.includes('text/event-stream')) {
+      const json: unknown = await res.json();
+      const response = isJsonRecord(json) ? json as ProxyResponse : {};
+      fullText = typeof response.text === 'string' ? response.text : '';
+      if (fullText) onChunk?.(fullText);
+    } else {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const consumeEvent = (event: string) => {
+        for (const line of event.split(/\\r?\\n/)) {
+          if (!line.startsWith('data:')) continue;
+          const raw = line.slice(5).trim();
+          if (!raw || raw === '[DONE]') continue;
+          try {
+            const item: unknown = JSON.parse(raw);
+            if (!isJsonRecord(item) || !Array.isArray(item.candidates)) continue;
+            const candidate = isJsonRecord(item.candidates[0]) ? item.candidates[0] : null;
+            const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
+            const parts = content && Array.isArray(content.parts) ? content.parts : [];
+            const chunk = parts.map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '').join('');
+            if (chunk) { fullText += chunk; onChunk?.(chunk); }
+          } catch { /* Ignore incomplete or non-JSON keepalive events. */ }
+        }
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split(/\\r?\\n\\r?\\n/);
+        buffer = events.pop() || '';
+        for (const event of events) consumeEvent(event);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeEvent(buffer);
+    }
+
+    const latency_ms = Date.now() - startTime;
+    logAISecure({ provider: 'gemini', operation: 'chat', model: this.model, latency_ms, success: true });
+    return { success: true, provider: 'gemini', model: this.model, text: fullText, latency_ms };
+  }
+
   async testConnection(): Promise<DiagnosticResult> {
     const startTime = Date.now();
     try {
@@ -175,7 +244,7 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
     const langNote = getLanguageInstruction();
     const systemPrompt = `You are OrchiLife AI, a world-class orchidologist and orchid care specialist.
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
