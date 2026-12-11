@@ -2111,9 +2111,9 @@ export default function Index() {
               TAB 3: AI DOCTOR (DIAGNOSIS SCANNER)
              ======================================================== */}
           {activeTab === 'scanner' && (
-            <div className="orch-chat-screen space-y-6 animate-in fade-in-50 duration-300">
+            <div className="space-y-6 animate-in fade-in-50 duration-300">
 
-              <header>
+              <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Stethoscope className="w-7 h-7 text-orchia-turquoise" />
                   {t('doctor.title')}
@@ -2644,9 +2644,9 @@ export default function Index() {
               TAB 4: ORCHID AI CHAT
              ======================================================== */}
           {activeTab === 'chat' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-300">
+            <div className="orch-chat-screen space-y-6 animate-in fade-in-50 duration-300">
 
-              <div>
+              <header>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-orchia-violet dark:text-white flex items-center gap-2">
                   <Sparkles className="w-7 h-7 text-orchia-pink" />
                   {t('chat.title')}
