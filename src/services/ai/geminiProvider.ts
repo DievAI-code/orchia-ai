@@ -186,7 +186,7 @@ export class GeminiProvider implements AIProvider {
 
     const latency_ms = Date.now() - startTime;
     logAISecure({ provider: 'gemini', operation: 'chat', model: requestModel, latency_ms, success: true });
-    return { success: true, provider: 'gemini', model: this.model, text: fullText, latency_ms };
+    return { success: true, provider: 'gemini', model: requestModel, text: fullText, latency_ms };
   }
 
   async testConnection(): Promise<DiagnosticResult> {
