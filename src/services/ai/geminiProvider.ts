@@ -257,6 +257,26 @@ export class GeminiProvider implements AIProvider {
   }
 
   async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string, replace?: boolean) => void): Promise<AIProviderResponse<string>> {
+    // A standalone greeting needs no botanical reasoning or paid Gemini request.
+    // Keep this deliberately narrow: one plain-text user message, no plant context.
+    const conversationMessages = messages.filter((message) => message.role !== 'system');
+    const latestMessage = conversationMessages[conversationMessages.length - 1];
+    const greetingText = latestMessage?.content.trim().toLocaleLowerCase();
+    const isStandaloneGreeting =
+      conversationMessages.length === 1 &&
+      latestMessage?.role === 'user' &&
+      !latestMessage.attachments?.length &&
+      !plantContext &&
+      /^(?:привет|приветик|здравствуйте|здравствуй|добрый день|доброе утро|добрый вечер|hello|hi|hey|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(greetingText || '');
+
+    if (isStandaloneGreeting) {
+      const isEnglish = localStorage.getItem('orchia-language') === 'en';
+      const greeting = isEnglish
+        ? "Hello! I'm OrchiLife AI. I can help with orchid care, diagnosis, and growing. What would you like to know?"
+        : 'Здравствуйте! Я ОрхиЛайф AI. Помогу с уходом, диагностикой и выращиванием орхидей. Что вас интересует?';
+      return { data: greeting, provider: 'gemini', model: 'local-greeting', latency_ms: 0 };
+    }
+
     const langNote = getLanguageInstruction();
     const systemPrompt = `You are OrchiLife AI, a world-class orchidologist and orchid care specialist.
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
@@ -287,18 +307,17 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       };
     });
 
-    // Use the current Flash model for interactive chat. LOW thinking reduces
-    // first-token latency for routine care questions while preserving the
-    // separate, deeper settings used by diagnostic and scanner workflows.
-    const chatModel = 'gemini-3.8-flash';
+    // Use Flash-Lite with minimal thinking for routine chat latency. The
+    // separate, deeper settings used by diagnostic and scanner workflows remain unchanged.
+    const chatModel = 'gemini-3.5-flash-lite';
     const res = await this.callProxyStream({
       model: chatModel,
       action: 'chat',
       systemInstruction: systemPrompt,
       contents: formattedContents,
       generationConfig: {
-        thinkingConfig: { thinkingLevel: 'LOW' },
-        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: 'MINIMAL' },
+        maxOutputTokens: 2048,
       },
     });
 
