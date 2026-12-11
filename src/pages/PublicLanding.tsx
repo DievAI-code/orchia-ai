@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Leaf, MessageCircle, Sparkles, Sprout, X } from 'lucide-react';
+import { Activity, Heart, Leaf, MessageCircle, Sparkles, Sprout, UserPlus, Users, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
 import { paymentService, type PaymentRequest, type PaymentSettings } from '@/services/paymentService';
+import { siteStatsService, type PublicSiteStats } from '@/services/siteStatsService';
 
 const accessOptions = [
   { value: 'support_only', ru: 'Просто поддержать проект', en: 'Support the project only' },
@@ -22,6 +23,25 @@ export default function PublicLanding() {
   const [message, setMessage] = useState('');
   const [createdRequest, setCreatedRequest] = useState<PaymentRequest | null>(null);
   const [busy, setBusy] = useState(false);
+  const [siteStats, setSiteStats] = useState<PublicSiteStats | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadStats = async () => {
+      try {
+        const stats = await siteStatsService.getPublicStats();
+        if (active) setSiteStats(stats);
+      } catch {
+        // Keep the public landing usable if the statistics endpoint is temporarily unavailable.
+      }
+    };
+    void loadStats();
+    const interval = window.setInterval(() => void loadStats(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +92,23 @@ export default function PublicLanding() {
             <p className="mb-5 text-sm uppercase tracking-[.25em] text-[#d8b783]">OrchiLife</p>
             <h1 className="font-serif text-5xl leading-tight md:text-7xl">{ru ? 'Ваша страсть к орхидеям начинается здесь.' : 'Your passion for orchids starts here.'}</h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-[#c8d5cb]">{ru ? 'Коллекция, забота, сообщество и умные AI-инструменты для ваших орхидей.' : 'Collection, care, community, and thoughtful AI tools for your orchids.'}</p>
+            <div className="mt-8 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3" aria-label={ru ? 'Статистика сообщества' : 'Community statistics'}>
+              <article className="rounded-2xl border border-[#d8b783]/20 bg-[#0d211a]/65 p-3 backdrop-blur sm:p-4">
+                <Users className="mb-2 h-4 w-4 text-[#d8b783] sm:h-5 sm:w-5" />
+                <p className="text-xl font-semibold tabular-nums sm:text-2xl">{siteStats ? siteStats.registeredUsers.toLocaleString(ru ? 'ru-RU' : 'en-US') : '—'}</p>
+                <p className="mt-1 text-[10px] leading-tight text-[#aebfb2] sm:text-xs">{ru ? 'Участники' : 'Members'}</p>
+              </article>
+              <article className="rounded-2xl border border-[#d8b783]/20 bg-[#0d211a]/65 p-3 backdrop-blur sm:p-4">
+                <Activity className="mb-2 h-4 w-4 text-emerald-300 sm:h-5 sm:w-5" />
+                <p className="text-xl font-semibold tabular-nums sm:text-2xl">{siteStats ? siteStats.onlineUsers.toLocaleString(ru ? 'ru-RU' : 'en-US') : '—'}</p>
+                <p className="mt-1 text-[10px] leading-tight text-[#aebfb2] sm:text-xs">{ru ? 'Сейчас онлайн' : 'Online now'}</p>
+              </article>
+              <article className="rounded-2xl border border-[#d8b783]/20 bg-[#0d211a]/65 p-3 backdrop-blur sm:p-4">
+                <UserPlus className="mb-2 h-4 w-4 text-[#d8b783] sm:h-5 sm:w-5" />
+                <p className="text-xl font-semibold tabular-nums sm:text-2xl">{siteStats ? siteStats.newUsers30d.toLocaleString(ru ? 'ru-RU' : 'en-US') : '—'}</p>
+                <p className="mt-1 text-[10px] leading-tight text-[#aebfb2] sm:text-xs">{ru ? 'За 30 дней' : 'Last 30 days'}</p>
+              </article>
+            </div>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to={user ? '/app' : '/auth'} className="rounded-full bg-[#c6a36b] px-6 py-3 font-semibold text-[#17251d]">{ru ? 'Начать' : 'Get started'}</Link>
               <button onClick={() => { setMessage(''); setCreatedRequest(null); setOpen(true); }} className="rounded-full border border-[#d8b783]/50 px-6 py-3 font-semibold text-[#d8b783]">{ru ? 'Поддержать проект' : 'Support the project'}</button>
