@@ -37,7 +37,7 @@ export class MockProvider implements AIProvider {
     };
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
     const isRu = this.isRussian();
     const lastMsg = messages[messages.length - 1]?.content.toLowerCase() || '';
 
