@@ -644,7 +644,6 @@ serve(async (req: Request) => {
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeIncomplete: true })}\n\n`));
                 console.log(`[gemini-proxy] chat completion recovery unavailable finishReason=${finishReason ?? 'missing'}`);
               }
-            }
               recoveryMs = Date.now() - recoveryStartedAt;
             }
             const streamMs = Date.now() - streamStartedAt - recoveryMs;
