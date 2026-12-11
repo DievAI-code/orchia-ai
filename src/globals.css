@@ -530,3 +530,48 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   .orchilife-mobile-nav { padding-block: .25rem; }
   .orchilife-mobile-nav button { min-height: 42px; }
 }
+
+
+/* iPhone/mobile density and auth/chat usability */
+@media (max-width: 640px) {
+  .orchia-auth-page {
+    min-height: 100svh;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: max(1rem, env(safe-area-inset-top)) .85rem max(1rem, env(safe-area-inset-bottom));
+  }
+  .auth-layout { width: 100%; max-width: 27rem; gap: .85rem; }
+  .auth-brand { width: 100%; padding-top: .15rem; }
+  .auth-brand .orchia-wordmark { gap: .65rem; }
+  .auth-brand .orch-logo-mark { width: 2.35rem; height: 2.35rem; }
+  .auth-brand .orch-title { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+  .auth-brand .orchia-wordmark-sub { max-width: 15rem; font-size: .64rem; }
+  .auth-brand > .auth-language-switch { margin-top: .45rem; }
+  .auth-brand > .auth-language-switch > div { padding: .18rem .3rem; }
+  .auth-brand > .auth-language-switch button { min-height: 2rem; padding-inline: .65rem; }
+  .orchia-auth-card { border-radius: 1.05rem; box-shadow: 0 12px 32px rgba(0,0,0,.24); }
+  .orchia-auth-card > .space-y-5 { padding: 1rem; }
+  .orchia-auth-card .space-y-5 { gap: .9rem; }
+  .orchia-auth-card form { gap: .8rem; }
+  .auth-input-wrap .liquid-input { min-height: 2.85rem; font-size: 16px; }
+  .orchia-auth-card .orchia-gradient-btn { min-height: 2.9rem; }
+  .orchia-auth-card h1 { font-size: 1.35rem; }
+  .orchia-auth-card .auth-switch { padding-top: .75rem; }
+  .orchia-auth-card .auth-card-accent { height: 2px; }
+
+  .orch-chat-screen { display: flex; flex-direction: column; gap: .85rem; min-height: 0; }
+  .orch-chat-screen > header h1 { font-size: 1.35rem; }
+  .orch-chat-prompts { gap: .4rem; overflow-x: auto; flex-wrap: nowrap; padding-bottom: .2rem; scrollbar-width: none; }
+  .orch-chat-prompts button { flex: 0 0 auto; min-height: 2.2rem; padding: .45rem .7rem; white-space: nowrap; }
+  .orch-chat-panel { padding: .75rem; border-radius: 1rem; gap: .65rem; }
+  .orch-chat-history { height: min(52svh, 27rem); min-height: 13rem; padding-right: .15rem; overscroll-behavior: contain; scroll-behavior: smooth; }
+  .orch-chat-message { max-width: 91%; padding: .7rem .8rem; border-radius: 1rem; overflow-wrap: anywhere; }
+  .orch-chat-composer { display: flex; gap: .45rem; align-items: stretch; }
+  .orch-chat-composer input { min-width: 0; min-height: 2.85rem; font-size: 16px; border-radius: .8rem; }
+  .orch-chat-composer button { flex: 0 0 2.85rem; width: 2.85rem; min-height: 2.85rem; padding: 0; border-radius: .8rem; }
+}
+@media (max-width: 380px) {
+  .auth-brand .orchia-wordmark-sub { max-width: 13rem; }
+  .orchia-auth-card > .space-y-5 { padding: .85rem; }
+  .orch-chat-history { height: 48svh; }
+}
