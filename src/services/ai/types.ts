@@ -233,7 +233,7 @@ export interface DiagnosticResult {
 export interface AIProvider {
   name: 'gemini' | 'mock';
   isConfigured(): Promise<boolean>;
-  chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>>;
+  chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string, replace?: boolean) => void): Promise<AIProviderResponse<string>>;
   identifyOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>>;
   analyzeOrchid(imageBase64: string, mimeType: string, plantContext?: PlantContext, knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>>;
   scanOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidScanResult>>;

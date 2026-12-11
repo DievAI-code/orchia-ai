@@ -36,6 +36,9 @@ assert.ok(proxy.includes("if (action === 'chat' && stream === true)"), 'Streamin
 assert.ok(proxy.includes('for (const fallbackModel of [...new Set(fallbackModels)])'), 'Streaming chat must try an ordered set of fallback models.');
 assert.ok(proxy.includes("? ['gemini-3.6-flash', 'gemini-3.8-flash']"), 'Streaming chat must prefer Gemini 3.6 when Gemini 3.8 is overloaded.');
 assert.ok(proxy.includes('chat fallback succeeded'), 'Fallback path must emit a safe success diagnostic.');
+assert.ok(proxy.includes("finishReason === 'MAX_TOKENS'"), 'Streaming chat must detect incomplete or truncated Gemini responses.');
+assert.ok(proxy.includes('orchilifeReplaceText'), 'Proxy must replace a partial stream with the recovered complete response.');
+assert.ok(client.includes('orchilifeReplaceText'), 'Client must accept a recovered full response without duplicating partial text.');
 
 const app = fs.readFileSync('src/pages/Index.tsx', 'utf8');
 assert.ok(app.includes('siteStatsService.getPublicStats()'), 'Authenticated app must load public site statistics.');

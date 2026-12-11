@@ -536,7 +536,114 @@ serve(async (req: Request) => {
           'Cache-Control': 'no-cache, no-transform',
           'X-Accel-Buffering': 'no',
         });
-        return new Response(streamRes.body, { status: 200, headers: streamHeaders });
+        const upstreamBody = streamRes.body;
+        const encoder = new TextEncoder();
+        const recoveredStream = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            const reader = upstreamBody.getReader();
+            const decoder = new TextDecoder();
+            let pending = '';
+            let finishReason: string | null = null;
+            let streamFailed = false;
+
+            const inspectEvents = (text: string) => {
+              const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+              for (const event of normalized.split('\n\n')) {
+                for (const line of event.split('\n')) {
+                  if (!line.startsWith('data:')) continue;
+                  const raw = line.slice(5).trim();
+                  if (!raw || raw === '[DONE]') continue;
+                  try {
+                    const item: unknown = JSON.parse(raw);
+                    if (!isJsonRecord(item)) continue;
+                    const candidates = Array.isArray(item.candidates) ? item.candidates : [];
+                    const candidate = isJsonRecord(candidates[0]) ? candidates[0] : null;
+                    if (typeof candidate?.finishReason === 'string') finishReason = candidate.finishReason;
+                  } catch {
+                    // Ignore incomplete SSE frames; the browser parser handles the same frames.
+                  }
+                }
+              }
+            };
+
+            try {
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                if (value) {
+                  controller.enqueue(value);
+                  pending += decoder.decode(value, { stream: true });
+                  const frames = pending.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n\n');
+                  pending = frames.pop() || '';
+                  inspectEvents(frames.join('\n\n'));
+                }
+              }
+              pending += decoder.decode();
+              if (pending.trim()) inspectEvents(pending);
+            } catch (streamErr) {
+              streamFailed = true;
+              console.log('[gemini-proxy] chat stream interrupted before completion');
+            }
+
+            // A stream is complete only when Gemini explicitly reports STOP.
+            // MAX_TOKENS and missing finishReason can otherwise leave a convincing but truncated answer.
+            if (streamFailed || finishReason === 'MAX_TOKENS' || finishReason === null) {
+              const originalMaxOutputTokens = isJsonRecord(generationConfig) && typeof generationConfig.maxOutputTokens === 'number'
+                ? generationConfig.maxOutputTokens
+                : 0;
+              const retryConfig = {
+                ...(isJsonRecord(generationConfig) ? generationConfig : {}),
+                maxOutputTokens: Math.max(4096, originalMaxOutputTokens),
+              };
+              const retryBody: JsonRecord = { ...streamBody, generationConfig: retryConfig };
+              const retryModels = [...new Set([model, model === 'gemini-3.6-flash' ? 'gemini-3.8-flash' : 'gemini-3.6-flash'])];
+              let recovered: { text: string; model: string } | null = null;
+
+              for (const retryModel of retryModels) {
+                try {
+                  const retryEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${retryModel}:generateContent?key=${geminiApiKey}`;
+                  const retryResponse = await fetch(retryEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(retryBody),
+                  });
+                  const raw = await retryResponse.text();
+                  let parsed: unknown = null;
+                  try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
+                  if (!retryResponse.ok) {
+                    console.log(`[gemini-proxy] completion recovery failed model=${retryModel} status=${retryResponse.status}`);
+                    continue;
+                  }
+                  const candidates = isJsonRecord(parsed) && Array.isArray(parsed.candidates) ? parsed.candidates : [];
+                  const candidate = isJsonRecord(candidates[0]) ? candidates[0] : null;
+                  const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
+                  const parts = content && Array.isArray(content.parts) ? content.parts : [];
+                  const text = parts.map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '').join('');
+                  if (text.trim()) {
+                    recovered = { text, model: retryModel };
+                    break;
+                  }
+                } catch {
+                  console.log(`[gemini-proxy] completion recovery transport failed model=${retryModel}`);
+                }
+              }
+
+              if (recovered) {
+                // Client replaces the partial stream with the recovered complete answer.
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeReplaceText: recovered.text })}\\n\\n`));
+                console.log(`[gemini-proxy] chat completion recovered model=${recovered.model} originalFinishReason=${finishReason ?? 'missing'}`);
+              } else {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ orchilifeIncomplete: true })}\\n\\n`));
+                console.log(`[gemini-proxy] chat completion recovery unavailable finishReason=${finishReason ?? 'missing'}`);
+              }
+            }
+            controller.close();
+          },
+          cancel() {
+            void upstreamBody.cancel();
+          },
+        });
+        return new Response(recoveredStream, { status: 200, headers: streamHeaders });
       }
 
       const streamStatus = streamRes?.status ?? 503;

@@ -954,9 +954,9 @@ export default function Index() {
       setDoctorMsgs((prev) => [...prev, {
         id: assistantId, role: 'assistant', content: '', timestamp: timeFmt(language),
       }]);
-      const res = await aiRouter.chat(chatMessages, planContext, language, (chunk) => {
+      const res = await aiRouter.chat(chatMessages, planContext, language, (chunk, replace) => {
         setDoctorMsgs((prev) => prev.map((message) =>
-          message.id === assistantId ? { ...message, content: message.content + chunk } : message
+          message.id === assistantId ? { ...message, content: replace ? chunk : message.content + chunk } : message
         ));
       });
       setDoctorMsgs((prev) => prev.map((message) =>
@@ -1039,9 +1039,9 @@ export default function Index() {
           orchidKnowledge,
         },
         language,
-        (chunk) => {
+        (chunk, replace) => {
           setMessages((prev) => prev.map((message) =>
-            message.id === assistantId ? { ...message, content: message.content + chunk } : message
+            message.id === assistantId ? { ...message, content: replace ? chunk : message.content + chunk } : message
           ));
         }
       );
