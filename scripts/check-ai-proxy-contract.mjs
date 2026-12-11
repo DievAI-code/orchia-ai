@@ -29,6 +29,15 @@ assert.ok(client.includes('access_token') && client.includes('Authorization'), '
 assert.ok(proxy.includes('authClient.auth.getUser(token)'), 'Edge Function must validate the user JWT.');
 assert.ok(proxy.includes("adminDb.rpc('consume_ai_usage'"), 'Edge Function must reserve AI usage server-side.');
 assert.ok(proxy.includes("code: 'USAGE_CHECK_FAILED'"), 'Quota RPC errors must fail closed.');
+assert.ok(proxy.includes('Array.isArray(data) ? data[0] : data'), 'Quota RPC must accept the one-row RETURNS TABLE result.');
+assert.ok(proxy.includes("if (action === 'chat' && stream === true)"), 'Streaming chat route must exist.');
+assert.ok(proxy.includes('requestGenerateContent(model)'), 'Streaming chat must fall back to non-streaming generation.');
+assert.ok(proxy.includes("requestGenerateContent('gemini-3.6-flash')"), 'Streaming chat must have a stable secondary model fallback.');
+assert.ok(proxy.includes('chat fallback succeeded'), 'Fallback path must emit a safe success diagnostic.');
+
+const app = fs.readFileSync('src/pages/Index.tsx', 'utf8');
+assert.ok(app.includes('siteStatsService.getPublicStats()'), 'Authenticated app must load public site statistics.');
+assert.ok(app.includes('siteStats.onlineUsers'), 'Authenticated app must render the online count.');
 
 console.log('AI proxy contract: PASS');
 console.log('Validated ' + new Set(clientCalls).size + ' client actions: ' + [...new Set(clientCalls)].join(', '));
