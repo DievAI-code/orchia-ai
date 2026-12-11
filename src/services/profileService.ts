@@ -8,12 +8,14 @@ export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
  * Founder/admin fields (plan, ai_limit_override), internal ID and RLS-controlled
  * columns are intentionally excluded. RLS remains the primary access control.
  */
+export type ProfileVisibilityLevel = 'public' | 'limited' | 'private';
+
 export type ProfileEditableFields = {
   name: string | null;
   nickname: string | null;
   bio: string | null;
   avatar_url: string | null;
-  visibility: 'public' | 'private';
+  profile_visibility: ProfileVisibilityLevel;
 };
 
 export type ProfileUpdateResult = {
@@ -63,13 +65,15 @@ export const profileService = {
     // Guard against accidentally writing protected/founder columns.
     const payload: Pick<
       ProfileRow,
-      'name' | 'nickname' | 'bio' | 'avatar_url' | 'visibility'
+      'name' | 'nickname' | 'bio' | 'avatar_url' | 'visibility' | 'profile_visibility'
     > = {
       name: fields.name,
       nickname: fields.nickname,
       bio: fields.bio,
       avatar_url: fields.avatar_url,
-      visibility: fields.visibility,
+      profile_visibility: fields.profile_visibility,
+      // Keep the legacy field in sync for older clients; RLS uses profile_visibility.
+      visibility: fields.profile_visibility === 'private' ? 'private' : 'public',
     };
 
     const { data, error } = await supabase
