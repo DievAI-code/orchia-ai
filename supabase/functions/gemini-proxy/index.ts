@@ -588,12 +588,12 @@ serve(async (req: Request) => {
             // A stream is complete only when Gemini explicitly reports STOP.
             // MAX_TOKENS and missing finishReason can otherwise leave a convincing but truncated answer.
             if (streamFailed || finishReason !== 'STOP') {
+              const originalMaxOutputTokens = isJsonRecord(generationConfig) && typeof generationConfig.maxOutputTokens === 'number'
+                ? generationConfig.maxOutputTokens
+                : 0;
               const retryConfig = {
                 ...(isJsonRecord(generationConfig) ? generationConfig : {}),
-                maxOutputTokens: Math.max(
-                  4096,
-                  typeof generationConfig?.maxOutputTokens === 'number' ? generationConfig.maxOutputTokens : 0
-                ),
+                maxOutputTokens: Math.max(4096, originalMaxOutputTokens),
               };
               const retryBody: JsonRecord = { ...streamBody, generationConfig: retryConfig };
               const retryModels = [...new Set([model, model === 'gemini-3.6-flash' ? 'gemini-3.8-flash' : 'gemini-3.6-flash'])];
