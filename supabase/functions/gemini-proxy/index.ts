@@ -589,9 +589,15 @@ serve(async (req: Request) => {
           }
         };
 
-        let fallback = await requestGenerateContent(model);
-        if (!fallback && model !== 'gemini-3.6-flash') {
-          fallback = await requestGenerateContent('gemini-3.6-flash');
+        // Prefer the alternate stable Flash model before retrying Gemini 3.8,
+        // which has recently returned repeated 503/high-demand errors.
+        const fallbackModels = model === 'gemini-3.8-flash'
+          ? ['gemini-3.6-flash', 'gemini-3.8-flash']
+          : [model, 'gemini-3.8-flash'];
+        let fallback: { text: string; model: string } | null = null;
+        for (const fallbackModel of [...new Set(fallbackModels)]) {
+          fallback = await requestGenerateContent(fallbackModel);
+          if (fallback) break;
         }
         if (fallback) {
           const latency_ms = Date.now() - startTime;

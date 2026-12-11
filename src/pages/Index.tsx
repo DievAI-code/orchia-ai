@@ -1015,9 +1015,16 @@ export default function Index() {
       // when the question concerns an orchid. Errors never break the chat flow.
       let orchidKnowledge: string | undefined;
       try {
-        const searchTerm = selectedPlant?.species || text.trim();
-        const kb = await searchOrchidKnowledge(searchTerm);
-        if (kb) orchidKnowledge = buildOrchidKnowledgeContext(kb, language);
+        // Skip multi-step knowledge-base retrieval for greetings and general questions.
+        // Retrieve curated orchid facts only when a plant is selected or the message
+        // is clearly about orchid care, keeping unrelated chat responsive.
+        const needsOrchidKnowledge = Boolean(selectedPlant?.species) ||
+          /орхиде|orchid|phalaenopsis|phal\b|dendrobium|cattleya|vanda|oncidium|paphiopedilum|корн|лист|цвет|бутон|полив|субстрат|гни|пятн|вредител|удобрен|пересад|влажност|температур|root|leaf|bloom|flower|watering|substrate|rot|pest|fertiliz|repot|humidity/i.test(text);
+        if (needsOrchidKnowledge) {
+          const searchTerm = selectedPlant?.species || text.trim();
+          const kb = await searchOrchidKnowledge(searchTerm);
+          if (kb) orchidKnowledge = buildOrchidKnowledgeContext(kb, language);
+        }
       } catch {
         orchidKnowledge = undefined;
       }

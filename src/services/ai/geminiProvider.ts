@@ -14,6 +14,7 @@ type ProxyResponse = JsonRecord & {
   gate?: string | JsonRecord;
   scan?: string;
   latency_ms?: number;
+  model?: string;
 };
 type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 
@@ -120,6 +121,7 @@ export class GeminiProvider implements AIProvider {
 
   private async callProxyStream(payload: JsonRecord, onChunk?: (chunk: string) => void): Promise<ProxyResponse> {
     const startTime = Date.now();
+    const requestModel = typeof payload.model === 'string' ? payload.model : this.model;
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !session?.access_token) {
       throw new AIException({
@@ -139,7 +141,7 @@ export class GeminiProvider implements AIProvider {
       const response = isJsonRecord(json) ? json as ProxyResponse : {};
       const errorObj = response.error || { message: 'AI service temporarily unavailable', status: res.status };
       const parsed = parseAIError(errorObj, 'gemini');
-      logAISecure({ provider: 'gemini', operation: 'chat', model: this.model, latency_ms: Date.now() - startTime, success: false, error: parsed });
+      logAISecure({ provider: 'gemini', operation: 'chat', model: requestModel, latency_ms: Date.now() - startTime, success: false, error: parsed });
       throw new AIException(parsed);
     }
 
@@ -183,8 +185,8 @@ export class GeminiProvider implements AIProvider {
     }
 
     const latency_ms = Date.now() - startTime;
-    logAISecure({ provider: 'gemini', operation: 'chat', model: this.model, latency_ms, success: true });
-    return { success: true, provider: 'gemini', model: this.model, text: fullText, latency_ms };
+    logAISecure({ provider: 'gemini', operation: 'chat', model: requestModel, latency_ms, success: true });
+    return { success: true, provider: 'gemini', model: requestModel, text: fullText, latency_ms };
   }
 
   async testConnection(): Promise<DiagnosticResult> {
@@ -275,20 +277,22 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       };
     });
 
+    const chatModel = 'gemini-3.6-flash';
     const res = await this.callProxyStream({
+      model: chatModel,
       action: 'chat',
       systemInstruction: systemPrompt,
       contents: formattedContents,
       generationConfig: {
         temperature: 0.7,
-        maxOutputTokens: 1024,
+        maxOutputTokens: 2048,
       },
     });
 
     return {
       data: res.text,
       provider: 'gemini',
-      model: this.model,
+      model: res.model || chatModel,
       latency_ms: res.latency_ms,
     };
   }
