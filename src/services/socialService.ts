@@ -181,9 +181,8 @@ export const socialService = {
       id: p.id,
       name: p.name,
       nickname: p.nickname,
-      bio: p.bio,
-      avatar_url: p.profile_visibility === 'limited' ? null : p.avatar_url,
       bio: p.profile_visibility === 'limited' ? null : p.bio,
+      avatar_url: p.profile_visibility === 'limited' ? null : p.avatar_url,
       publicPlantCount: 0,
     }));
   },
