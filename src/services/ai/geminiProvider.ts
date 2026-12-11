@@ -119,7 +119,7 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
-  private async callProxyStream(payload: JsonRecord, onChunk?: (chunk: string) => void): Promise<ProxyResponse> {
+  private async callProxyStream(payload: JsonRecord, onChunk?: (chunk: string, replace?: boolean) => void): Promise<ProxyResponse> {
     const startTime = Date.now();
     const requestModel = typeof payload.model === 'string' ? payload.model : this.model;
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -256,7 +256,7 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
-  async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string) => void): Promise<AIProviderResponse<string>> {
+  async chat(messages: ChatMessage[], plantContext?: PlantContext, onChunk?: (chunk: string, replace?: boolean) => void): Promise<AIProviderResponse<string>> {
     const langNote = getLanguageInstruction();
     const systemPrompt = `You are OrchiLife AI, a world-class orchidologist and orchid care specialist.
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
