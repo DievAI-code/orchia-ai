@@ -155,7 +155,7 @@ export class GeminiProvider implements AIProvider {
       const decoder = new TextDecoder();
       let buffer = '';
       const consumeEvent = (event: string) => {
-        for (const line of event.split(/\\r?\\n/)) {
+        for (const line of event.replaceAll(String.fromCharCode(13), '').split(String.fromCharCode(10))) {
           if (!line.startsWith('data:')) continue;
           const raw = line.slice(5).trim();
           if (!raw || raw === '[DONE]') continue;
@@ -174,7 +174,7 @@ export class GeminiProvider implements AIProvider {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split(/\\r?\\n\\r?\\n/);
+        const events = buffer.replaceAll(String.fromCharCode(13), '').split(String.fromCharCode(10) + String.fromCharCode(10));
         buffer = events.pop() || '';
         for (const event of events) consumeEvent(event);
       }
