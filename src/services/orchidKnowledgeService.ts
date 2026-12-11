@@ -86,34 +86,45 @@ export async function searchOrchidKnowledge(query: string): Promise<OrchidKnowle
   const q = (query || '').trim();
   if (!q) return null;
 
-  // 1) Exact scientific_name.
-  const byScientific = await findSpeciesByExact('scientific_name', q);
-  if (byScientific) return enrichSpecies(byScientific, 'scientific_name');
-
-  // 2) Exact species_name.
-  const bySpeciesName = await findSpeciesByExact('species_name', q);
-  if (bySpeciesName) return enrichSpecies(bySpeciesName, 'species_name');
-
-  // 3) Synonym (full phrase inside the synonyms text[] array).
-  const bySynonym = await findSpeciesBySynonym(q);
-  if (bySynonym) return enrichSpecies(bySynonym, 'synonym');
-
-  // 4) Exact genus — expand to several candidates, prefer care-bearing ones.
-  const genusCandidates = await findSpeciesByExactGenus(q);
-  if (genusCandidates.length > 0) {
-    return enrichGenus(genusCandidates);
+  // Run independent exact-match tiers together, but retain deterministic
+  // priority when selecting a result.
+  if (tokenize(q).length <= 2) {
+    const [byScientific, bySpeciesName, bySynonym, genusCandidates] = await Promise.all([
+      findSpeciesByExact('scientific_name', q),
+      findSpeciesByExact('species_name', q),
+      findSpeciesBySynonym(q),
+      findSpeciesByExactGenus(q),
+    ]);
+    if (byScientific) return enrichSpecies(byScientific, 'scientific_name');
+    if (bySpeciesName) return enrichSpecies(bySpeciesName, 'species_name');
+    if (bySynonym) return enrichSpecies(bySynonym, 'synonym');
+    if (genusCandidates?.length) return enrichGenus(genusCandidates);
   }
 
-  // 5) Real problem / symptom match (orchid_problems fields only).
+  // Natural-language questions often contain a plant name plus care words.
+  // Search a few meaningful name candidates exactly before broad problem search.
+  for (const candidate of extractNameCandidates(q)) {
+    const [scientific, speciesName, synonym, genus] = await Promise.all([
+      findSpeciesByExact('scientific_name', candidate),
+      findSpeciesByExact('species_name', candidate),
+      findSpeciesBySynonym(candidate),
+      findSpeciesByExactGenus(candidate),
+    ]);
+    if (scientific) return enrichSpecies(scientific, 'scientific_name');
+    if (speciesName) return enrichSpecies(speciesName, 'species_name');
+    if (synonym) return enrichSpecies(synonym, 'synonym');
+    if (genus?.length) return enrichGenus(genus);
+  }
+
   const problemMatch = await findProblemMatch(q);
-  if (problemMatch) {
-    return enrichSpecies(problemMatch.species, 'problem');
-  }
+  if (problemMatch) return enrichSpecies(problemMatch.species, 'problem');
 
-  // 6) Guarded description fallback — ONLY for name-shaped queries (so a phrase
-  // like "root rot" can never randomly collide with a description).
-  const nameShape = await findNameShaped(q);
-  if (nameShape) return enrichSpecies(nameShape, 'description');
+  // Fuzzy description fallback is limited to a single capitalized Latin genus.
+  // Never run broad description scans for natural-language or symptom phrases.
+  if (/^[A-Z][a-z]+$/.test(q)) {
+    const nameShape = await findNameShaped(q);
+    if (nameShape) return enrichSpecies(nameShape, 'description');
+  }
 
   return null;
 }
@@ -237,6 +248,25 @@ function tokenize(input: string): string[] {
     .filter((tk) => tk.length > 0);
 }
 
+// Remove common question/care words so a query such as
+// "Чем удобрять пафиопедилум?" searches the plant name, not "удобрять".
+const KNOWLEDGE_QUERY_STOP_WORDS = new Set([
+  'чем', 'как', 'что', 'где', 'когда', 'почему', 'можно', 'нужно', 'надо',
+  'для', 'это', 'этот', 'эта', 'эти', 'моя', 'мой', 'мои', 'орхидея', 'орхидеи',
+  'удобрять', 'удобрение', 'удобрения', 'поливать', 'полив', 'пересадить',
+  'пересадка', 'растет', 'растёт', 'цветет', 'цветёт', 'цветение', 'уход',
+  'болеет', 'листья', 'корни', 'субстрат', 'температура', 'влажность',
+  'which', 'what', 'when', 'where', 'why', 'how', 'can', 'should', 'the',
+  'for', 'with', 'orchid', 'orchids', 'care', 'water', 'watering', 'fertilizer',
+  'fertilize', 'repot', 'repotting', 'grow', 'growing',
+]);
+
+function extractNameCandidates(query: string): string[] {
+  return [...new Set(tokenize(query).filter((token) =>
+    token.length >= 4 && !KNOWLEDGE_QUERY_STOP_WORDS.has(token)
+  ))].slice(0, 3);
+}
+
 /**
  * M23.8 — guarded, deterministic description fallback for NAME-Shaped queries
  * (e.g. "Phal species", a misspelled genus). Returns null when the query does
@@ -329,19 +359,23 @@ async function findProblemsByTerm(
   // Count per-token matches (a unique row matching >= 2 distinct tokens), so the
   // multi-token tier is not defeated by result de-duplication across tokens.
   const byTokenRow = new Map<string, Map<string, OrchidProblemRow>>();
-  for (const tk of rawTokens) {
+  // Only tokens >=4 chars contribute to the confidence score below. Query them
+  // concurrently (bounded to eight) instead of serially waiting on each request.
+  const meaningfulTokens = [...new Set(rawTokens.filter((tk) => tk.length >= 4))].slice(0, 8);
+  const tokenResults = await Promise.all(meaningfulTokens.map(async (tk) => {
     const t = tk.toLocaleLowerCase();
-    if (t.length < 2) continue;
     const tkSub = `*${g(tk)}*`;
     const { data: rows, error } = await supabase
       .from('orchid_problems')
       .select('*')
       .or(`problem_name.ilike.${tkSub},symptoms.ilike.${tkSub},possible_causes.ilike.${tkSub},treatment.ilike.${tkSub}`)
       .limit(30);
-    if (error || !rows) continue;
-    const tokenMap = byTokenRow.get(t) || new Map<string, OrchidProblemRow>();
-    for (const r of rows as unknown as OrchidProblemRow[]) tokenMap.set(r.id as string, r);
-    byTokenRow.set(t, tokenMap);
+    return { token: t, rows: error ? [] : ((rows || []) as unknown as OrchidProblemRow[]) };
+  }));
+  for (const { token, rows } of tokenResults) {
+    const tokenMap = byTokenRow.get(token) || new Map<string, OrchidProblemRow>();
+    for (const r of rows) tokenMap.set(r.id as string, r);
+    byTokenRow.set(token, tokenMap);
   }
 
   // Deterministic ordering for tie-breaking: severity rank then id.

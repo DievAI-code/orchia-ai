@@ -41,7 +41,15 @@ assert.ok(proxy.includes("finishReason === 'MAX_TOKENS'"), 'Streaming chat must 
 assert.ok(proxy.includes('orchilifeReplaceText'), 'Proxy must replace a partial stream with the recovered complete response.');
 assert.ok(client.includes('orchilifeReplaceText'), 'Client must accept a recovered full response without duplicating partial text.');
 
+const knowledge = fs.readFileSync('src/services/orchidKnowledgeService.ts', 'utf8');
+assert.ok(knowledge.includes('Promise.all(['), 'Independent exact knowledge lookups must run concurrently.');
+assert.ok(knowledge.includes('extractNameCandidates(q)'), 'Natural-language questions must extract likely orchid-name tokens.');
+assert.ok(knowledge.includes('KNOWLEDGE_QUERY_STOP_WORDS'), 'Care/question words must be excluded from name candidates.');
+assert.ok(knowledge.includes('meaningfulTokens.map(async'), 'Independent problem-token lookups must run concurrently.');
+assert.ok(knowledge.includes("/^[A-Z][a-z]+$/.test(q)"), 'Fuzzy description fallback must be limited to a single capitalized Latin genus.');
+
 const app = fs.readFileSync('src/pages/Index.tsx', 'utf8');
+assert.ok(app.includes('[ORCHILIFE AI] knowledge retrieval ms='), 'Client must log safe knowledge-retrieval timing.'); 
 assert.ok(app.includes('siteStatsService.getPublicStats()'), 'Authenticated app must load public site statistics.');
 assert.ok(app.includes('siteStats.onlineUsers'), 'Authenticated app must render the online count.');
 assert.ok(app.includes('needsOrchidKnowledge'), 'Knowledge retrieval must be skipped for unrelated/general chat messages.');

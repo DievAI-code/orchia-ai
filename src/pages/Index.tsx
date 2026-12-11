@@ -1014,12 +1014,15 @@ export default function Index() {
       // Retrieval layer (fail-open): enrich the chat with ORCHIA Knowledge Base
       // when the question concerns an orchid. Errors never break the chat flow.
       let orchidKnowledge: string | undefined;
+      const knowledgeStartedAt = performance.now();
+      let knowledgeSearchEnabled = false;
       try {
         // Skip multi-step knowledge-base retrieval for greetings and general questions.
         // Retrieve curated orchid facts only when a plant is selected or the message
         // is clearly about orchid care, keeping unrelated chat responsive.
         const needsOrchidKnowledge = Boolean(selectedPlant?.species) ||
           /орхиде|orchid|phalaenopsis|phal\b|dendrobium|cattleya|vanda|oncidium|paphiopedilum|корн|лист|цвет|бутон|полив|субстрат|гни|пятн|вредител|удобрен|пересад|влажност|температур|root|leaf|bloom|flower|watering|substrate|rot|pest|fertiliz|repot|humidity/i.test(text);
+        knowledgeSearchEnabled = needsOrchidKnowledge;
         if (needsOrchidKnowledge) {
           const searchTerm = selectedPlant?.species || text.trim();
           const kb = await searchOrchidKnowledge(searchTerm);
@@ -1028,6 +1031,10 @@ export default function Index() {
       } catch {
         orchidKnowledge = undefined;
       }
+      // Safe performance telemetry only: no prompt, user text, or account data.
+      console.info(
+        `[ORCHILIFE AI] knowledge retrieval ms=${Math.round(performance.now() - knowledgeStartedAt)} enabled=${knowledgeSearchEnabled} found=${Boolean(orchidKnowledge)}`
+      );
 
       const response = await aiRouter.chat(
         chatWindow,
