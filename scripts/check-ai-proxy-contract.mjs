@@ -27,7 +27,8 @@ assert.ok(serverModels.includes("'" + clientModel + "'") || serverModels.include
 assert.ok(client.includes('supabase.auth.getSession()'), 'Proxy requests must require an authenticated Supabase session.');
 assert.ok(client.includes('access_token') && client.includes('Authorization'), 'Proxy requests must forward the user JWT.');
 assert.ok(client.includes("const chatModel = 'gemini-3.6-flash'"), 'Chat must use the less-congested stable Flash model.');
-assert.ok(client.includes('maxOutputTokens: 2048'), 'Chat must have enough output tokens to finish complete answers.');
+assert.ok(client.includes('maxOutputTokens: 4096'), 'Chat must use a larger first-pass output budget to avoid unnecessary recovery generations.');
+assert.ok(proxy.includes('chat stream metrics model='), 'Streaming chat must log first-chunk, stream, and recovery timing.');
 assert.ok(proxy.includes('authClient.auth.getUser(token)'), 'Edge Function must validate the user JWT.');
 assert.ok(proxy.includes("adminDb.rpc('consume_ai_usage'"), 'Edge Function must reserve AI usage server-side.');
 assert.ok(proxy.includes("code: 'USAGE_CHECK_FAILED'"), 'Quota RPC errors must fail closed.');
