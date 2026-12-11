@@ -493,6 +493,7 @@ export type Database = {
           health_score: number | null
           health_status: string | null
           id: string
+          is_public: boolean
           name: string
           notes: string | null
           species: string | null
@@ -511,6 +512,7 @@ export type Database = {
           health_score?: number | null
           health_status?: string | null
           id?: string
+          is_public?: boolean
           name: string
           notes?: string | null
           species?: string | null
@@ -529,6 +531,7 @@ export type Database = {
           health_score?: number | null
           health_status?: string | null
           id?: string
+          is_public?: boolean
           name?: string
           notes?: string | null
           species?: string | null
@@ -788,6 +791,7 @@ export type Database = {
           name: string | null
           nickname: string | null
           plan: string | null
+          profile_visibility: string
           last_seen_at: string | null
           updated_at: string | null
           visibility: string
@@ -801,6 +805,7 @@ export type Database = {
           name?: string | null
           nickname?: string | null
           plan?: string | null
+          profile_visibility?: string
           last_seen_at?: string | null
           updated_at?: string | null
           visibility?: string
