@@ -264,7 +264,7 @@ serve(async (req: Request) => {
         const rpcCode = typeof rpcRecord.code === 'string' ? rpcRecord.code : '';
         const rpcMsg =
           typeof rpcRecord.message === 'string'
-            ? rpcRecord.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
+            ? rpcRecord.message.replace(/\s+/g, ' ').trim().slice(0, 200)
             : '(no message)';
         console.log(
           `[gemini-proxy] usage RPC failed action=${usageAction} userIdPresent=${Boolean(authenticatedUser?.id)} rpcError.code=${rpcCode} rpcError.message=${rpcMsg}`
@@ -545,7 +545,7 @@ serve(async (req: Request) => {
       try { streamErrorData = rawStreamError ? JSON.parse(rawStreamError) : null; } catch { streamErrorData = null; }
       const streamGeminiError = isJsonRecord(streamErrorData) && isJsonRecord(streamErrorData.error) ? streamErrorData.error : null;
       const streamReason = typeof streamGeminiError?.message === 'string'
-        ? streamGeminiError.message.replace(/\\s+/g, ' ').trim().slice(0, 200)
+        ? streamGeminiError.message.replace(/\s+/g, ' ').trim().slice(0, 200)
         : 'stream transport unavailable';
 
       console.log(`[gemini-proxy] chat stream unavailable status=${streamStatus} code=${streamGeminiError?.status ?? ''} message=${streamReason}`);
@@ -567,7 +567,7 @@ serve(async (req: Request) => {
             if (!response.ok) {
               const error = isJsonRecord(parsed) && isJsonRecord(parsed.error) ? parsed.error : null;
               const code = typeof error?.status === 'string' || typeof error?.status === 'number' ? error.status : '';
-              const message = typeof error?.message === 'string' ? error.message.replace(/\\s+/g, ' ').trim().slice(0, 160) : '';
+              const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
               console.log(`[gemini-proxy] chat fallback failed model=${targetModel} status=${response.status} code=${code} message=${message}`);
               return null;
             }
