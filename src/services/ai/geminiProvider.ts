@@ -181,12 +181,14 @@ export class GeminiProvider implements AIProvider {
 Provide empathetic, scientifically sound, actionable advice for orchid care (Phalaenopsis, Dendrobium, Cattleya, Vanda, Oncidium, Paphiopedilum, etc.).
 ${langNote}
 ${plantContext ? `Current Orchid Context:\nName: ${plantContext.name}\nSpecies: ${plantContext.species || 'Orchid'}\nHealth: ${plantContext.health_status || 'Unknown'} (${plantContext.health_score || 0}%)\nBloom: ${plantContext.bloom_status || 'unknown'}` : ''}
-${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts only when relevant to the question:\n${plantContext.orchidKnowledge}` : ''}`;
+${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts only when relevant to the question:\n${plantContext.orchidKnowledge.slice(0, 5000)}` : ''}`;
 
-    const formattedContents = messages.map((m) => {
+    // Bound chat history to reduce prompt size and model latency.
+    const recentMessages = messages.slice(-8);
+    const formattedContents = recentMessages.map((m, index) => {
       const parts: GeminiPart[] = [];
-      if (m.attachments) {
-        for (const att of m.attachments) {
+      if (m.attachments && index >= recentMessages.length - 2) {
+        for (const att of m.attachments.slice(0, 2)) {
           if (att.base64) {
             parts.push({
               inline_data: {
@@ -197,7 +199,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
           }
         }
       }
-      parts.push({ text: m.content });
+      parts.push({ text: m.content.slice(-3000) });
       return {
         role: m.role === 'assistant' ? 'model' : 'user',
         parts,
@@ -210,7 +212,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
       contents: formattedContents,
       generationConfig: {
         temperature: 0.7,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 1024,
       },
     });
 
@@ -310,7 +312,7 @@ Return ONLY valid JSON. Values below are neutral placeholders - set the REAL val
           ],
         },
       ],
-      generationConfig: { responseMimeType: 'application/json' },
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1024 },
     });
 
     let parsedData: OrchidAnalysisResult;
@@ -362,7 +364,7 @@ Return ONLY valid JSON. Values below are neutral placeholders - set the REAL val
           ],
         },
       ],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 1536 },
     });
 
     // Safe parse + deterministic validator (never returns a false \"healthy\").
@@ -474,6 +476,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
       // which receives the raw scanPrompt and picks content by the image/language.
       generationConfig: {
         temperature: 0.2,
+        maxOutputTokens: 1536,
       },
     });
 
@@ -736,7 +739,7 @@ Return ONLY valid JSON (no markdown):
  * species merely because it appears in the ORCHIA Knowledge Base.
  */
 function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
-  const kc = (knowledgeContext || '').trim();
+  const kc = (knowledgeContext || '').trim().slice(0, 8000);
   if (!kc) return '';
   return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below to inform your identification, diagnosis and care recommendations, but do NOT treat it as proof of the species or of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
 }
