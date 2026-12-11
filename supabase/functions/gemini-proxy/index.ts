@@ -547,9 +547,9 @@ serve(async (req: Request) => {
             let streamFailed = false;
 
             const inspectEvents = (text: string) => {
-              const normalized = text.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n');
-              for (const event of normalized.split('\\n\\n')) {
-                for (const line of event.split('\\n')) {
+              const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+              for (const event of normalized.split('\n\n')) {
+                for (const line of event.split('\n')) {
                   if (!line.startsWith('data:')) continue;
                   const raw = line.slice(5).trim();
                   if (!raw || raw === '[DONE]') continue;
@@ -573,9 +573,9 @@ serve(async (req: Request) => {
                 if (value) {
                   controller.enqueue(value);
                   pending += decoder.decode(value, { stream: true });
-                  const frames = pending.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').split('\\n\\n');
+                  const frames = pending.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n\n');
                   pending = frames.pop() || '';
-                  inspectEvents(frames.join('\\n\\n'));
+                  inspectEvents(frames.join('\n\n'));
                 }
               }
               pending += decoder.decode();
