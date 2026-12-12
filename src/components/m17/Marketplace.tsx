@@ -24,6 +24,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   const [items, setItems] = useState<MarketplaceListing[]>([]);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [commission, setCommission] = useState(9900);
+  const [checkoutEnabled, setCheckoutEnabled] = useState(false);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<ListingForm>(blank);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
@@ -42,10 +43,11 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
     setLoading(true);
     setError('');
     try {
-      const [listings, myOrders, currentCommission] = await Promise.all([marketplaceService.list(), marketplaceService.listOrders(), marketplaceService.publicCommission()]);
+      const [listings, myOrders, currentCommission, canCheckout] = await Promise.all([marketplaceService.list(), marketplaceService.listOrders(), marketplaceService.publicCommission(), marketplaceService.checkoutEnabled()]);
       setItems(listings);
       setOrders(myOrders);
       setCommission(currentCommission);
+      setCheckoutEnabled(canCheckout);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('marketplace.loadError'));
     } finally {
@@ -182,6 +184,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
 
     <section className="space-y-4">
       <div className="flex items-center gap-2"><ShoppingBag className="h-5 w-5 text-[#b18462]" /><h2 className="text-xl font-semibold text-[#eee9df]">{t('marketplace.catalog')}</h2></div>
+      {!checkoutEnabled && <p className="text-xs text-slate-500">{t('marketplace.salesTemporarilyDisabled')}</p>}
       <div className="relative max-w-xl"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" /><Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('marketplace.searchPlaceholder2')} className="pl-10 orch-input" /></div>
       {loading ? <Loader2 className="mx-auto my-12 animate-spin text-[#b18462]" /> : shown.length === 0 ? <div className="border border-white/10 bg-[#111412] p-10 text-center"><Store className="mx-auto mb-4 text-[#647568]" /><h3 className="text-lg text-[#eee9df]">{t('marketplace.emptyTitle')}</h3><p className="mt-2 text-sm text-slate-400">{t('marketplace.emptyDesc')}</p></div> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map(x => <article key={x.id} className="overflow-hidden border border-white/10 bg-[#111412]">
@@ -196,7 +199,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
               {x.status === 'active' && <Button size="sm" variant="outline" onClick={() => { setEditing(x.id); setPhotoFiles([]); setForm({ title: x.title, description: x.description, price: String(x.price), currency: 'RUB', photos: x.photos ?? [], status: x.status, listing_type: x.listing_type, desired_exchange: x.desired_exchange ?? '' }); setOpen(true); }}><Pencil className="mr-1 h-3 w-3" />{t('marketplace.edit')}</Button>}
               {x.status === 'active' && <Button size="sm" variant="outline" onClick={async () => { if (confirm(t('marketplace.confirmDelete'))) { await marketplaceService.remove(x.id); await load(); } }}><Trash2 className="mr-1 h-3 w-3" />{t('marketplace.delete')}</Button>}
             </div> : <div className="flex flex-wrap gap-2">
-              {x.listing_type !== 'exchange' && <Button size="sm" disabled={busyId === x.id} onClick={() => buy(x)} className="bg-[#b18462] text-[#080908]">{busyId === x.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t('marketplace.buy')}</Button>}
+              {x.listing_type !== 'exchange' && checkoutEnabled && <Button size="sm" disabled={busyId === x.id} onClick={() => buy(x)} className="bg-[#b18462] text-[#080908]">{busyId === x.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t('marketplace.buy')}</Button>}
               {x.listing_type !== 'sale' && <Button size="sm" variant="outline" disabled={busyId === x.id} onClick={() => exchangeInterest(x)}><MessageCircle className="mr-1 h-3 w-3" />{t('marketplace.offerExchange')}</Button>}
             </div>}
           </div>
@@ -248,7 +251,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         <div className="flex items-center justify-between"><h2 className="text-xl font-semibold text-[#eee9df]">{t('marketplace.payCommission')}</h2><button onClick={() => { setPaymentOrder(undefined); setPaymentInfo(undefined); }} aria-label={t('common.close')}><X /></button></div>
         <div className="rounded-xl bg-white/[.04] p-4 text-center"><p className="text-sm text-slate-400">{t('marketplace.commissionForOrchiLife')}</p><p className="mt-1 text-3xl font-bold text-[#d8b783]">{(paymentInfo.commission_kopecks / 100).toFixed(0)} ₽</p></div>
         <div className="space-y-2 text-sm text-slate-300"><p>{t('marketplace.sbpTransfer')}</p><div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 p-3"><span className="font-semibold">{paymentInfo.sbp_phone}</span><Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(paymentInfo.sbp_phone)}><Copy className="mr-1 h-3 w-3" />{t('common.copy')}</Button></div><p>{paymentInfo.recipient_name} {paymentInfo.bank_name && `· ${paymentInfo.bank_name}`}</p><p>{t('marketplace.paymentCode')}: <b>{paymentInfo.payment_code}</b></p><p className="text-xs text-amber-300">{t('marketplace.paymentManualCheck')}</p></div>
-        <Button className="w-full bg-[#b18462] text-[#080908]" disabled={busyId === paymentOrder.id} onClick={() => orderAction(paymentOrder, () => marketplaceService.submitPayment(paymentOrder.id), t('marketplace.paymentSubmitted')).then(() => { setPaymentOrder(undefined); setPaymentInfo(undefined); })}><CheckCircle2 className="mr-2 h-4 w-4" />{t('marketplace.iPaid')}</Button>
+        <Button className="w-full bg-[#b18462] text-[#080908]" disabled={busyId === paymentOrder.id} onClick={async () => { setBusyId(paymentOrder.id); try { await marketplaceService.submitPayment(paymentOrder.id); setPaymentOrder(undefined); setPaymentInfo(undefined); await load(); setNotice(t('marketplace.paymentSubmitted')); } catch (e) { setError(e instanceof Error ? e.message : t('marketplace.orderError')); } finally { setBusyId(undefined); } }}><CheckCircle2 className="mr-2 h-4 w-4" />{t('marketplace.iPaid')}</Button>
       </div>
     </div>}
   </div>;
