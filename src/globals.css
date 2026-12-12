@@ -575,3 +575,153 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   .orchia-auth-card > .space-y-5 { padding: .85rem; }
   .orch-chat-history { height: 48svh; }
 }
+
+
+/* OrchiLife app shell — premium botanical glass system */
+.herb-dashboard-shell {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, rgba(5, 19, 13, .28), rgba(5, 19, 13, .72));
+  color: #f5efdf;
+}
+.herb-dashboard-sidebar {
+  background: linear-gradient(165deg, rgba(10, 34, 24, .97), rgba(6, 20, 15, .96));
+  border-right: 1px solid rgba(216, 183, 131, .26);
+  box-shadow: 12px 0 42px rgba(0, 0, 0, .12);
+  color: #f5efdf;
+}
+.herb-dashboard-sidebar nav a,
+.herb-dashboard-sidebar nav button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: .9rem;
+  padding-inline: .85rem;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.herb-dashboard-sidebar nav a:hover,
+.herb-dashboard-sidebar nav button:hover {
+  background: rgba(255, 255, 255, .055);
+  border-color: rgba(216, 183, 131, .16);
+  color: #fff8e9;
+}
+.herb-dashboard-sidebar nav .herb-dashboard-nav-active {
+  background: linear-gradient(110deg, rgba(216, 183, 131, .16), rgba(216, 183, 131, .055));
+  border-color: rgba(216, 183, 131, .34);
+  color: #f7e7c7;
+  box-shadow: inset 3px 0 0 #d8b783;
+}
+.herb-dashboard-sidebar > div:last-child {
+  border-color: rgba(216, 183, 131, .2);
+}
+.herb-dashboard-sidebar > div:last-child > div:first-child {
+  background: rgba(255, 255, 255, .035);
+  border-color: rgba(216, 183, 131, .18);
+}
+.orchilife-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 66px;
+  padding-inline: clamp(1rem, 3vw, 2.25rem);
+  background: rgba(7, 23, 17, .86);
+  border-bottom-color: rgba(216, 183, 131, .2);
+  backdrop-filter: blur(18px);
+}
+.orchilife-header .brand-tagline {
+  color: #d7c6a5;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: .95rem;
+  letter-spacing: .015em;
+}
+.orchilife-header .orchilife-icon-button {
+  background: rgba(255, 255, 255, .035);
+  border-color: rgba(216, 183, 131, .24);
+  color: #e0c58f;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.orchilife-header .orchilife-icon-button:hover {
+  background: rgba(216, 183, 131, .1);
+  border-color: rgba(216, 183, 131, .52);
+}
+.orch-page {
+  width: 100%;
+  max-width: 88rem;
+}
+.orchid-hero {
+  min-height: 330px;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: 1.6rem;
+  border-color: rgba(216, 183, 131, .36);
+  background:
+    linear-gradient(90deg, rgba(4, 18, 13, .96), rgba(4, 18, 13, .76) 58%, rgba(4, 18, 13, .18)),
+    url('/images/ChatGPT%20.jpg') center 43% / cover;
+  box-shadow: 0 22px 65px rgba(0, 0, 0, .2);
+}
+.orchid-hero .orch-title {
+  color: #f2d8aa;
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.orchid-hero p {
+  color: rgba(245, 239, 223, .84);
+}
+.orchilife-quick-actions {
+  gap: .85rem;
+}
+.orchilife-quick-actions button {
+  min-height: 108px;
+  border-radius: 1.15rem;
+  border-color: rgba(216, 183, 131, .2);
+  background: linear-gradient(145deg, rgba(17, 47, 34, .82), rgba(8, 26, 19, .9));
+  color: #f1eadb;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+.orchilife-quick-actions button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(216, 183, 131, .55);
+}
+.orchilife-quick-actions svg {
+  color: #d8b783;
+  stroke-width: 1.65;
+}
+.herb-register-cell {
+  min-height: 112px;
+  border-radius: 1.15rem;
+  border-color: rgba(216, 183, 131, .22);
+  background: linear-gradient(145deg, rgba(16, 43, 32, .82), rgba(8, 25, 19, .9));
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .12);
+}
+.herb-register-icon {
+  border: 1px solid rgba(216, 183, 131, .22);
+  background: rgba(216, 183, 131, .08);
+  color: #dfc18b;
+}
+.herb-register-icon-ai {
+  color: #e3c58f;
+}
+.orch-card,
+.orch-panel,
+.orch-glass {
+  border-color: rgba(216, 183, 131, .22);
+}
+@media (max-width: 767px) {
+  .orchilife-header {
+    min-height: 58px;
+    padding-inline: .85rem;
+  }
+  .orch-page {
+    padding-inline: .9rem;
+    padding-top: 1rem;
+  }
+  .orchid-hero {
+    min-height: 300px;
+    padding: 1.35rem;
+    border-radius: 1.3rem;
+    background:
+      linear-gradient(90deg, rgba(4, 18, 13, .94), rgba(4, 18, 13, .72) 72%, rgba(4, 18, 13, .42)),
+      url('/images/ChatGPT%20.jpg') 62% center / cover;
+  }
+  .herb-register-cell {
+    min-height: 96px;
+    padding: .9rem;
+  }
+}
