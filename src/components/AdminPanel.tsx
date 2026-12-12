@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { founderService } from '@/services/founderService';
 import { paymentService } from '@/services/paymentService';
-import { marketplaceService, type MarketplaceOrder, type MarketplaceSettings } from '@/services/marketplaceService';
+import { marketplaceService, type MarketplaceOrder, type MarketplaceSettings, type MarketplaceExchangeReport } from '@/services/marketplaceService';
 
 type RequestRow = Record<string, unknown> & {
   id: string; user_id: string; amount_kopecks: number; payment_code: string;
@@ -19,7 +19,7 @@ export function AdminPanel() {
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [marketOrders, setMarketOrders] = useState<MarketplaceOrder[]>([]);
-  const [marketReports, setMarketReports] = useState<any[]>([]);
+  const [marketReports, setMarketReports] = useState<MarketplaceExchangeReport[]>([]);
   const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 9900, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
   const [settings, setSettings] = useState({
     phone: '', recipient: '', bank: '', instructions: 'После перевода укажите код заявки в комментарии.',
