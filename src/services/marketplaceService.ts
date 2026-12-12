@@ -55,6 +55,16 @@ export interface MarketplaceSettings {
   bank_name: string;
   enabled: boolean;
 }
+
+export interface MarketplaceExchangeReport {
+  id: string;
+  deal_id: string;
+  reporter_id: string;
+  category: string;
+  details: string;
+  status: string;
+  created_at: string;
+}
 const db = supabase as unknown as SupabaseClient;
 const listingTable = () => db.from('marketplace_listings');
 const listingFields = 'id,user_id,title,description,price,currency,photos,status,listing_type,desired_exchange,created_at,updated_at';
@@ -289,9 +299,9 @@ export const marketplaceService = {
     if (error) throw error;
     return data as string;
   },
-  async listExchangeReports() {
+  async listExchangeReports(): Promise<MarketplaceExchangeReport[]> {
     const { data, error } = await db.from('marketplace_exchange_reports').select('id,deal_id,reporter_id,category,details,status,created_at').order('created_at', { ascending: false });
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []) as MarketplaceExchangeReport[];
   },
 };
