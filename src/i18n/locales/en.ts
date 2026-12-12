@@ -40,7 +40,7 @@ export const en = {
   'nav.journal': 'Journal',
   'nav.health': 'Health',
   'nav.breeding': 'Breeding Lab',
-  'nav.marketplace': 'Marketplace',
+  'nav.marketplace': 'Orchi Market',
   'nav.pricing': 'Pro Plans',
   'nav.profile': 'Profile',
   'nav.diagnostics': 'System Diagnostics',
@@ -782,7 +782,7 @@ export const en = {
   'marketplace.saved': 'Saved',
 
   // ===== M19 ORCHIA Market — Premium Marketplace UX =====
-  'marketplace.marketTitle': 'OrchiLife Market',
+  'marketplace.marketTitle': 'Orchi Market',
   'marketplace.marketSubtitle': 'The place where collectors find, sell and trade plants and everything needed to grow them.',
   'marketplace.actionBuy': 'Buy',
   'marketplace.actionSell': 'Sell',
