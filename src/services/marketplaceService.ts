@@ -86,7 +86,7 @@ async function enrichOrders(rows: MarketplaceOrder[]): Promise<MarketplaceOrder[
 
 export const marketplaceService = {
   async list(): Promise<MarketplaceListing[]> {
-    const { data, error } = await listingTable().select(listingFields).order('created_at', { ascending: false });
+    const { data, error } = await listingTable().select(listingFields).neq('status', 'removed').order('created_at', { ascending: false });
     if (error) throw error;
     const rows = (data ?? []) as MarketplaceListing[];
     const ids = [...new Set(rows.map(row => row.user_id))];
@@ -113,7 +113,7 @@ export const marketplaceService = {
     return result.data as MarketplaceListing;
   },
   async remove(id: string) {
-    const { error } = await listingTable().delete().eq('id', id);
+    const { error } = await db.rpc('archive_marketplace_listing', { p_listing_id: id });
     if (error) throw error;
   },
   async publicCommission(): Promise<number> {
