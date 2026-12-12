@@ -3124,9 +3124,13 @@ export default function Index() {
                 <div className={adminRole === 'owner'
                   ? "relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#e7cd98] bg-[linear-gradient(145deg,#8b704b,#3e3148)] text-xl font-bold text-[#fff3d6] shadow-[0_0_0_4px_rgba(217,189,130,0.13),0_0_28px_rgba(217,189,130,0.28)]"
                   : "w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]"}>
-                  {isEditingProfile && editName.trim()
-                    ? (editName.trim().split(' ').map((p) => (p[0] || '').toUpperCase()).slice(0, 2).join('') || 'OA')
-                    : profileInitials}
+                  {adminRole === 'owner' ? (
+                    <Gem className="h-8 w-8 text-[#f4dfb2] drop-shadow-[0_1px_8px_rgba(244,223,178,0.55)]" strokeWidth={1.7} />
+                  ) : (
+                    isEditingProfile && editName.trim()
+                      ? (editName.trim().split(' ').map((p) => (p[0] || '').toUpperCase()).slice(0, 2).join('') || 'OA')
+                      : profileInitials
+                  )}
                 </div>
                 <div className="relative min-w-0">
                   <h3 className={adminRole === 'owner' ? "text-lg font-bold text-[#fff0cf] truncate" : "text-lg font-bold text-white truncate"}>
