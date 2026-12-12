@@ -2038,7 +2038,7 @@ export default function Index() {
                     );
                   })()}
 
-                        <PlantPassport plant={selectedPlant} />
+                        <PlantPassport key={selectedPlant.id} plant={selectedPlant} />
 
                         {/* История растения — timeline */}
                         <div className="orch-card rounded-3xl p-5 mt-4">
