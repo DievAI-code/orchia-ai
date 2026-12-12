@@ -251,7 +251,7 @@ export function AdminPanel() {
               <div className="min-w-0"><strong className="block truncate text-sm text-white">{user.email || user.user_id}</strong><span className="text-[11px] text-slate-500">{user.user_id}</span></div>
               <div className="flex gap-2">
                 <select aria-label="Роль пользователя" value={staffRoles[user.user_id] || 'user'} onChange={e => setStaffRoles(current => ({ ...current, [user.user_id]: e.target.value }))} className="liquid-input min-w-0">
-                  <option value="user">Пользователь</option><option value="administrator">Администратор</option><option value="moderator">Модератор</option>
+                  <option value="user">Пользователь</option><option value="administrator">Администратор</option>
                 </select>
                 <button disabled={busy} onClick={async () => {
                   setBusy(true);
