@@ -62,14 +62,26 @@ async function adminRpc<T>(name: string, args: Record<string, unknown> = {}): Pr
 
 export const founderService = {
   /** Server-authoritative "am I the founder" check. Route guard + gate. */
+
+  async getRole(): Promise<{ role: 'owner' | 'administrator' | 'moderator' | 'user'; isOwner: boolean }> {
+    const { data, error } = await supabase.rpc('admin_role_status');
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    const role = row?.role;
+    return {
+      role: role === 'owner' || role === 'administrator' || role === 'moderator' ? role : 'user',
+      isOwner: row?.is_owner === true,
+    };
+  },
+
   async isFounder(): Promise<boolean> {
     const data = await adminRpc<Array<{ is_founder: boolean }>>('admin_founder_status');
     return data?.[0]?.is_founder === true;
   },
 
-  async authenticate(password: string): Promise<void> {
+  async authenticate(): Promise<void> {
     const { data, error } = await supabase.functions.invoke('admin-auth', {
-      body: { action: 'authenticate', password },
+      body: { action: 'authenticate' },
     });
     if (error || typeof data?.grant !== 'string') throw new Error('INVALID_PASSWORD');
     adminGrant = data.grant;
@@ -123,6 +135,16 @@ export const founderService = {
     await adminRpc('admin_set_user_limit', { p_user_id: userId, p_limit: limit });
   },
 
+
+  async assignRole(userId: string, role: 'administrator' | 'moderator' | null): Promise<void> {
+    const { error } = await supabase.rpc('admin_assign_role', { p_user_id: userId, p_role: role });
+    if (error) throw error;
+  },
+  async listRoleAssignments(): Promise<Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>> {
+    const { data, error } = await supabase.rpc('admin_list_role_assignments');
+    if (error) throw error;
+    return (data ?? []) as Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>;
+  },
   async updatePaymentSettings(settings: Record<string, unknown>): Promise<void> { await adminRpc('admin_update_payment_settings', settings); },
   async upsertPaymentPackage(pkg: Record<string, unknown>): Promise<void> { await adminRpc('admin_upsert_payment_package', pkg); },
   async paymentRequests(): Promise<Record<string, unknown>[]> { return (await adminRpc<Record<string, unknown>[]>('admin_list_payment_requests', { p_limit: 200 })) ?? []; },
