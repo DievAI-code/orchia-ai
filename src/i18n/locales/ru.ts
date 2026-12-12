@@ -1090,7 +1090,7 @@ export const ru = {
 
   // Orchi Market sales and exchange flow
   "marketplace.catalog": "Каталог растений",
-  "marketplace.freeListingFeeNote": "Публикация объявлений бесплатная. Комиссия 99 ₽ взимается только с продавца после подтверждения продажи.",
+  "marketplace.freeListingFeeNote": "Публикация объявлений бесплатная. Комиссия {amount} ₽ взимается только с продавца после подтверждения продажи.",
   "marketplace.listingPublished": "Объявление опубликовано.",
   "marketplace.loadError": "Не удалось загрузить маркетплейс.",
   "marketplace.saveError": "Не удалось сохранить объявление.",
@@ -1113,7 +1113,7 @@ export const ru = {
   "marketplace.buyer": "Покупатель",
   "marketplace.saleAmount": "Стоимость растения",
   "marketplace.commission": "Комиссия Маркета",
-  "marketplace.saleAccepted": "Продажа подтверждена. Оплатите комиссию 99 ₽ по СБП.",
+  "marketplace.saleAccepted": "Продажа подтверждена. Комиссия к оплате: {amount} ₽ через СБП.",
   "marketplace.saleDeclined": "Предложение отклонено.",
   "marketplace.acceptSale": "Подтвердить продажу",
   "marketplace.decline": "Отклонить",
@@ -1135,7 +1135,7 @@ export const ru = {
   "marketplace.orderCancelled": "Заказ отменён.",
   "marketplace.listingType": "Что предлагаете?",
   "marketplace.priceRub": "Цена в рублях",
-  "marketplace.commissionInfo": "Размещение бесплатно. Продавец оплачивает 99 ₽ после согласия на продажу.",
+  "marketplace.commissionInfo": "Размещение бесплатно. Продавец оплачивает {amount} ₽ после согласия на продажу.",
   "marketplace.desiredExchange": "На что готовы обменять",
   "marketplace.desiredExchangePlaceholder": "Например: детка каттлеи или дендробиум",
   "marketplace.publishFree": "Опубликовать бесплатно",
@@ -1143,6 +1143,6 @@ export const ru = {
   "marketplace.sbpTransfer": "Переведите комиссию через СБП по номеру телефона:",
   "marketplace.paymentCode": "Код платежа",
   "marketplace.paymentManualCheck": "После перевода нажмите «Я оплатил». Мы проверим поступление вручную. Не переводите деньги за само растение на реквизиты OrchiLife.",
-  "marketplace.iPaid": "Я оплатил 99 ₽",
+  "marketplace.iPaid": "Я оплатил",
   "common.copy": "Копировать",
 };
