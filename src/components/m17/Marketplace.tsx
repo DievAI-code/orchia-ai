@@ -17,12 +17,15 @@ type ListingForm = {
   status: string;
   listing_type: ListingType;
   desired_exchange: string;
+  linked_plant_id: string;
 };
 
 export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
-  const { t } = useTranslation();
-  const blank: ListingForm = { title: '', description: '', price: '', currency: 'RUB', photos: [], status: 'active', listing_type: 'sale', desired_exchange: '' };
+  const { t, language } = useTranslation();
+  const ru = language === 'ru';
+  const blank: ListingForm = { title: '', description: '', price: '', currency: 'RUB', photos: [], status: 'active', listing_type: 'sale', desired_exchange: '', linked_plant_id: '' };
   const [items, setItems] = useState<MarketplaceListing[]>([]);
+  const [ownedPlants, setOwnedPlants] = useState<Array<{ id: string; name: string; species: string | null; variety: string | null }>>([]);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [commission, setCommission] = useState(9900);
   const [checkoutEnabled, setCheckoutEnabled] = useState(false);
@@ -57,9 +60,28 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   }, [t]);
 
   useEffect(() => {
-    load();
-    supabase.auth.getUser().then(({ data }) => setUid(data.user?.id));
+    void load();
+    void supabase.auth.getUser().then(({ data }) => setUid(data.user?.id));
   }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    if (!uid) {
+      setOwnedPlants([]);
+      return () => { active = false; };
+    }
+    void supabase.from('plants').select('id,name,species,variety').eq('user_id', uid).order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.warn('[OrchiLife market] owned plants unavailable:', error.message);
+          setOwnedPlants([]);
+          return;
+        }
+        setOwnedPlants(data ?? []);
+      });
+    return () => { active = false; };
+  }, [uid]);
 
   useEffect(() => {
     const refreshOnFocus = () => { void load(); };
@@ -86,6 +108,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         title: form.title.trim(),
         price: isExchange ? 0 : Number(form.price),
         currency: 'RUB',
+        linked_plant_id: form.linked_plant_id || null,
         photoFiles,
       }, editing);
       setOpen(false);
@@ -189,7 +212,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
             {x.listing_type !== 'sale' && x.desired_exchange && <p className="text-xs text-slate-400">{t('marketplace.wantedExchange')}: {x.desired_exchange}</p>}
             <p className="text-xs text-slate-500">{x.seller?.name || x.seller?.nickname || t('marketplace.seller')}</p>
             {x.user_id === uid ? <div className="flex flex-wrap gap-2">
-              {x.status === 'active' && <Button size="sm" variant="outline" onClick={() => { setEditing(x.id); setPhotoFiles([]); setForm({ title: x.title, description: x.description, price: String(x.price), currency: 'RUB', photos: x.photos ?? [], status: x.status, listing_type: x.listing_type, desired_exchange: x.desired_exchange ?? '' }); setOpen(true); }}><Pencil className="mr-1 h-3 w-3" />{t('marketplace.edit')}</Button>}
+              {x.status === 'active' && <Button size="sm" variant="outline" onClick={() => { setEditing(x.id); setPhotoFiles([]); setForm({ title: x.title, description: x.description, price: String(x.price), currency: 'RUB', photos: x.photos ?? [], status: x.status, listing_type: x.listing_type, desired_exchange: x.desired_exchange ?? '', linked_plant_id: x.linked_plant_id ?? '' }); setOpen(true); }}><Pencil className="mr-1 h-3 w-3" />{t('marketplace.edit')}</Button>}
               {x.status === 'active' && <Button size="sm" variant="outline" onClick={async () => { if (confirm(t('marketplace.confirmDelete'))) { await marketplaceService.remove(x.id); await load(); } }}><Trash2 className="mr-1 h-3 w-3" />{t('marketplace.delete')}</Button>}
             </div> : <div className="flex flex-wrap gap-2">
               {x.listing_type !== 'exchange' && checkoutEnabled && <Button size="sm" disabled={busyId === x.id} onClick={() => buy(x)} className="bg-[#b18462] text-[#080908]">{busyId === x.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t('marketplace.buy')}</Button>}
@@ -235,6 +258,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         <label className="block space-y-1 text-sm text-slate-300">{t('marketplace.listingType')}<select value={form.listing_type} onChange={e => setForm({ ...form, listing_type: e.target.value as ListingType })} className="orch-input w-full px-3 py-2"><option value="sale">{t('marketplace.type.sale')}</option><option value="exchange">{t('marketplace.type.exchange')}</option><option value="sale_or_exchange">{t('marketplace.type.sale_or_exchange')}</option></select></label>
         {form.listing_type !== 'exchange' && <div className="space-y-1"><label className="text-sm text-slate-300">{t('marketplace.priceRub')}</label><Input required type="number" min="1" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder={t('marketplace.pricePlaceholder')} /><p className="text-xs text-slate-500">{t('marketplace.commissionInfo', { amount: (commission / 100).toFixed(0) })}</p></div>}
         {form.listing_type !== 'sale' && <div className="space-y-1"><label className="text-sm text-slate-300">{t('marketplace.desiredExchange')}</label><Input value={form.desired_exchange} onChange={e => setForm({ ...form, desired_exchange: e.target.value })} placeholder={t('marketplace.desiredExchangePlaceholder')} /></div>}
+        {ownedPlants.length > 0 && <label className="block space-y-1 text-sm text-slate-300">{ru ? 'Связать объявление с растением из коллекции' : 'Link this listing to a plant in your collection'}<select value={form.linked_plant_id} onChange={e => setForm({ ...form, linked_plant_id: e.target.value })} className="orch-input w-full px-3 py-2"><option value="">{ru ? 'Не связывать с растением' : 'No linked plant'}</option>{ownedPlants.map(plant => <option key={plant.id} value={plant.id}>{plant.name}{plant.species ? ' · ' + plant.species : ''}{plant.variety ? ' (' + plant.variety + ')' : ''}</option>)}</select><p className="text-xs text-slate-500">{ru ? 'После завершения сделки владение выбранным растением перейдёт покупателю вместе с цифровым паспортом.' : 'When the deal is completed, ownership of this plant will transfer to the buyer together with its digital passport.'}</p></label>}
         <label className="flex items-center gap-2 text-sm text-slate-300"><ImagePlus className="h-4 w-4" />{t('marketplace.addPhotos')}<input type="file" accept="image/*" multiple className="hidden" onChange={photos} /></label>
         {form.photos.length > 0 && <div className="grid grid-cols-4 gap-2">{form.photos.map((p,i)=><img key={i} src={p} alt="" className="aspect-square w-full object-cover" />)}</div>}
         <Button disabled={saving} type="submit" className="w-full bg-[#b18462] text-[#080908]">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('marketplace.publishFree')}</Button>
