@@ -23,6 +23,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   const blank: ListingForm = { title: '', description: '', price: '', currency: 'RUB', photos: [], status: 'active', listing_type: 'sale', desired_exchange: '' };
   const [items, setItems] = useState<MarketplaceListing[]>([]);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
+  const [commission, setCommission] = useState(9900);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<ListingForm>(blank);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
@@ -41,9 +42,10 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
     setLoading(true);
     setError('');
     try {
-      const [listings, myOrders] = await Promise.all([marketplaceService.list(), marketplaceService.listOrders()]);
+      const [listings, myOrders, currentCommission] = await Promise.all([marketplaceService.list(), marketplaceService.listOrders(), marketplaceService.publicCommission()]);
       setItems(listings);
       setOrders(myOrders);
+      setCommission(currentCommission);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('marketplace.loadError'));
     } finally {
@@ -54,6 +56,12 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   useEffect(() => {
     load();
     supabase.auth.getUser().then(({ data }) => setUid(data.user?.id));
+  }, [load]);
+
+  useEffect(() => {
+    const refreshOnFocus = () => { void load(); };
+    window.addEventListener('focus', refreshOnFocus);
+    return () => window.removeEventListener('focus', refreshOnFocus);
   }, [load]);
 
   const photos = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,7 +172,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#b18462]"><Store className="h-4 w-4" /> ORCHILIFE MARKET</div>
         <h1 className="mt-3 text-3xl font-semibold text-[#eee9df]">{t('marketplace.marketTitle')}</h1>
         <p className="mt-2 text-sm text-slate-400">{t('marketplace.marketSubtitle')}</p>
-        <p className="mt-2 text-xs text-[#b18462]">{t('marketplace.freeListingFeeNote')}</p>
+        <p className="mt-2 text-xs text-[#b18462]">{t('marketplace.freeListingFeeNote', { amount: (commission / 100).toFixed(0) })}</p>
       </div>
       <Button onClick={() => { setForm(blank); setPhotoFiles([]); setEditing(undefined); setOpen(true); }} className="bg-[#b18462] text-[#080908]"><Plus className="mr-2 h-4 w-4" />{t('marketplace.create')}</Button>
     </header>
@@ -186,7 +194,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
             <p className="text-xs text-slate-500">{x.seller?.name || x.seller?.nickname || t('marketplace.seller')}</p>
             {x.user_id === uid ? <div className="flex flex-wrap gap-2">
               {x.status === 'active' && <Button size="sm" variant="outline" onClick={() => { setEditing(x.id); setPhotoFiles([]); setForm({ title: x.title, description: x.description, price: String(x.price), currency: 'RUB', photos: x.photos ?? [], status: x.status, listing_type: x.listing_type, desired_exchange: x.desired_exchange ?? '' }); setOpen(true); }}><Pencil className="mr-1 h-3 w-3" />{t('marketplace.edit')}</Button>}
-              <Button size="sm" variant="outline" onClick={async () => { if (confirm(t('marketplace.confirmDelete'))) { await marketplaceService.remove(x.id); await load(); } }}><Trash2 className="mr-1 h-3 w-3" />{t('marketplace.delete')}</Button>
+              {x.status === 'active' && <Button size="sm" variant="outline" onClick={async () => { if (confirm(t('marketplace.confirmDelete'))) { await marketplaceService.remove(x.id); await load(); } }}><Trash2 className="mr-1 h-3 w-3" />{t('marketplace.delete')}</Button>}
             </div> : <div className="flex flex-wrap gap-2">
               {x.listing_type !== 'exchange' && <Button size="sm" disabled={busyId === x.id} onClick={() => buy(x)} className="bg-[#b18462] text-[#080908]">{busyId === x.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t('marketplace.buy')}</Button>}
               {x.listing_type !== 'sale' && <Button size="sm" variant="outline" disabled={busyId === x.id} onClick={() => exchangeInterest(x)}><MessageCircle className="mr-1 h-3 w-3" />{t('marketplace.offerExchange')}</Button>}
@@ -209,8 +217,8 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
               <div><h3 className="font-semibold text-[#eee9df]">{order.listing?.title || t('marketplace.orchid')}</h3><p className="text-xs text-slate-400">{isSeller ? t('marketplace.buyer') : t('marketplace.seller')}: {otherName}</p></div>
               <span className="rounded-full border border-[#b18462]/30 px-2 py-1 text-xs text-[#d8b783]">{statusLabel(order.status)}</span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('marketplace.saleAmount')}: <b>{Number(order.price_snapshot).toLocaleString()} ₽</b></span><span>{t('marketplace.commission')}: <b>99 ₽</b></span></div>
-            {order.status === 'seller_pending' && isSeller && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.respondOrder(order.id, true), t('marketplace.saleAccepted'))}>{t('marketplace.acceptSale')}</Button><Button size="sm" variant="outline" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.respondOrder(order.id, false), t('marketplace.saleDeclined'))}>{t('marketplace.decline')}</Button></div>}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{t('marketplace.saleAmount')}: <b>{Number(order.price_snapshot).toLocaleString()} ₽</b></span><span>{t('marketplace.commission')}: <b>{(order.commission_kopecks / 100).toFixed(0)} ₽</b></span></div>
+            {order.status === 'seller_pending' && isSeller && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.respondOrder(order.id, true), t('marketplace.saleAccepted', { amount: (order.commission_kopecks / 100).toFixed(0) }))}>{t('marketplace.acceptSale')}</Button><Button size="sm" variant="outline" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.respondOrder(order.id, false), t('marketplace.saleDeclined'))}>{t('marketplace.decline')}</Button></div>}
             {order.status === 'seller_pending' && !isSeller && <Button size="sm" variant="outline" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.cancelOrder(order.id), t('marketplace.orderCancelled'))}>{t('marketplace.cancelOrder')}</Button>}
             {order.status === 'awaiting_fee_payment' && isSeller && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busyId === order.id} onClick={() => showPayment(order)}>{t('marketplace.payCommission')}</Button><Button size="sm" variant="outline" disabled={busyId === order.id} onClick={() => orderAction(order, () => marketplaceService.cancelOrder(order.id), t('marketplace.orderCancelled'))}>{t('marketplace.cancelOrder')}</Button></div>}
             {order.status === 'payment_pending_review' && <p className="text-sm text-amber-300">{t('marketplace.paymentReview')}</p>}
@@ -227,7 +235,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         <Input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={t('marketplace.titlePlaceholder')} />
         <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={t('marketplace.descriptionPlaceholder')} />
         <label className="block space-y-1 text-sm text-slate-300">{t('marketplace.listingType')}<select value={form.listing_type} onChange={e => setForm({ ...form, listing_type: e.target.value as ListingType })} className="orch-input w-full px-3 py-2"><option value="sale">{t('marketplace.type.sale')}</option><option value="exchange">{t('marketplace.type.exchange')}</option><option value="sale_or_exchange">{t('marketplace.type.sale_or_exchange')}</option></select></label>
-        {form.listing_type !== 'exchange' && <div className="space-y-1"><label className="text-sm text-slate-300">{t('marketplace.priceRub')}</label><Input required type="number" min="1" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder={t('marketplace.pricePlaceholder')} /><p className="text-xs text-slate-500">{t('marketplace.commissionInfo')}</p></div>}
+        {form.listing_type !== 'exchange' && <div className="space-y-1"><label className="text-sm text-slate-300">{t('marketplace.priceRub')}</label><Input required type="number" min="1" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder={t('marketplace.pricePlaceholder')} /><p className="text-xs text-slate-500">{t('marketplace.commissionInfo', { amount: (commission / 100).toFixed(0) })}</p></div>}
         {form.listing_type !== 'sale' && <div className="space-y-1"><label className="text-sm text-slate-300">{t('marketplace.desiredExchange')}</label><Input value={form.desired_exchange} onChange={e => setForm({ ...form, desired_exchange: e.target.value })} placeholder={t('marketplace.desiredExchangePlaceholder')} /></div>}
         <label className="flex items-center gap-2 text-sm text-slate-300"><ImagePlus className="h-4 w-4" />{t('marketplace.addPhotos')}<input type="file" accept="image/*" multiple className="hidden" onChange={photos} /></label>
         {form.photos.length > 0 && <div className="grid grid-cols-4 gap-2">{form.photos.map((p,i)=><img key={i} src={p} alt="" className="aspect-square w-full object-cover" />)}</div>}
