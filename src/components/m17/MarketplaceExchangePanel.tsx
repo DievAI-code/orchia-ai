@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, MessageCircle, PackageCheck, RefreshCw, X } from 'lucide-react';
+import { Check, Loader2, PackageCheck, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/i18n';
