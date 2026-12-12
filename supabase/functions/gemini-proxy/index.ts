@@ -306,84 +306,149 @@ serve(async (req: Request) => {
     }
 
 
-    // Action: M13 two-stage ORCHID SCANNER (gate + diagnostic) — ONE scan usage.
+    // Action: M14 single-pass ORCHID SCANNER — one Gemini request, one scan usage.
     if (action === 'orchid-scan') {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
-      const parts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
+      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + geminiApiKey;
+      const imageAndContextParts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
+      if (imageAndContextParts.length === 0) {
+        throw new Error('Missing orchid image');
+      }
 
-      const callGemini = async (promptText: string, maxOutputTokens: number) => {
-        if (!promptText || !promptText.trim()) {
-          throw new Error('Missing promptText');
-        }
-        const localParts = [...parts, { text: promptText.slice(0, MAX_PROMPT_LENGTH) }];
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(45_000),
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: localParts }],
-            generationConfig: { ...(isJsonRecord(generationConfig) ? generationConfig : { temperature: 0.2 }), maxOutputTokens },
-          }),
-        });
-        const rawBody = await res.text();
-        let data: unknown = null;
-        if (rawBody) { try { data = JSON.parse(rawBody); } catch { data = null; } }
-        if (!res.ok) {
-          const gErr = isJsonRecord(data) && isJsonRecord(data.error) ? data.error : null;
-          const safe = res.status === 429
-            ? 'AI usage limit reached'
-            : typeof gErr?.message === 'string' && gErr.message.trim()
-              ? gErr.message.trim().slice(0, 300)
-              : 'AI service temporarily unavailable';
-          throw new Error(safe);
-        }
-        if (!isJsonRecord(data) || !Array.isArray(data.candidates)) return '';
-        const candidate = isJsonRecord(data.candidates[0]) ? data.candidates[0] : null;
-        const content = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
-        const parts = content && Array.isArray(content.parts) ? content.parts : [];
-        const firstPart = isJsonRecord(parts[0]) ? parts[0] : null;
-        return typeof firstPart?.text === 'string' ? firstPart.text : '';
+      // Combine orchid validation and the complete diagnosis into ONE visual request.
+      const unifiedPrompt = [
+        'ORCHID CHECK — decide from the attached image(s), not from the fact that the user opened this feature.',
+        'Set is_orchid=false ONLY if the visible subject is clearly a non-orchid plant or no plant is visible.',
+        'If orchid morphology is reasonably compatible, including leaves without flowers, proceed with is_orchid=true. Uncertainty, cropping, angle, imperfect focus, or missing roots/flowers are NOT reasons to reject an orchid.',
+        'For multiple plants, proceed if at least one visible plant is reasonably identifiable as an orchid; mention ambiguity in the diagnosis.',
+        'If clearly not an orchid, return is_orchid=false with confidence and reason, and omit diagnostic fields.',
+        'If it is or may reasonably be an orchid, set is_orchid=true and complete the full visual diagnosis below in the SAME response.',
+        '',
+        'FULL DIAGNOSTIC INSTRUCTIONS:',
+        String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
+        '',
+        'FINAL RESPONSE CONTRACT — these rules override any example output format above:',
+        'Return exactly ONE valid JSON object, without Markdown fences or prose.',
+        'Put these three gate fields at the ROOT: is_orchid (boolean), confidence (number 0-100 for orchid decision), reason (short string).',
+        'When is_orchid=true, put the COMPLETE diagnostic object fields at the SAME ROOT level: identification, analysis, color, flower_characteristics, watering_recommendation, light_recommendation, humidity_recommendation, temperature_recommendation. Do NOT nest them under another property.',
+        'When is_orchid=false, return only is_orchid, confidence, and reason.',
+        'Do not omit diagnostic details for an orchid. Follow the full diagnostic schema and all visual-evidence, uncertainty, and anti-false-healthy rules above.',
+      ].join('\n');
+
+      const requestParts = [...imageAndContextParts, { text: unifiedPrompt }];
+      const requestBody = {
+        contents: [{ role: 'user', parts: requestParts }],
+        generationConfig: {
+          ...(isJsonRecord(generationConfig) ? generationConfig : {}),
+          temperature: 0.2,
+          maxOutputTokens: 1536,
+          responseMimeType: 'application/json',
+        },
       };
 
-      // STAGE 1 — ORCHID GATE. Never identifies species, never uses KB.
-      const gateText = await callGemini(String(gatePrompt ?? ''), 128);
-
-      // STAGE 2 — full diagnostic ONLY when the gate confirmed an orchid.
-      let scanText: string | null = null;
-      let gateObj: JsonRecord | null = null;
-      // Gemini may wrap the gate answer in a Markdown JSON code fence (```json ... ```)
-      // or prepend prose. A raw JSON.parse would throw -> gateObj=null -> Stage 2 would
-      // be skipped even though the plant IS an orchid. Strip fences and grab the first
-      // balanced {...} object before parsing.
-      try {
-        let t = String(gateText || '');
-        t = t.replace(/^```(?:json)?\s*/i, '');
-        t = t.replace(/```\s*$/, '');
-        const start = t.indexOf('{');
-        const end = t.lastIndexOf('}');
-        if (start !== -1 && end !== -1 && end > start) {
-          const parsedGate: unknown = JSON.parse(t.slice(start, end + 1));
-          gateObj = isJsonRecord(parsedGate) ? parsedGate : null;
-        }
-        if (gateObj === null) {
-          const parsedGate: unknown = JSON.parse(t);
-          gateObj = isJsonRecord(parsedGate) ? parsedGate : null;
-        }
-      } catch { gateObj = null; }
-
-      // Diagnostic logging (safe: no keys, no JWT, no image base64).
-      console.log('[orchid-scan] action=orchid-scan');
-      console.log(`[orchid-scan] gate_raw_len=${String(gateText || '').length}`);
-      console.log(`[orchid-scan] gate_parse_ok=${gateObj !== null && typeof gateObj === 'object'}`);
-      console.log(`[orchid-scan] is_orchid=${gateObj?.is_orchid === true}`);
-
-      if (gateObj?.is_orchid === true) {
-        console.log('[orchid-scan] stage2=started');
-        scanText = await callGemini(String(scanPrompt ?? ''), 1536);
-        console.log(`[orchid-scan] stage2_text_len=${String(scanText || '').length}`);
-      } else {
-        console.log('[orchid-scan] stage2=skipped (gate not orchid)');
+      // One provider call only; keep timeout below the client's 100s guard.
+      const geminiResponse = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(60_000),
+        body: JSON.stringify(requestBody),
+      });
+      const rawBody = await geminiResponse.text();
+      let providerData: unknown = null;
+      if (rawBody) {
+        try { providerData = JSON.parse(rawBody); } catch { providerData = null; }
       }
+
+      if (!geminiResponse.ok) {
+        const providerError = isJsonRecord(providerData) && isJsonRecord(providerData.error)
+          ? providerData.error
+          : null;
+        const safeMessage = geminiResponse.status === 429
+          ? 'AI usage limit reached'
+          : typeof providerError?.message === 'string' && providerError.message.trim()
+            ? providerError.message.trim().slice(0, 300)
+            : 'AI service temporarily unavailable';
+        console.error('[orchid-scan] single_pass_provider_error status=' + geminiResponse.status + ' message=' + safeMessage);
+        throw new Error(safeMessage);
+      }
+
+      const candidate = isJsonRecord(providerData) && Array.isArray(providerData.candidates) &&
+        isJsonRecord(providerData.candidates[0]) ? providerData.candidates[0] : null;
+      const candidateContent = candidate && isJsonRecord(candidate.content) ? candidate.content : null;
+      const responseParts = candidateContent && Array.isArray(candidateContent.parts) ? candidateContent.parts : [];
+      const rawText = responseParts
+        .map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '')
+        .join('')
+        .trim();
+
+      // Extract the first balanced JSON object safely (handles braces in strings).
+      const extractObject = (value: string): JsonRecord | null => {
+        const fence = String.fromCharCode(96).repeat(3);
+        const text = value.trim().replace(new RegExp('^' + fence + '(?:json)?\\s*', 'i'), '').replace(new RegExp(fence + '\\s*$'), '');
+        const objectStart = text.indexOf('{');
+        if (objectStart < 0) return null;
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        for (let i = objectStart; i < text.length; i++) {
+          const ch = text[i];
+          if (inString) {
+            if (escaped) { escaped = false; continue; }
+            if (ch.charCodeAt(0) === 92) { escaped = true; continue; }
+            if (ch === '"') inString = false;
+            continue;
+          }
+          if (ch === '"') { inString = true; continue; }
+          if (ch === '{') depth++;
+          if (ch === '}') {
+            depth--;
+            if (depth === 0) {
+              try {
+                const parsed: unknown = JSON.parse(text.slice(objectStart, i + 1));
+                return isJsonRecord(parsed) ? parsed : null;
+              } catch { return null; }
+            }
+          }
+        }
+        return null;
+      };
+
+      const parsed = extractObject(rawText);
+      // An inconclusive gate must never discard a potentially valid orchid diagnosis.
+      const isOrchid = parsed?.is_orchid !== false;
+      const gate = {
+        is_orchid: isOrchid,
+        confidence: typeof parsed?.confidence === 'number' ? parsed.confidence : 0,
+        reason: typeof parsed?.reason === 'string'
+          ? parsed.reason
+          : 'The orchid check was inconclusive; the full visual assessment was attempted.',
+      };
+
+      let scanText: string | null = null;
+      if (isOrchid) {
+        if (parsed) {
+          const diagnostic = { ...parsed };
+          delete diagnostic.is_orchid;
+          delete diagnostic.confidence;
+          delete diagnostic.reason;
+          delete diagnostic.diagnosis;
+          const nestedDiagnosis = isJsonRecord(parsed.diagnosis) ? parsed.diagnosis : null;
+          const hasRootDiagnostic = isJsonRecord(diagnostic.identification) || isJsonRecord(diagnostic.analysis);
+          scanText = hasRootDiagnostic
+            ? JSON.stringify(diagnostic)
+            : nestedDiagnosis
+              ? JSON.stringify(nestedDiagnosis)
+              : rawText;
+        } else {
+          // Existing client parser will return its guarded "attention" fallback.
+          scanText = rawText;
+        }
+      }
+
+      console.log('[orchid-scan] mode=single-pass');
+      console.log('[orchid-scan] response_text_len=' + rawText.length);
+      console.log('[orchid-scan] gate_parse_ok=' + (parsed !== null && typeof parsed.is_orchid === 'boolean'));
+      console.log('[orchid-scan] is_orchid=' + gate.is_orchid);
+      console.log('[orchid-scan] diagnostic_present=' + Boolean(scanText));
 
       const latency_ms = Date.now() - startTime;
       return new Response(
@@ -392,7 +457,7 @@ serve(async (req: Request) => {
           provider: 'gemini',
           model,
           latency_ms,
-          gate: gateText,
+          gate: JSON.stringify(gate),
           scan: scanText,
         }),
         { headers: buildCorsHeaders() }
@@ -839,8 +904,10 @@ serve(async (req: Request) => {
       }),
       { headers: buildCorsHeaders() }
     );
-  } catch {
+  } catch (error: unknown) {
     const latency_ms = Date.now() - startTime;
+    const safeError = error instanceof Error ? `${error.name}: ${error.message}`.replace(/\\s+/g, ' ').slice(0, 240) : 'Unknown runtime error';
+    console.error(`[gemini-proxy] unhandled request error latency_ms=${latency_ms} error=${safeError}`);
     return new Response(
       JSON.stringify({
         success: false,
