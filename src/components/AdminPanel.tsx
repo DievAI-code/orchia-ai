@@ -26,7 +26,7 @@ export function AdminPanel() {
   });
   const [knowledgeSyncing, setKnowledgeSyncing] = useState(false);
   const [knowledgeSync, setKnowledgeSync] = useState({
-    offset: 0, imported: 0, scanned: 0, total: 0, skippedLicense: 0, skippedCreator: 0, finished: false,
+    offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false,
   });
 
   const load = async () => {
@@ -187,12 +187,14 @@ export function AdminPanel() {
         offset: result.nextOffset,
         imported: current.imported + result.importedImages,
         scanned: current.scanned + result.scannedOccurrences,
+        embedded: current.embedded + result.embeddedImages,
+        embeddingSkipped: current.embeddingSkipped + result.embeddingSkipped,
         total: result.totalMatchingOccurrences,
         skippedLicense: current.skippedLicense + result.skippedNoLicense,
         skippedCreator: current.skippedCreator + result.skippedNoCreator,
         finished: result.endOfRecords || result.scannedOccurrences === 0,
       }));
-      setNote(`GBIF: добавлено/обновлено фото: ${result.importedImages}; проверено наблюдений: ${result.scannedOccurrences}. Авторские права и лицензии сохранены.`);
+      setNote(`GBIF: добавлено/обновлено фото: ${result.importedImages}; визуальных индексов создано: ${result.embeddedImages}. Авторские права и лицензии сохранены.`);
     } catch (error) {
       setNote(error instanceof Error ? error.message : 'Не удалось обновить фотобазу орхидей.');
     } finally {
@@ -293,12 +295,12 @@ export function AdminPanel() {
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.imported}</strong><p className="text-xs text-slate-400">Добавлено / обновлено фото за сессию</p></div>
           <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.scanned}</strong><p className="text-xs text-slate-400">Проверено наблюдений</p></div>
-          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.total.toLocaleString()}</strong><p className="text-xs text-slate-400">Всего наблюдений в текущем запросе GBIF</p></div>
+          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.embedded}</strong><p className="text-xs text-slate-400">Создано визуальных индексов</p></div>
         </div>
-        <p className="text-xs text-slate-500">Пропущено без подходящей лицензии: {knowledgeSync.skippedLicense} · без указания автора: {knowledgeSync.skippedCreator}. Позиция импорта: {knowledgeSync.offset}.</p>
+        <p className="text-xs text-slate-500">Всего наблюдений GBIF: {knowledgeSync.total.toLocaleString()} · пропущено без лицензии: {knowledgeSync.skippedLicense} · без автора: {knowledgeSync.skippedCreator} · без визуального индекса: {knowledgeSync.embeddingSkipped}. Позиция импорта: {knowledgeSync.offset}.</p>
         <div className="flex flex-wrap gap-2">
           <button disabled={knowledgeSyncing || knowledgeSync.finished} onClick={syncOrchidKnowledge} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{knowledgeSyncing ? 'Импортируем фотографии…' : knowledgeSync.finished ? 'Импорт завершён' : 'Импортировать следующие 50 фото'}</button>
-          <button disabled={knowledgeSyncing} onClick={() => setKnowledgeSync({ offset: 0, imported: 0, scanned: 0, total: 0, skippedLicense: 0, skippedCreator: 0, finished: false })} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-slate-300 disabled:opacity-50">Сбросить счётчик</button>
+          <button disabled={knowledgeSyncing} onClick={() => setKnowledgeSync({ offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false })} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-slate-300 disabled:opacity-50">Сбросить счётчик</button>
         </div>
       </section>
 
