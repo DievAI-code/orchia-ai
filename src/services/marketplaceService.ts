@@ -74,8 +74,18 @@ async function enrichOrders(rows: MarketplaceOrder[]): Promise<MarketplaceOrder[
     db.from('marketplace_listings').select('id,title,photos').in('id', listingIds),
     db.from('profiles').select('id,name,nickname').in('id', userIds),
   ]);
-  const listingMap = new Map((listings ?? []).map((row: any) => [row.id, row]));
-  const profileMap = new Map((profiles ?? []).map((row: any) => [row.id, row]));
+  const listingMap = new Map<string, NonNullable<MarketplaceOrder['listing']>>(
+    (listings ?? []).map((row: any) => [row.id, {
+      title: String(row.title ?? ''),
+      photos: Array.isArray(row.photos) ? row.photos : [],
+    }] as const),
+  );
+  const profileMap = new Map<string, { name: string | null; nickname: string | null }>(
+    (profiles ?? []).map((row: any) => [row.id, {
+      name: row.name ?? null,
+      nickname: row.nickname ?? null,
+    }] as const),
+  );
   return rows.map(row => ({
     ...row,
     listing: listingMap.get(row.listing_id),
@@ -93,7 +103,13 @@ export const marketplaceService = {
     if (!ids.length) return rows;
     const { data: profiles, error: profileError } = await db.from('profiles').select('id,name,nickname,avatar_url').in('id', ids);
     if (profileError) throw profileError;
-    const byId = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
+    const byId = new Map<string, NonNullable<MarketplaceListing['seller']>>(
+      (profiles ?? []).map((profile: any) => [profile.id, {
+        name: profile.name ?? null,
+        nickname: profile.nickname ?? null,
+        avatar_url: profile.avatar_url ?? null,
+      }] as const),
+    );
     return rows.map(row => ({ ...row, seller: byId.get(row.user_id) }));
   },
   async save(input: Omit<MarketplaceListing, 'id'|'user_id'|'created_at'|'updated_at'|'seller'> & { photoFiles?: File[] }, id?: string) {
