@@ -64,9 +64,8 @@ export const founderService = {
   /** Server-authoritative "am I the founder" check. Route guard + gate. */
 
   async getRole(): Promise<{ role: 'owner' | 'administrator' | 'moderator' | 'user'; isOwner: boolean }> {
-    const { data, error } = await (supabase as any).rpc('admin_role_status');
-    if (error) throw error;
-    const row = Array.isArray(data) ? data[0] : data;
+    const data = await adminRpc<Array<{ role?: string; is_owner?: boolean }>>('admin_role_status');
+    const row = Array.isArray(data) ? data[0] : undefined;
     const role = row?.role;
     return {
       role: role === 'owner' || role === 'administrator' || role === 'moderator' ? role : 'user',
@@ -137,13 +136,10 @@ export const founderService = {
 
 
   async assignRole(userId: string, role: 'administrator' | 'moderator' | null): Promise<void> {
-    const { error } = await (supabase as any).rpc('admin_assign_role', { p_user_id: userId, p_role: role });
-    if (error) throw error;
+    await adminRpc<void>('admin_assign_role', { p_user_id: userId, p_role: role });
   },
   async listRoleAssignments(): Promise<Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>> {
-    const { data, error } = await (supabase as any).rpc('admin_list_role_assignments');
-    if (error) throw error;
-    return (data ?? []) as Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>;
+    return (await adminRpc<Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>>('admin_list_role_assignments')) ?? [];
   },
   async updatePaymentSettings(settings: Record<string, unknown>): Promise<void> { await adminRpc('admin_update_payment_settings', settings); },
   async upsertPaymentPackage(pkg: Record<string, unknown>): Promise<void> { await adminRpc('admin_upsert_payment_package', pkg); },
