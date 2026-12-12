@@ -33,7 +33,7 @@ Run these checks against the production deployment built from the reviewed `main
 | Passport | Save botanical name, parentage, breeder, origin and source link. | One passport record is stored for the selected plant; source-linked status requires a valid HTTP(S) URL. |
 | Timeline privacy | Create several events; mark only some as shareable. | Share setting is persisted per event; private events remain unshared. |
 | Listing link | Create a sale/exchange listing linked to an owned plant. | Listing stores the plant ID; linking another user's plant is rejected; a plant cannot have two active/reserved listings. |
-| Sale handoff | Complete a linked-plant sale after both buyer and seller confirm. | Order completion and ownership change are atomic; new owner receives passport and only opted-in events; old private events are not exposed. |
+| Sale handoff | Complete a linked-plant sale after both buyer and seller confirm. | Order completion and ownership change are atomic; new owner receives passport and only opted-in events; old private events are not exposed. AI chats, scan history, watering logs/schedules, posts and private photo history remain with the previous owner. |
 | Barter handoff | Dispatch an accepted exchange; recipient confirms receipt. | Linked plant(s) transfer only at confirmation; no sale commission is charged for barter. |
 | Ownership timeline | Transfer the same fixture more than once. | New owner sees anonymized transfer dates/types; participant IDs remain in the protected audit table. |
 | Replay/unauthorized transfer | Retry a completed transfer or call RPC as a non-participant. | Transfer is rejected; no duplicate ownership record or ownership change occurs. |
