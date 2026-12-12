@@ -28,10 +28,6 @@ export function AdminPanel() {
   const [ai, setAi] = useState({
     userId: '', credits: '', limit: '', until: '', blocked: false, reset: false,
   });
-  const [knowledgeSyncing, setKnowledgeSyncing] = useState(false);
-  const [knowledgeSync, setKnowledgeSync] = useState({
-    offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false,
-  });
 
   const load = async (ownerAccess = isOwner) => {
     try {
@@ -194,29 +190,6 @@ export function AdminPanel() {
     }
   };
 
-  const syncOrchidKnowledge = async () => {
-    setKnowledgeSyncing(true);
-    try {
-      const result = await founderService.syncOrchidReferenceImages({ limit: 50, offset: knowledgeSync.offset });
-      setKnowledgeSync((current) => ({
-        offset: result.nextOffset,
-        imported: current.imported + result.importedImages,
-        scanned: current.scanned + result.scannedOccurrences,
-        embedded: current.embedded + result.embeddedImages,
-        embeddingSkipped: current.embeddingSkipped + result.embeddingSkipped,
-        total: result.totalMatchingOccurrences,
-        skippedLicense: current.skippedLicense + result.skippedNoLicense,
-        skippedCreator: current.skippedCreator + result.skippedNoCreator,
-        finished: result.endOfRecords || result.scannedOccurrences === 0,
-      }));
-      setNote(`GBIF: добавлено/обновлено фото: ${result.importedImages}; визуальных индексов создано: ${result.embeddedImages}. Авторские права и лицензии сохранены.`);
-    } catch (error) {
-      setNote(error instanceof Error ? error.message : 'Не удалось обновить фотобазу орхидей.');
-    } finally {
-      setKnowledgeSyncing(false);
-    }
-  };
-
   if (!ready) return (
     <section className="orch-glass mx-auto max-w-md rounded-2xl p-5 space-y-3">
       <h1 className="text-lg font-bold text-white">OrchiLife · Admin</h1>
@@ -337,23 +310,6 @@ export function AdminPanel() {
         </article>)}
         <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
         <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
-      </section>}
-
-      {isOwner && <section className="space-y-3 border-t border-white/10 pt-6">
-        <header>
-          <h2 className="text-lg font-semibold text-white">5. Визуальная база орхидей</h2>
-          <p className="mt-1 text-xs text-slate-400">Импорт открытых фотографий Orchidaceae из GBIF по всему миру. Сохраняются автор, лицензия, страна и ссылка на первоисточник. В базу допускаются только изображения с коммерчески совместимыми лицензиями CC0 / CC BY / CC BY-SA; неизвестные и некоммерческие лицензии исключаются.</p>
-        </header>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.imported}</strong><p className="text-xs text-slate-400">Добавлено / обновлено фото за сессию</p></div>
-          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.scanned}</strong><p className="text-xs text-slate-400">Проверено наблюдений</p></div>
-          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{knowledgeSync.embedded}</strong><p className="text-xs text-slate-400">Создано визуальных индексов</p></div>
-        </div>
-        <p className="text-xs text-slate-500">Всего наблюдений GBIF: {knowledgeSync.total.toLocaleString()} · пропущено без лицензии: {knowledgeSync.skippedLicense} · без автора: {knowledgeSync.skippedCreator} · без визуального индекса: {knowledgeSync.embeddingSkipped}. Позиция импорта: {knowledgeSync.offset}.</p>
-        <div className="flex flex-wrap gap-2">
-          <button disabled={knowledgeSyncing || knowledgeSync.finished} onClick={syncOrchidKnowledge} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{knowledgeSyncing ? 'Импортируем фотографии…' : knowledgeSync.finished ? 'Импорт завершён' : 'Импортировать следующие 50 фото'}</button>
-          <button disabled={knowledgeSyncing} onClick={() => setKnowledgeSync({ offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false })} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-slate-300 disabled:opacity-50">Сбросить счётчик</button>
-        </div>
       </section>}
 
       {note && <p className="rounded-lg bg-black/20 p-3 text-sm text-amber-200">{note}</p>}
