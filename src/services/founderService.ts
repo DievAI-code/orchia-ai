@@ -132,6 +132,32 @@ export const founderService = {
   async setEntitlement(userId: string, unlimitedUntil: string | null, blocked: boolean): Promise<void> { await adminRpc('admin_set_ai_entitlement', { p_user_id: userId, p_unlimited_until: unlimitedUntil, p_ai_blocked: blocked }); },
   async setLimitWithAudit(userId: string, limit: number): Promise<void> { await adminRpc('admin_set_ai_limit_with_audit', { p_user_id: userId, p_limit: limit }); },
   async audit(): Promise<Record<string, unknown>[]> { return (await adminRpc<Record<string, unknown>[]>('admin_list_audit', { p_limit: 100 })) ?? []; },
+  async syncOrchidReferenceImages(opts: { limit?: number; offset?: number } = {}): Promise<{
+    success: boolean; importedImages: number; scannedOccurrences: number;
+    totalMatchingOccurrences: number; skippedNoLicense: number; skippedNoCreator: number;
+    nextOffset: number; endOfRecords: boolean;
+  }> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('ACCESS_DENIED');
+    if (!adminGrant) throw new Error('ADMIN_SESSION_EXPIRED');
+    const baseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const response = await fetch(`${baseUrl}/functions/v1/orchid-knowledge-sync`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+        'x-admin-grant': adminGrant,
+      },
+      body: JSON.stringify({ limit: opts.limit ?? 50, offset: opts.offset ?? 0 }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || body?.success !== true) {
+      throw new Error(body?.detail || body?.error || 'ORCHID_KNOWLEDGE_SYNC_FAILED');
+    }
+    return body;
+  },
 };
 
 export type Database2 = DatabaseWithFunctions;
