@@ -319,8 +319,8 @@ serve(async (req: Request) => {
 
       const extractJsonObject = (value: string): JsonRecord | null => {
         const cleaned = value.trim()
-          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\\s*', 'i'), '')
-          .replace(new RegExp('\\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
+          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\s*', 'i'), '')
+          .replace(new RegExp('\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
         const objectStart = cleaned.indexOf('{');
         if (objectStart < 0) return null;
         let depth = 0;
@@ -485,7 +485,7 @@ serve(async (req: Request) => {
 
         // Live, fail-open taxonomy cross-check. The AI remains responsible for
         // visual identification; external sources validate the returned name.
-        if (taxonName && /^[A-Z][A-Za-z-]+(?:\\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
+        if (taxonName && /^[A-Z][A-Za-z-]+(?:\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
           const fetchJson = async (url: string, headers?: Record<string, string>): Promise<unknown> => {
             try {
               const response = await fetch(url, {
@@ -1021,7 +1021,7 @@ serve(async (req: Request) => {
     );
   } catch (error: unknown) {
     const latency_ms = Date.now() - startTime;
-    const safeError = error instanceof Error ? `${error.name}: ${error.message}`.replace(/\\s+/g, ' ').slice(0, 240) : 'Unknown runtime error';
+    const safeError = error instanceof Error ? `${error.name}: ${error.message}`.replace(/\s+/g, ' ').slice(0, 240) : 'Unknown runtime error';
     console.error(`[gemini-proxy] unhandled request error latency_ms=${latency_ms} error=${safeError}`);
     return new Response(
       JSON.stringify({
