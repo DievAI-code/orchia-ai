@@ -55,6 +55,12 @@ assert.ok(app.includes('[ORCHILIFE AI] knowledge retrieval ms='), 'Client must l
 assert.ok(app.includes('siteStatsService.getPublicStats()'), 'Authenticated app must load public site statistics.');
 assert.ok(app.includes('siteStats.onlineUsers'), 'Authenticated app must render the online count.');
 assert.ok(app.includes('needsOrchidKnowledge'), 'Knowledge retrieval must be skipped for unrelated/general chat messages.');
+assert.ok(proxy.includes('https://api.gbif.org/v1/species/match'), 'Orchid scans must cross-check scientific names with GBIF.');
+assert.ok(proxy.includes('https://api.inaturalist.org/v1/taxa/autocomplete'), 'Orchid scans must cross-check scientific names with iNaturalist.');
+assert.ok(proxy.includes('https://powo.science.kew.org/api/2/search'), 'Orchid scans must query Kew Plants of the World Online.');
+assert.ok(proxy.includes('diagnostic.reference_sources'), 'External taxonomy references must be included in the scan response.');
+assert.ok(client.includes('reference_sources: referenceSources'), 'AI client parser must preserve taxonomy references.');
+assert.ok(app.includes('doctorResult.reference_sources') && app.includes('scanReferences'), 'AI Doctor must render references in multi-photo and single-photo results.');
 
 console.log('AI proxy contract: PASS');
 console.log('Validated ' + new Set(clientCalls).size + ' client actions: ' + [...new Set(clientCalls)].join(', '));
