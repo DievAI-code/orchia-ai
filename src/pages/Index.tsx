@@ -99,6 +99,20 @@ import {
   CalendarClock,
 } from 'lucide-react';
 
+function confidencePercent(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  // Accept either normalized fractions (0..1) or percentages (0..100).
+  const percent = value >= 0 && value <= 1 ? value * 100 : value;
+  return percent >= 0 && percent <= 100 ? Math.round(percent) : null;
+}
+
+function cleanHybridName(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim().replace(/^[(\\s]+|[)\\s]+$/g, '').trim();
+  if (!cleaned || /^(?:null|undefined|unknown|n\/a|-)$/i.test(cleaned)) return '';
+  return cleaned;
+}
+
 function readAIError(error: unknown): { code?: string; status?: number | string; message?: string } {
   if (!error || typeof error !== 'object') return {};
   const value = error as Record<string, unknown>;
@@ -2455,12 +2469,12 @@ export default function Index() {
                           {doctorResult.identification?.genus && (
                             <h3 className="text-lg font-extrabold text-orchia-violet dark:text-white">
                               {[doctorResult.identification.genus, doctorResult.identification.species].filter(Boolean).join(' ')}
-                              {doctorResult.identification.hybrid?.trim() ? <span className="text-sm font-normal text-slate-500">({doctorResult.identification.hybrid.trim()})</span> : null}
+                              {cleanHybridName(doctorResult.identification.hybrid) ? <span className="text-sm font-normal text-slate-500">({cleanHybridName(doctorResult.identification.hybrid)})</span> : null}
                             </h3>
                           )}
-                          {typeof doctorResult.identification?.confidence === 'number' && (
+                          {confidencePercent(doctorResult.identification?.confidence) !== null && (
                             <div className="text-xs text-slate-500">
-                              {t('doctor.confidence', { percent: (Math.max(0, Math.min(1, doctorResult.identification.confidence)) * 100).toFixed(0) })}
+                              {t('doctor.confidence', { percent: confidencePercent(doctorResult.identification.confidence) })}
                             </div>
                           )}
                         </div>
@@ -2632,9 +2646,9 @@ export default function Index() {
                             {t('doctor.botanicalSpecimen')}
                           </span>
                           <h3 className="text-xl font-extrabold text-orchia-violet dark:text-white">
-                            {[idResult.genus, idResult.species].filter(Boolean).join(' ')} {idResult.hybrid?.trim() ? <span className="text-sm font-normal text-slate-500">({idResult.hybrid.trim()})</span> : null}
+                            {[idResult.genus, idResult.species].filter((part) => typeof part === 'string' && part.trim() && !/^(?:null|undefined|unknown)$/i.test(part.trim())).join(' ')} {cleanHybridName(idResult.hybrid) ? <span className="text-sm font-normal text-slate-500">({cleanHybridName(idResult.hybrid)})</span> : null}
                           </h3>
-                          <div className="text-xs text-slate-500">{t('doctor.confidence', { percent: (Math.max(0, Math.min(1, idResult.confidence)) * 100).toFixed(0) })}</div>
+                          {confidencePercent(idResult.confidence) !== null && <div className="text-xs text-slate-500">{t('doctor.confidence', { percent: confidencePercent(idResult.confidence) })}</div>}
                         </div>
                       )}
 
