@@ -3,8 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 type DbProfileSummary = { id: string; name: string | null; nickname: string | null; avatar_url?: string | null };
 type DbListingSummary = { id: string; title: string; photos?: string[]; user_id?: string };
-type ExchangeProposalRow = { id: string; listing_id: string; offered_listing_id: string | null; proposer_id: string };
-type ExchangeDealRow = { id: string; listing_id: string; offered_listing_id: string | null; owner_id: string; proposer_id: string };
+type ExchangeProposalRow = { id: string; listing_id: string; offered_listing_id: string | null; proposer_id: string; message: string; status: string };
+type ExchangeDealRow = { id: string; listing_id: string; offered_listing_id: string | null; owner_id: string; proposer_id: string; status: string };
 
 export type ListingType = 'sale' | 'exchange' | 'sale_or_exchange';
 export interface MarketplaceListing {
