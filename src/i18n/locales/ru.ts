@@ -1143,6 +1143,7 @@ export const ru = {
   "marketplace.sbpTransfer": "Переведите комиссию через СБП по номеру телефона:",
   "marketplace.paymentCode": "Код платежа",
   "marketplace.paymentManualCheck": "После перевода нажмите «Я оплатил». Мы проверим поступление вручную. Не переводите деньги за само растение на реквизиты OrchiLife.",
+  "marketplace.paymentSubmitted": "Заявка на оплату отправлена. Ожидайте проверки перевода.",
   "marketplace.iPaid": "Я оплатил",
   "common.copy": "Копировать",
 };
