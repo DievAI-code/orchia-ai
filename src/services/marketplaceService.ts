@@ -116,7 +116,7 @@ export const marketplaceService = {
     const { error } = await listingTable().delete().eq('id', id);
     if (error) throw error;
   },
-  async listOrders(): Promise<MarketplaceOrder[]> {
+  async publicCommission(): Promise<number> {\n    const { data, error } = await db.rpc('get_marketplace_commission');\n    if (error) throw error;\n    return Number(data ?? 9900);\n  },\n  async listOrders(): Promise<MarketplaceOrder[]> {
     const { data, error } = await db.from('marketplace_orders').select('*').order('created_at', { ascending: false });
     if (error) throw error;
     return enrichOrders((data ?? []) as MarketplaceOrder[]);
