@@ -1144,4 +1144,5 @@ export const ru = {
   "marketplace.paymentCode": "Код платежа",
   "marketplace.paymentManualCheck": "После перевода нажмите «Я оплатил». Мы проверим поступление вручную. Не переводите деньги за само растение на реквизиты OrchiLife.",
   "marketplace.iPaid": "Я оплатил 99 ₽",
+  "common.copy": "Копировать",
 };
