@@ -561,6 +561,9 @@ serve(async (req: Request) => {
           diagnostic.reference_sources = taxonomyReferences.slice(0, 3);
         }
         const nestedDiagnosis = isJsonRecord(parsed.diagnosis) ? parsed.diagnosis : null;
+        if (nestedDiagnosis && taxonomyReferences.length > 0) {
+          nestedDiagnosis.reference_sources = taxonomyReferences.slice(0, 3);
+        }
         const hasRootDiagnostic = isJsonRecord(diagnostic.identification) || isJsonRecord(diagnostic.analysis);
         scanText = hasRootDiagnostic ? JSON.stringify(diagnostic) : nestedDiagnosis ? JSON.stringify(nestedDiagnosis) : JSON.stringify(diagnostic);
       }
