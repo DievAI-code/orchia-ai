@@ -289,7 +289,7 @@ export function AdminPanel() {
           <p className="text-xs text-slate-400">Запрошено: {request.requested_access === 'all_ai' ? 'все AI-функции' : 'только поддержка проекта'}</p>
           {request.status === 'pending' && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => confirmRequest(request.id)} className="rounded-lg bg-emerald-700/80 px-3 py-2 text-xs font-semibold">Подтвердить перевод</button><button disabled={busy} onClick={() => rejectRequest(request.id)} className="rounded-lg border border-rose-400/40 px-3 py-2 text-xs text-rose-300">Отклонить</button></div>}
         </article>)}
-        <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заявки</button>
+        <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить заявки</button>
       </section>}
 
       <section className="space-y-3">
@@ -336,8 +336,8 @@ export function AdminPanel() {
           <p className="mt-2 whitespace-pre-wrap text-slate-300">{report.details}</p>
         </article>)}
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
-        <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
-      </section>
+        <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
+      </section>}
 
       {isOwner && <section className="space-y-3 border-t border-white/10 pt-6">
         <header>
@@ -354,8 +354,6 @@ export function AdminPanel() {
           <button disabled={knowledgeSyncing || knowledgeSync.finished} onClick={syncOrchidKnowledge} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{knowledgeSyncing ? 'Импортируем фотографии…' : knowledgeSync.finished ? 'Импорт завершён' : 'Импортировать следующие 50 фото'}</button>
           <button disabled={knowledgeSyncing} onClick={() => setKnowledgeSync({ offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false })} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-slate-300 disabled:opacity-50">Сбросить счётчик</button>
         </div>
-      </section>
-
       </section>}
 
       {note && <p className="rounded-lg bg-black/20 p-3 text-sm text-amber-200">{note}</p>}
