@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { socialService, SocialNotification } from '@/services/socialService';
+import { supabase } from '@/integrations/supabase/client';
 
 /**
  * M17 — Notifications UX shell.
@@ -17,7 +18,14 @@ export const NotificationsScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const load = async () => { try { setItems(await socialService.listNotifications()); } catch { setError(true); } finally { setLoading(false); } };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void load();
+    const channel = supabase.channel('user-notifications-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => { void load(); })
+      .subscribe();
+    window.addEventListener('focus', load);
+    return () => { window.removeEventListener('focus', load); void supabase.removeChannel(channel); };
+  }, []);
   const unread = items.filter((n) => !n.read_at).length;
   const mark = async (id: string) => { await socialService.markNotificationRead(id); setItems((xs) => xs.map((n) => n.id === id ? { ...n, read_at: new Date().toISOString() } : n)); };
   const label = (n: SocialNotification) => t(`notif.type.${n.type}`);
@@ -45,7 +53,7 @@ export const NotificationsScreen: React.FC = () => {
         <Badge className="bg-orchia-soft text-orchia-purple border-orchia-lilac/30 text-[10px] px-3 py-1">
           {t('notif.emptyTitle')}
         </Badge>
-      </div> : <div className="space-y-2">{items.map((n) => <button key={n.id} onClick={() => !n.read_at && mark(n.id)} className={`w-full text-left orch-glass rounded-2xl p-4 text-sm ${n.read_at ? 'opacity-60' : ''}`}>{label(n)}<span className="block text-[11px] text-slate-500 mt-1">{new Date(n.created_at).toLocaleString()}</span></button>)}</div>}
+      </div> : <div className="space-y-2">{items.map((n) => <button key={n.id} onClick={() => !n.read_at && mark(n.id)} className={`w-full text-left orch-glass rounded-2xl p-4 text-sm ${n.read_at ? 'opacity-60' : ''}`}><span className="flex items-start justify-between gap-3"><span>{label(n)}</span>{!n.read_at && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-orchia-turquoise" />}</span><span className="block text-[11px] text-slate-500 mt-1">{new Date(n.created_at).toLocaleString()}</span></button>)}</div>}
     </div>
   );
 };
