@@ -345,7 +345,7 @@ serve(async (req: Request) => {
                         { text: 'task: search query | query: visual photograph of an orchid plant; identify the closest botanical image references' },
                         { inline_data: {
                           mime_type: String(imagePart.inline_data.mime_type),
-                          data: String(imagePart.inline_data.data).replace(/^data:image\\/[^;]+;base64,/, ''),
+                          data: String(imagePart.inline_data.data).replace(/^data:image\/[^;]+;base64,/, ''),
                         } },
                       ],
                     },
