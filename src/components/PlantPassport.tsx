@@ -79,6 +79,10 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
   useEffect(() => { void loadPassport(); }, [loadPassport]);
 
   const savePassport = async () => {
+    if (details.provenance === 'source_linked' && !/^https?:\/\//i.test(details.sourceUrl.trim())) {
+      showError(ru ? 'Добавьте ссылку на источник или выберите другой статус.' : 'Add a source link or choose a different status.');
+      return;
+    }
     setSaving(true);
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
