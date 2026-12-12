@@ -1095,7 +1095,7 @@ export const en = {
 
   // Orchi Market sales and exchange flow
   "marketplace.catalog": "Plant listings",
-  "marketplace.freeListingFeeNote": "Listings are free. The seller pays a ₽99 fee only after accepting a sale.",
+  "marketplace.freeListingFeeNote": "Listings are free. The seller pays a {amount} ₽ fee only after accepting a sale.",
   "marketplace.listingPublished": "Listing published.",
   "marketplace.loadError": "Could not load the marketplace.",
   "marketplace.saveError": "Could not save the listing.",
@@ -1118,7 +1118,7 @@ export const en = {
   "marketplace.buyer": "Buyer",
   "marketplace.saleAmount": "Plant price",
   "marketplace.commission": "Marketplace fee",
-  "marketplace.saleAccepted": "Sale accepted. Pay the ₽99 fee via SBP.",
+  "marketplace.saleAccepted": "Sale accepted. The commission due is {amount} ₽ via SBP.",
   "marketplace.saleDeclined": "Offer declined.",
   "marketplace.acceptSale": "Accept sale",
   "marketplace.decline": "Decline",
@@ -1140,7 +1140,7 @@ export const en = {
   "marketplace.orderCancelled": "Order cancelled.",
   "marketplace.listingType": "What are you offering?",
   "marketplace.priceRub": "Price in RUB",
-  "marketplace.commissionInfo": "Listing is free. The seller pays ₽99 after accepting a sale.",
+  "marketplace.commissionInfo": "Listing is free. The seller pays {amount} ₽ after accepting a sale.",
   "marketplace.desiredExchange": "What would you exchange for",
   "marketplace.desiredExchangePlaceholder": "For example: a Cattleya keiki or Dendrobium",
   "marketplace.publishFree": "Publish for free",
@@ -1148,6 +1148,6 @@ export const en = {
   "marketplace.sbpTransfer": "Transfer the fee via SBP to this phone number:",
   "marketplace.paymentCode": "Payment code",
   "marketplace.paymentManualCheck": "After the transfer, tap “I have paid”. We will verify it manually. Do not send the plant price to OrchiLife.",
-  "marketplace.iPaid": "I paid ₽99",
+  "marketplace.iPaid": "I have paid",
   "common.copy": "Copy",
 };
