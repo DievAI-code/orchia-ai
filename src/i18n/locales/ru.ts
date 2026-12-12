@@ -40,7 +40,7 @@ export const ru = {
   'nav.journal': 'Дневник',
   'nav.health': 'Здоровье',
   'nav.breeding': 'Лаборатория селекции',
-  'nav.marketplace': 'Маркетплейс',
+  'nav.marketplace': 'Орхи Маркет',
   'nav.pricing': 'Тарифы Pro',
   'nav.profile': 'Профиль',
   'nav.diagnostics': 'Диагностика системы',
@@ -777,7 +777,7 @@ export const ru = {
   'marketplace.saved': 'Сохранено',
 
   // ===== M19 ORCHIA Market — Premium Marketplace UX =====
-  'marketplace.marketTitle': 'ОрхиЛайф Market',
+  'marketplace.marketTitle': 'Орхи Маркет',
   'marketplace.marketSubtitle': 'Место, где коллекционеры находят, продают и обменивают растения и всё необходимое для их выращивания.',
   'marketplace.actionBuy': 'Купить',
   'marketplace.actionSell': 'Продать',
