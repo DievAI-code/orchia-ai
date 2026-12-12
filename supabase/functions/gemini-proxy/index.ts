@@ -308,57 +308,45 @@ serve(async (req: Request) => {
 
     // Action: M14 single-pass ORCHID SCANNER — one Gemini request, one scan usage.
     if (action === 'orchid-scan') {
-      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + geminiApiKey;
-      const imageAndContextParts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
-      if (imageAndContextParts.length === 0) {
-        throw new Error('Missing orchid image');
-      }
-
-      // Combine orchid validation and the complete diagnosis into ONE visual request.
-      const unifiedPrompt = [
-        'ORCHID CHECK — decide from the attached image(s), not from the fact that the user opened this feature.',
-        'Set is_orchid=false ONLY if the visible subject is clearly a non-orchid plant or no plant is visible.',
-        'If orchid morphology is reasonably compatible, including leaves without flowers, proceed with is_orchid=true. Uncertainty, cropping, angle, imperfect focus, or missing roots/flowers are NOT reasons to reject an orchid.',
-        'For multiple plants, proceed if at least one visible plant is reasonably identifiable as an orchid; mention ambiguity in the diagnosis.',
-        'If clearly not an orchid, return is_orchid=false with confidence and reason, and omit diagnostic fields.',
-        'If it is or may reasonably be an orchid, set is_orchid=true and complete the full visual diagnosis below in the SAME response.',
-        '',
-        'FULL DIAGNOSTIC INSTRUCTIONS:',
-        String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
-        '',
-        'FINAL RESPONSE CONTRACT — these rules override any example output format above:',
-        'Return exactly ONE valid JSON object, without Markdown fences or prose.',
-        'Put these three gate fields at the ROOT: is_orchid (boolean), confidence (number 0-100 for orchid decision), reason (short string).',
-        'When is_orchid=true, put the COMPLETE diagnostic object fields at the SAME ROOT level: identification, analysis, color, flower_characteristics, watering_recommendation, light_recommendation, humidity_recommendation, temperature_recommendation. Do NOT nest them under another property.',
-        'When is_orchid=false, return only is_orchid, confidence, and reason.',
-        'Do not omit diagnostic details for an orchid. Follow the full diagnostic schema and all visual-evidence, uncertainty, and anti-false-healthy rules above.',
-      ].join('\n');
-
-      const requestParts = [...imageAndContextParts, { text: unifiedPrompt }];
-      const requestBody = {
-        contents: [{ role: 'user', parts: requestParts }],
-        generationConfig: {
-          ...(isJsonRecord(generationConfig) ? generationConfig : {}),
-          temperature: 0.2,
-          maxOutputTokens: 1536,
-          responseMimeType: 'application/json',
-        },
-      };
-
-      // One provider call only; keep timeout below the client's 100s guard.
-      const geminiResponse = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(60_000),
-        body: JSON.stringify(requestBody),
-      });
-      const rawBody = await geminiResponse.text();
+      const fallbackModel = model === 'gemini-3.6-flash' ? 'gemini-3.5-flash-lite' : 'gemini-3.6-flash';
+      const modelsToTry = [model, fallbackModel];
+      let activeModel = model;
+      let geminiResponse: Response | null = null;
+      let rawBody = '';
       let providerData: unknown = null;
-      if (rawBody) {
-        try { providerData = JSON.parse(rawBody); } catch { providerData = null; }
-      }
 
-      if (!geminiResponse.ok) {
+      // Sequential failover only: never send the same image to two models concurrently.
+      for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
+        activeModel = modelsToTry[attempt];
+        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + activeModel + ':generateContent?key=' + geminiApiKey;
+        try {
+          geminiResponse = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(42_000),
+            body: JSON.stringify(requestBody),
+          });
+          rawBody = await geminiResponse.text();
+          providerData = null;
+          if (rawBody) {
+            try { providerData = JSON.parse(rawBody); } catch { providerData = null; }
+          }
+        } catch (requestError) {
+          if (attempt < modelsToTry.length - 1) {
+            console.warn('[orchid-scan] provider_transport_failure; trying sequential fallback model=' + modelsToTry[attempt + 1]);
+            continue;
+          }
+          throw requestError;
+        }
+
+        if (geminiResponse.ok) break;
+
+        const retryable = [429, 500, 502, 503, 504].includes(geminiResponse.status);
+        if (retryable && attempt < modelsToTry.length - 1) {
+          console.warn('[orchid-scan] provider_unavailable status=' + geminiResponse.status + '; trying sequential fallback model=' + modelsToTry[attempt + 1]);
+          continue;
+        }
+
         const providerError = isJsonRecord(providerData) && isJsonRecord(providerData.error)
           ? providerData.error
           : null;
@@ -367,8 +355,12 @@ serve(async (req: Request) => {
           : typeof providerError?.message === 'string' && providerError.message.trim()
             ? providerError.message.trim().slice(0, 300)
             : 'AI service temporarily unavailable';
-        console.error('[orchid-scan] single_pass_provider_error status=' + geminiResponse.status + ' message=' + safeMessage);
+        console.error('[orchid-scan] provider_error status=' + geminiResponse.status + ' model=' + activeModel + ' message=' + safeMessage);
         throw new Error(safeMessage);
+      }
+
+      if (!geminiResponse?.ok) {
+        throw new Error('AI service temporarily unavailable');
       }
 
       const candidate = isJsonRecord(providerData) && Array.isArray(providerData.candidates) &&
@@ -455,7 +447,7 @@ serve(async (req: Request) => {
         JSON.stringify({
           success: true,
           provider: 'gemini',
-          model,
+          model: activeModel,
           latency_ms,
           gate: JSON.stringify(gate),
           scan: scanText,
