@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { I18nProvider, useTranslation } from "@/i18n";
 import AuthPage from "./pages/Auth";
@@ -22,7 +22,6 @@ const ExplorePage = lazy(() => import("./pages/Explore"));
 const PeoplePage = lazy(() => import("./pages/People"));
 const MessagesPage = lazy(() => import("./pages/Messages"));
 const UserPublicProfilePage = lazy(() => import("./pages/UserPublicProfile"));
-const ExchangePage = lazy(() => import("./pages/Exchange"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -67,7 +66,7 @@ const App = () => (
                 <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
                 <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
-                <Route path="/exchange" element={<ProtectedRoute><ExchangePage /></ProtectedRoute>} />
+                <Route path="/exchange" element={<ProtectedRoute><Navigate to="/marketplace" replace /></ProtectedRoute>} />
                 <Route path="/u/:nickname" element={<UserPublicProfilePage />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
