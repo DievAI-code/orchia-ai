@@ -97,7 +97,6 @@ import {
   Megaphone,
   Gem,
   CalendarClock,
-  ArrowLeftRight,
 } from 'lucide-react';
 
 function readAIError(error: unknown): { code?: string; status?: number | string; message?: string } {
@@ -185,12 +184,10 @@ export default function Index() {
     | 'notifications'
     | 'support'
     | 'advertising'
-    | 'people'
-    | 'exchange';
+    | 'people';
   const pathTab: Partial<Record<string, TabId>> = {
     '/app': 'home', '/collection': 'collection', '/community': 'community',
     '/marketplace': 'marketplace', '/settings': 'settings', '/people': 'people',
-    '/exchange': 'exchange',
   };
   const [activeTab, setActiveTab] = useState<TabId>(() => pathTab[location.pathname] || 'home');
   const selectTab = (tab: TabId) => {
@@ -198,7 +195,6 @@ export default function Index() {
     const tabPath: Partial<Record<TabId, string>> = {
       home: '/app', collection: '/collection', community: '/community',
       marketplace: '/marketplace', settings: '/settings', people: '/people',
-      exchange: '/exchange',
     };
     const nextPath = tabPath[tab];
     if (nextPath && location.pathname !== nextPath) navigate(nextPath);
@@ -1099,7 +1095,6 @@ export default function Index() {
       items: [
         { id: 'marketplace', label: t('nav.marketplace'), icon: ShoppingBag },
         { id: 'people', label: t('nav.people'), icon: Users, route: '/people' },
-        { id: 'exchange', label: language === 'ru' ? 'Обмен орхидеями' : 'Orchid Exchange', icon: ArrowLeftRight, route: '/exchange' },
       ],
     },
     // SYSTEM
@@ -1351,7 +1346,6 @@ export default function Index() {
                 <button type="button" onClick={() => selectTab('journal')}><BookOpen />{t('nav.journal')}</button>
                 <button type="button" onClick={() => selectTab('chat')}><Sparkles />{t('nav.chat')}</button>
                 <button type="button" onClick={() => selectTab('marketplace')}><ShoppingBag />{t('nav.marketplace')}</button>
-                <button type="button" onClick={() => selectTab('exchange')}><ArrowLeftRight />{language === 'ru' ? 'Обмен' : 'Exchange'}</button>
               </div>
 
               {/* Collection register — quiet museum labels, without SaaS glow. */}
