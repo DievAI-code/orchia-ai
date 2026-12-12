@@ -207,21 +207,21 @@ export default function Index() {
   // Founder status — resolved server-side (RPC admin_founder_status). Only the
   // two authorized founder emails are granted access; non-founders never see
   // the Founder Console entry in the sidebar.
-  const [isFounder, setIsFounder] = useState(false);
+  const [adminRole, setAdminRole] = useState<'owner' | 'administrator' | 'moderator' | 'user'>('user');
 
   useEffect(() => {
     if (!user) {
-      setIsFounder(false);
+      setAdminRole('user');
       return;
     }
     let active = true;
     founderService
-      .isFounder()
-      .then((isF) => {
-        if (active) setIsFounder(isF);
+      .getRole()
+      .then(({ role }) => {
+        if (active) setAdminRole(role);
       })
       .catch(() => {
-        if (active) setIsFounder(false);
+        if (active) setAdminRole('user');
       });
     return () => {
       active = false;
@@ -3132,6 +3132,23 @@ export default function Index() {
                   </p>
                 </div>
               </div>
+
+              {(adminRole === 'owner' || adminRole === 'administrator') && (
+                <section className="orch-glass rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ShieldCheck className="w-5 h-5 text-[#d8b783]" />
+                      <div>
+                        <h2 className="text-sm font-bold text-white">{language === 'ru' ? 'Панель управления' : 'Administration panel'}</h2>
+                        <p className="text-xs text-slate-400">{adminRole === 'owner' ? (language === 'ru' ? 'Владелец проекта' : 'Project owner') : (language === 'ru' ? 'Администратор' : 'Administrator')}</p>
+                      </div>
+                    </div>
+                    <Button type="button" onClick={() => navigate('/admin')} className="orchia-gradient-btn rounded-xl">
+                      {language === 'ru' ? 'Открыть' : 'Open'}
+                    </Button>
+                  </div>
+                </section>
+              )}
 
               {/* Personal */}
               <section className="space-y-3">
