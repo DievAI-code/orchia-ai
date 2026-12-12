@@ -308,6 +308,42 @@ serve(async (req: Request) => {
 
     // Action: M14 single-pass ORCHID SCANNER — one Gemini request, one scan usage.
     if (action === 'orchid-scan') {
+      const imageAndContextParts = Array.isArray(contents?.[0]?.parts) ? [...contents[0].parts] : [];
+      if (imageAndContextParts.length === 0) {
+        throw new Error('Missing orchid image');
+      }
+
+      // Keep orchid verification and the complete diagnosis in one model request.
+      const unifiedPrompt = [
+        'ORCHID CHECK — decide from the attached image(s), not from the fact that the user opened this feature.',
+        'Set is_orchid=false ONLY if the visible subject is clearly a non-orchid plant or no plant is visible.',
+        'If orchid morphology is reasonably compatible, including leaves without flowers, proceed with is_orchid=true. Uncertainty, cropping, angle, imperfect focus, or missing roots/flowers are NOT reasons to reject an orchid.',
+        'For multiple plants, proceed if at least one visible plant is reasonably identifiable as an orchid; mention ambiguity in the diagnosis.',
+        'If clearly not an orchid, return is_orchid=false with confidence and reason, and omit diagnostic fields.',
+        'If it is or may reasonably be an orchid, set is_orchid=true and complete the full visual diagnosis below in the SAME response.',
+        '',
+        'FULL DIAGNOSTIC INSTRUCTIONS:',
+        String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
+        '',
+        'FINAL RESPONSE CONTRACT — these rules override any example output format above:',
+        'Return exactly ONE valid JSON object, without Markdown fences or prose.',
+        'Put these three gate fields at the ROOT: is_orchid (boolean), confidence (number 0-100 for orchid decision), reason (short string).',
+        'When is_orchid=true, put the COMPLETE diagnostic object fields at the SAME ROOT level: identification, analysis, color, flower_characteristics, watering_recommendation, light_recommendation, humidity_recommendation, temperature_recommendation. Do NOT nest them under another property.',
+        'When is_orchid=false, return only is_orchid, confidence, and reason.',
+        'Do not omit diagnostic details for an orchid. Follow the full diagnostic schema and all visual-evidence, uncertainty, and anti-false-healthy rules above.',
+      ].join('\\n');
+
+      const requestParts = [...imageAndContextParts, { text: unifiedPrompt }];
+      const requestBody = {
+        contents: [{ role: 'user', parts: requestParts }],
+        generationConfig: {
+          ...(isJsonRecord(generationConfig) ? generationConfig : {}),
+          temperature: 0.2,
+          maxOutputTokens: 1536,
+          responseMimeType: 'application/json',
+        },
+      };
+
       const fallbackModel = model === 'gemini-3.6-flash' ? 'gemini-3.5-flash-lite' : 'gemini-3.6-flash';
       const modelsToTry = [model, fallbackModel];
       let activeModel = model;
