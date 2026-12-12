@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { founderService } from '@/services/founderService';
-import { paymentService, type PaymentSettings } from '@/services/paymentService';
+import { paymentService } from '@/services/paymentService';
+import { marketplaceService, type MarketplaceOrder, type MarketplaceSettings } from '@/services/marketplaceService';
 
 type RequestRow = Record<string, unknown> & {
   id: string; user_id: string; amount_kopecks: number; payment_code: string;
@@ -13,6 +14,8 @@ export function AdminPanel() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<RequestRow[]>([]);
+  const [marketOrders, setMarketOrders] = useState<MarketplaceOrder[]>([]);
+  const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 9900, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
   const [settings, setSettings] = useState({
     phone: '', recipient: '', bank: '', instructions: 'После перевода укажите код заявки в комментарии.',
     enabled: false,
@@ -23,11 +26,15 @@ export function AdminPanel() {
 
   const load = async () => {
     try {
-      const [rows, payment] = await Promise.all([
+      const [rows, payment, marketConfig, marketRows] = await Promise.all([
         founderService.paymentRequests(),
         paymentService.publicSettings().catch(() => null),
+        marketplaceService.adminSettings().catch(() => null),
+        marketplaceService.listOrders().catch(() => []),
       ]);
       setRequests(rows as RequestRow[]);
+      setMarketOrders(marketRows);
+      if (marketConfig) setMarketSettings(marketConfig);
       if (payment) setSettings({
         phone: payment.sbp_phone,
         recipient: payment.recipient_name,
@@ -94,6 +101,45 @@ export function AdminPanel() {
       await load();
     } catch (error) {
       setNote(error instanceof Error ? error.message : 'Could not reject request.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveMarketSettings = async () => {
+    setBusy(true);
+    try {
+      await marketplaceService.adminUpdateSettings(marketSettings);
+      setNote('Настройки Орхи Маркета сохранены.');
+      await load();
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Не удалось сохранить настройки Орхи Маркета.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmMarketPayment = async (id: string) => {
+    setBusy(true);
+    try {
+      await marketplaceService.adminConfirmPayment(id);
+      setNote('Комиссия Орхи Маркета подтверждена. Контакты участников разблокированы.');
+      await load();
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Не удалось подтвердить оплату комиссии.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rejectMarketPayment = async (id: string) => {
+    setBusy(true);
+    try {
+      await marketplaceService.adminRejectPayment(id);
+      setNote('Платёж не подтверждён. Продавец может повторно отправить заявку после проверки.');
+      await load();
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Не удалось отклонить платёж.');
     } finally {
       setBusy(false);
     }
@@ -177,6 +223,32 @@ export function AdminPanel() {
         </div>
         <button disabled={busy} onClick={applyAi} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white">Применить доступ</button>
       </section>
+      <section className="space-y-4 border-t border-white/10 pt-6">
+        <header><h2 className="text-lg font-semibold text-white">4. Орхи Маркет — комиссия и СБП</h2><p className="mt-1 text-xs text-slate-400">Объявления бесплатные. Комиссию 99 ₽ оплачивает продавец только после согласия на продажу. Контакты открываются после ручной проверки перевода.</p></header>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs text-slate-300">Комиссия, ₽<input type="number" min="0" step="1" value={marketSettings.commission_kopecks / 100} onChange={e => setMarketSettings({ ...marketSettings, commission_kopecks: Math.max(0, Math.round(Number(e.target.value || 0) * 100)) })} className="liquid-input mt-1 w-full" /></label>
+          <label className="text-xs text-slate-300">Телефон СБП<input value={marketSettings.sbp_phone} onChange={e => setMarketSettings({ ...marketSettings, sbp_phone: e.target.value })} placeholder="+7..." className="liquid-input mt-1 w-full" /></label>
+          <label className="text-xs text-slate-300">Получатель<input value={marketSettings.recipient_name} onChange={e => setMarketSettings({ ...marketSettings, recipient_name: e.target.value })} className="liquid-input mt-1 w-full" /></label>
+          <label className="text-xs text-slate-300">Банк<input value={marketSettings.bank_name} onChange={e => setMarketSettings({ ...marketSettings, bank_name: e.target.value })} className="liquid-input mt-1 w-full" /></label>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={marketSettings.enabled} onChange={e => setMarketSettings({ ...marketSettings, enabled: e.target.checked })} /> Включить приём комиссий Орхи Маркета</label>
+        <button disabled={busy} onClick={saveMarketSettings} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white">Сохранить настройки Маркета</button>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{marketOrders.filter(o => Boolean(o.paid_at)).length}</strong><p className="text-xs text-slate-400">Оплаченных комиссий</p></div>
+          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{(marketOrders.filter(o => Boolean(o.paid_at)).reduce((sum, o) => sum + o.commission_kopecks, 0) / 100).toFixed(2)} ₽</strong><p className="text-xs text-slate-400">Подтверждённая выручка</p></div>
+          <div className="rounded-lg bg-white/[.04] p-3"><strong className="text-xl text-white">{marketOrders.filter(o => o.status === 'payment_pending_review').length}</strong><p className="text-xs text-slate-400">Ожидают проверки</p></div>
+        </div>
+        <h3 className="font-semibold text-white">Заказы и платежи</h3>
+        {marketOrders.length === 0 && <p className="text-sm text-slate-400">Заказов пока нет.</p>}
+        {marketOrders.map(order => <article key={order.id} className="rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-white">{order.listing?.title || 'Орхидея'} · {(order.commission_kopecks / 100).toFixed(2)} ₽</strong><span className="text-slate-400">{order.status}</span></div>
+          <p className="mt-1 text-xs text-slate-400">Код: {order.payment_code} · Заказ: {order.id}</p>
+          <p className="break-all text-xs text-slate-500">Продавец: {order.seller_id} · Покупатель: {order.buyer_id}</p>
+          {order.status === 'payment_pending_review' && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => confirmMarketPayment(order.id)} className="rounded-lg bg-emerald-700/80 px-3 py-2 text-xs font-semibold">Подтвердить поступление</button><button disabled={busy} onClick={() => rejectMarketPayment(order.id)} className="rounded-lg border border-rose-400/40 px-3 py-2 text-xs text-rose-300">Не подтверждать</button></div>}
+        </article>)}
+        <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
+      </section>
+
       {note && <p className="rounded-lg bg-black/20 p-3 text-sm text-amber-200">{note}</p>}
     </section>
   );
