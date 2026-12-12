@@ -2449,6 +2449,30 @@ export default function Index() {
                         </div>
                       </div>
 
+                      {doctorResult.reference_sources?.length ? (
+                        <div className="rounded-2xl border border-[#d8b783]/25 bg-[#d8b783]/5 p-4 space-y-2">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#b89562]">
+                            {language === 'ru' ? 'Таксономическая сверка по открытым источникам' : 'Taxonomy cross-check from open sources'}
+                          </h4>
+                          <ul className="space-y-1.5">
+                            {doctorResult.reference_sources.map((reference, idx) => (
+                              <li key={reference.source + reference.url + idx} className="text-sm">
+                                <a href={reference.url} target="_blank" rel="noopener noreferrer" className="text-orchia-turquoise underline underline-offset-2">
+                                  {reference.source}: <span className="italic">{reference.scientific_name}</span>
+                                </a>
+                                {reference.rank ? <span className="ml-1 text-xs text-slate-500">({reference.rank})</span> : null}
+                                {typeof reference.confidence === 'number' ? <span className="ml-1 text-xs text-slate-500">· {reference.confidence}%</span> : null}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] leading-relaxed text-slate-500">
+                            {language === 'ru'
+                              ? 'Сверка помогает проверить научное название. Она не доказывает сорт, гибрид или происхождение конкретного экземпляра.'
+                              : 'These references help check the scientific name. They do not prove the cultivar, hybrid, or provenance of this individual plant.'}
+                          </p>
+                        </div>
+                      ) : null}
+
                       {/* Health score */}
                       <div className="flex items-center gap-5">
                         <HealthRing score={doctorResult.analysis.health_score} size={96} strokeWidth={8} showLabel={false} />
