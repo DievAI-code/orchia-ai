@@ -1149,4 +1149,5 @@ export const en = {
   "marketplace.paymentCode": "Payment code",
   "marketplace.paymentManualCheck": "After the transfer, tap “I have paid”. We will verify it manually. Do not send the plant price to OrchiLife.",
   "marketplace.iPaid": "I paid ₽99",
+  "common.copy": "Copy",
 };
