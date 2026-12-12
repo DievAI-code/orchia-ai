@@ -108,7 +108,7 @@ function confidencePercent(value: unknown): number | null {
 
 function cleanHybridName(value: unknown): string {
   if (typeof value !== 'string') return '';
-  const cleaned = value.trim().replace(/^[(\\s]+|[)\\s]+$/g, '').trim();
+  const cleaned = value.trim().replace(/[()]/g, '').trim();
   if (!cleaned || /^(?:null|undefined|unknown|n\/a|-)$/i.test(cleaned)) return '';
   return cleaned;
 }
