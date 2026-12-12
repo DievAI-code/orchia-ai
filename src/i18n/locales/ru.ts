@@ -1146,4 +1146,5 @@ export const ru = {
   "marketplace.paymentSubmitted": "Заявка на оплату отправлена. Ожидайте проверки перевода.",
   "marketplace.iPaid": "Я оплатил",
   "common.copy": "Копировать",
+  "marketplace.salesTemporarilyDisabled": "Продажи временно отключены. Администратор ещё не настроил реквизиты СБП.",
 };
