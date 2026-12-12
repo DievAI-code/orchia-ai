@@ -26,10 +26,10 @@ jobs:
         run: npm run build
       - name: Verify AI proxy contract
         run: npm run verify:ai-contract
-      - name: Lint
-        run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint
+        run: npm run lint
 
   dependency-audit:
     runs-on: ubuntu-latest
