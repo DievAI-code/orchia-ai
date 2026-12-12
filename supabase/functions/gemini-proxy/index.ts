@@ -319,8 +319,8 @@ serve(async (req: Request) => {
 
       const extractJsonObject = (value: string): JsonRecord | null => {
         const cleaned = value.trim()
-          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\s*', 'i'), '')
-          .replace(new RegExp('\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
+          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\\s*', 'i'), '')
+          .replace(new RegExp('\\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
         const objectStart = cleaned.indexOf('{');
         if (objectStart < 0) return null;
         let depth = 0;
