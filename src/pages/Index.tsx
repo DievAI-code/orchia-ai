@@ -29,7 +29,7 @@ import { Settings as M17Settings } from '@/components/m17/Settings';
 import { SupportScreen } from '@/components/m17/SupportScreen';
 import { AdvertisingScreen } from '@/components/m17/AdvertisingScreen';
 import { NotificationsScreen } from '@/components/m17/NotificationsScreen';
-import { ChatMessage, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult } from '@/services/ai/types';
+import { ChatMessage, OrchidAnalysisResult, OrchidIdentificationResult, OrchidScanResult, OrchidTaxonomyReference } from '@/services/ai/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -717,6 +717,7 @@ export default function Index() {
   const [scanImage, setScanImage] = useState<string | null>(null);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<OrchidAnalysisResult | null>(null);
+  const [scanReferences, setScanReferences] = useState<OrchidTaxonomyReference[]>([]);
   const [idResult, setIdResult] = useState<OrchidIdentificationResult | null>(null);
   // M13 — ORCHID GATE (is this an orchid?) result and the safe non-orchid fallback UI.
   const [gateDenied, setGateDenied] = useState(false);
@@ -818,6 +819,7 @@ export default function Index() {
     // BEFORE the image is sent to the model. So no separate client-side
     // reservation here — doing both would double-charge the scan quota.
     setScanLoading(true);
+    setScanReferences([]);
     const toastId = showLoading(t('doctor.analyzing'));
     try {
       // M13 two-stage pipeline in ONE edge-function call (one 'scan' usage):
@@ -837,6 +839,7 @@ export default function Index() {
         // NOT an orchid → stop. No identification, no health analysis, no KB.
         setScanResult(null);
         setIdResult(null);
+        setScanReferences([]);
         setScanKnowledge(null);
         setGateDenied(true);
         dismissToast(toastId);
@@ -852,6 +855,7 @@ export default function Index() {
 
       setScanResult(scanRes.data.scan.analysis);
       setIdResult(scanRes.data.scan.identification);
+      setScanReferences(scanRes.data.scan.reference_sources ?? []);
 
       // Retrieval layer (fail-open): enrich the diagnosed orchid with curated
       // care/problems knowledge from the ORCHIA Knowledge Base. Never breaks the flow.
@@ -2642,6 +2646,30 @@ export default function Index() {
                             {[idResult.genus, idResult.species].filter((part) => typeof part === 'string' && part.trim() && !/^(?:null|undefined|unknown)$/i.test(part.trim())).join(' ')} {cleanHybridName(idResult.hybrid) ? <span className="text-sm font-normal text-slate-500">({cleanHybridName(idResult.hybrid)})</span> : null}
                           </h3>
                           {confidencePercent(idResult.confidence) !== null && <div className="text-xs text-slate-500">{t('doctor.confidence', { percent: confidencePercent(idResult.confidence) })}</div>}
+                        </div>
+                      )}
+
+                      {scanReferences.length > 0 && (
+                        <div className="rounded-2xl border border-[#d8b783]/25 bg-[#d8b783]/5 p-4 space-y-2 text-left">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#b89562]">
+                            {language === 'ru' ? 'Таксономическая сверка по открытым источникам' : 'Taxonomy cross-check from open sources'}
+                          </h4>
+                          <ul className="space-y-1.5">
+                            {scanReferences.map((reference, idx) => (
+                              <li key={reference.source + reference.url + idx} className="text-sm">
+                                <a href={reference.url} target="_blank" rel="noopener noreferrer" className="text-orchia-turquoise underline underline-offset-2">
+                                  {reference.source}: <span className="italic">{reference.scientific_name}</span>
+                                </a>
+                                {reference.rank ? <span className="ml-1 text-xs text-slate-500">({reference.rank})</span> : null}
+                                {typeof reference.confidence === 'number' ? <span className="ml-1 text-xs text-slate-500">· {reference.confidence}%</span> : null}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] leading-relaxed text-slate-500">
+                            {language === 'ru'
+                              ? 'Сверка помогает проверить научное название, но не подтверждает сорт или происхождение конкретного растения.'
+                              : 'These references help check the scientific name, but do not prove the cultivar or provenance of this individual plant.'}
+                          </p>
                         </div>
                       )}
 
