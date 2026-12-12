@@ -36,7 +36,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { showSuccess, showError, showLoading, dismissToast } from '@/utils/toast';
-import { compressImageFile } from '@/utils/image';
+import { compressImageFile, prepareDoctorImageFile } from '@/utils/image';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -803,11 +803,18 @@ export default function Index() {
       return;
     }
     const toProcess = files.slice(0, remaining);
-    // Downscale + compress each photo BEFORE sending to Gemini (smaller payload,
-    // faster request, no loss of identification clarity at 1280px).
-    const results = await Promise.all(toProcess.map((f) => compressImageFile(f)));
-    setDoctorPhotos((prev) => [...prev, ...results].slice(0, MAX_DOCTOR_PHOTOS));
-    e.target.value = '';
+    try {
+      // Normalize every input (including already-small iPhone HEIC/HEIF photos)
+      // to JPEG and enforce the 1280px/quality budget before it enters state.
+      const results = await Promise.all(toProcess.map((f) => prepareDoctorImageFile(f)));
+      setDoctorPhotos((prev) => [...prev, ...results].slice(0, MAX_DOCTOR_PHOTOS));
+    } catch {
+      showError(language === 'ru'
+        ? 'Не удалось подготовить фото. Сохраните снимок как JPG и попробуйте снова.'
+        : 'Could not prepare this photo. Save it as JPG and try again.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleDoctorRemovePhoto = (index: number) => {
@@ -825,10 +832,18 @@ export default function Index() {
     setDoctorResult(null);
     const toastId = showLoading(t('doctor.multiAnalyzing'));
     try {
-      const images = doctorPhotos.map((b64) => {
-        const mimeType = b64.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
-        return { base64: b64, mimeType };
-      });
+      const images = doctorPhotos.map((b64) => ({
+        base64: b64,
+        mimeType: 'image/jpeg',
+      }));
+      // Leave headroom for prompts and JSON framing under the 10 MB Edge limit.
+      if (images.reduce((total, image) => total + image.base64.length, 0) > 7_000_000) {
+        dismissToast(toastId);
+        showError(language === 'ru'
+          ? 'Фотографии слишком большие. Уменьшите количество снимков и повторите анализ.'
+          : 'The photos are too large. Remove one or more photos and try again.');
+        return;
+      }
       const consult = {
         userDescription: doctorDescription || undefined,
         plant: doctorSelectedPlant
@@ -843,11 +858,16 @@ export default function Index() {
       // M23.2 — retrieve reference Knowledge Base context (FAIL-OPEN: when the KB
       // is unavailable/empty or the retrieval errors, we simply pass null and the
       // existing AI Doctor pipeline runs exactly as before).
-      const knowledgeContext = await fetchKnowledgeContext({
+      // Knowledge retrieval is optional: never let a slow KB request block photo diagnosis.
+      const knowledgePromise = fetchKnowledgeContext({
         species: consult.plant?.species,
         symptoms: consult.userDescription,
         language: (language === 'ru' ? 'ru' : 'en'),
-      });
+      }).catch(() => null);
+      const knowledgeContext = await Promise.race([
+        knowledgePromise,
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 5000)),
+      ]);
       const res = await aiRouter.scanOrchidWithGateMulti(images, language, consult, knowledgeContext ?? undefined);
       const gate = res.data.gate;
       if (!gate.is_orchid) {
