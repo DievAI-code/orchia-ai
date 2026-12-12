@@ -224,7 +224,7 @@ export function AdminPanel() {
         <button disabled={busy} onClick={applyAi} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white">Применить доступ</button>
       </section>
       <section className="space-y-4 border-t border-white/10 pt-6">
-        <header><h2 className="text-lg font-semibold text-white">4. Орхи Маркет — комиссия и СБП</h2><p className="mt-1 text-xs text-slate-400">Объявления бесплатные. Комиссию 99 ₽ оплачивает продавец только после согласия на продажу. Контакты открываются после ручной проверки перевода.</p></header>
+        <header><h2 className="text-lg font-semibold text-white">4. Орхи Маркет — комиссия и СБП</h2><p className="mt-1 text-xs text-slate-400">Объявления бесплатные. Комиссию {(marketSettings.commission_kopecks / 100).toFixed(0)} ₽ оплачивает продавец только после согласия на продажу. Чат по заказу открывается после ручной проверки перевода.</p></header>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-slate-300">Комиссия, ₽<input type="number" min="0" step="1" value={marketSettings.commission_kopecks / 100} onChange={e => setMarketSettings({ ...marketSettings, commission_kopecks: Math.max(0, Math.round(Number(e.target.value || 0) * 100)) })} className="liquid-input mt-1 w-full" /></label>
           <label className="text-xs text-slate-300">Телефон СБП<input value={marketSettings.sbp_phone} onChange={e => setMarketSettings({ ...marketSettings, sbp_phone: e.target.value })} placeholder="+7..." className="liquid-input mt-1 w-full" /></label>
