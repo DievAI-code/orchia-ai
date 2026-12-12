@@ -121,7 +121,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt, stream } = payload;
+    const { action, contents, systemInstruction, generationConfig, gatePrompt, scanPrompt, stream, language } = payload;
 
     // =====================================================================
     // REQUIRED authentication: no anonymous access to Gemini.
@@ -324,6 +324,8 @@ serve(async (req: Request) => {
         '',
         'FULL DIAGNOSTIC INSTRUCTIONS:',
         String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
+        '',
+        'REQUIRED RESPONSE LANGUAGE: ' + (String(language ?? '').toLowerCase().startsWith('ru') ? 'RUSSIAN ONLY. Every human-readable value, including all diagnosis, symptoms, possible causes, uncertainty, notes and recommendations, must be written in natural Russian. Keep JSON keys and enum values unchanged.' : 'ENGLISH ONLY. Every human-readable value must be written in natural English. Keep JSON keys and enum values unchanged.'),
         '',
         'FINAL RESPONSE CONTRACT — these rules override any example output format above:',
         'Return exactly ONE valid JSON object, without Markdown fences or prose.',
