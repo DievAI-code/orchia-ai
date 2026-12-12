@@ -18,9 +18,17 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body.action === 'authenticate') {
     if ((await service.rpc('admin_auth_is_limited', { p_user_id: user.id })).data) return json({ error: 'Too many attempts' }, 429);
-    const supplied = typeof body.password === 'string' ? body.password : '';
-    const expected = Deno.env.get('ADMIN_PASSWORD');
-    if (!expected || supplied !== expected) { await service.rpc('admin_auth_record_failure', { p_user_id: user.id }); return json({ error: 'Invalid password' }, 403); }
+    const isOwner = user.app_metadata?.is_founder === true || user.app_metadata?.is_founder === 'true';
+    const { data: assignment, error: roleError } = await service
+      .from('admin_role_assignments')
+      .select('role')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (roleError) return json({ error: 'Admin role lookup failed' }, 503);
+    if (!isOwner && assignment?.role !== 'administrator') {
+      await service.rpc('admin_auth_record_failure', { p_user_id: user.id });
+      return json({ error: 'Administrator role required' }, 403);
+    }
     const raw = crypto.randomUUID() + crypto.randomUUID();
     const tokenHash = await hash(raw);
     await service.from('admin_grants').delete().eq('user_id', user.id).lt('expires_at', new Date().toISOString());
