@@ -3116,21 +3116,33 @@ export default function Index() {
                 <p className="text-xs sm:text-sm text-slate-400">{t('profile.subtitle')}</p>
               </div>
 
-              {/* Avatar header */}
-              <div className="orch-glass rounded-3xl p-6 sm:p-7 flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]">
+              {/* Avatar header — exclusive Founder identity */}
+              <div className={adminRole === 'owner'
+                ? "relative overflow-hidden rounded-3xl border border-[#d9bd82]/70 bg-[linear-gradient(125deg,rgba(49,35,53,0.96),rgba(22,25,39,0.97)_58%,rgba(75,55,43,0.88))] p-6 sm:p-7 shadow-[0_12px_42px_rgba(8,8,18,0.32),inset_0_1px_0_rgba(255,230,184,0.16)]"
+                : "orch-glass rounded-3xl p-6 sm:p-7 flex items-center gap-4"}>
+                {adminRole === 'owner' && <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#d9bd82]/10 blur-3xl" />}
+                <div className={adminRole === 'owner'
+                  ? "relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#e7cd98] bg-[linear-gradient(145deg,#8b704b,#3e3148)] text-xl font-bold text-[#fff3d6] shadow-[0_0_0_4px_rgba(217,189,130,0.13),0_0_28px_rgba(217,189,130,0.28)]"
+                  : "w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]"}>
                   {isEditingProfile && editName.trim()
                     ? (editName.trim().split(' ').map((p) => (p[0] || '').toUpperCase()).slice(0, 2).join('') || 'OA')
                     : profileInitials}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold text-white truncate">
+                <div className="relative min-w-0">
+                  <h3 className={adminRole === 'owner' ? "text-lg font-bold text-[#fff0cf] truncate" : "text-lg font-bold text-white truncate"}>
                     {isEditingProfile ? editName.trim() || '—' : profileName}
                   </h3>
-                  <p className="text-xs text-slate-400 truncate">
+                  <p className={adminRole === 'owner' ? "text-xs text-[#e2cfaa]/80 truncate" : "text-xs text-slate-400 truncate"}>
                     {profileNickname ? `@${profileNickname}` : displayEmail}
                   </p>
+                  {adminRole === 'owner' && (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#d9bd82]/55 bg-[#d9bd82]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f1d8a5]">
+                      <Gem className="h-3.5 w-3.5" />
+                      {language === 'ru' ? 'Основатель OrchiLife' : 'OrchiLife Founder'}
+                    </div>
+                  )}
                 </div>
+                {adminRole === 'owner' && <div className="relative ml-auto hidden shrink-0 sm:block"><Gem className="h-8 w-8 text-[#d9bd82]/70" /></div>}
               </div>
 
               {(adminRole === 'owner' || adminRole === 'administrator') && (
