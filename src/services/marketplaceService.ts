@@ -18,6 +18,7 @@ export interface MarketplaceListing {
   status: string;
   listing_type: ListingType;
   desired_exchange: string;
+  linked_plant_id: string | null;
   created_at: string;
   updated_at: string;
   seller?: { name: string | null; nickname: string | null; avatar_url: string | null };
@@ -67,7 +68,7 @@ export interface MarketplaceExchangeReport {
 }
 const db = supabase as unknown as SupabaseClient;
 const listingTable = () => db.from('marketplace_listings');
-const listingFields = 'id,user_id,title,description,price,currency,photos,status,listing_type,desired_exchange,created_at,updated_at';
+const listingFields = 'id,user_id,title,description,price,currency,photos,status,listing_type,desired_exchange,linked_plant_id,created_at,updated_at';
 
 async function uploadPhotos(files: File[], userId: string): Promise<string[]> {
   const paths: string[] = [];
