@@ -9,7 +9,11 @@ type RequestRow = Record<string, unknown> & {
 };
 
 export function AdminPanel() {
-  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<'owner' | 'administrator' | 'moderator' | 'user'>('user');
+  const [isOwner, setIsOwner] = useState(false);
+  const [staffSearch, setStaffSearch] = useState('');
+  const [staffRows, setStaffRows] = useState<Awaited<ReturnType<typeof founderService.listUsers>>['rows']>([]);
+  const [staffRoles, setStaffRoles] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,17 +58,28 @@ export function AdminPanel() {
     }
   };
 
-  const login = async () => {
-    try {
-      await founderService.authenticate(password);
-      setReady(true);
-      setPassword('');
-      setNote('Admin session active for 20 minutes.');
-      await load();
-    } catch {
-      setNote('Invalid admin password.');
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const access = await founderService.getRole();
+        if (access.role !== 'owner' && access.role !== 'administrator') {
+          if (active) { setRole(access.role); setNote('Доступ к панели не предоставлен.'); }
+          return;
+        }
+        await founderService.authenticate();
+        if (!active) return;
+        setRole(access.role);
+        setIsOwner(access.isOwner);
+        setReady(true);
+        setNote('Защищённая сессия администратора активна.');
+        await load();
+      } catch (error) {
+        if (active) setNote(error instanceof Error ? error.message : 'Не удалось открыть панель управления.');
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const saveSettings = async () => {
     setBusy(true);
@@ -205,18 +220,55 @@ export function AdminPanel() {
   if (!ready) return (
     <section className="orch-glass mx-auto max-w-md rounded-2xl p-5 space-y-3">
       <h1 className="text-lg font-bold text-white">OrchiLife · Admin</h1>
-      <p className="text-sm text-slate-400">Вход в панель управления. Все изменения проверяются сервером.</p>
-      <input value={password} onChange={e => setPassword(e.target.value)} type="password" placeholder="Admin password" className="liquid-input w-full" />
-      <button disabled={!password || busy} onClick={login} className="w-full rounded-xl bg-orchia-purple px-4 py-3 font-semibold text-white">Войти</button>
-      {note && <p className="text-xs text-amber-300">{note}</p>}
+      <p className="text-sm text-slate-400">{note || 'Проверяем назначенную роль и права доступа…'}</p>
+      {role === 'moderator' && <p className="text-xs text-amber-300">Роль модератора активна. Панель модерации будет подключена отдельным разделом.</p>}
     </section>
   );
 
   return (
     <section className="orch-glass mx-auto max-w-5xl rounded-2xl p-4 sm:p-6 space-y-7">
-      <header><h1 className="text-xl font-bold text-white">OrchiLife · Управление поддержкой</h1><p className="mt-1 text-sm text-slate-400">Оплата по номеру телефона через СБП. Подтверждение перевода и открытие AI-функций — отдельные действия.</p></header>
+      <header><h1 className="text-xl font-bold text-white">OrchiLife · Панель управления</h1><p className="mt-1 text-sm text-slate-400">{isOwner ? 'Владелец проекта · полный доступ' : 'Администратор · операционные инструменты'}</p></header>
+      {isOwner && (
+        <section className="space-y-3 border-b border-white/10 pb-6">
+          <div><h2 className="font-semibold text-white">Команда и роли</h2><p className="text-xs text-slate-400">Назначать и снимать роли может только владелец проекта.</p></div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input value={staffSearch} onChange={e => setStaffSearch(e.target.value)} placeholder="Поиск пользователя по email" className="liquid-input min-w-0 flex-1" />
+            <button disabled={busy} onClick={async () => {
+              setBusy(true);
+              try {
+                const [users, assignments] = await Promise.all([
+                  founderService.listUsers({ page: 1, perPage: 100, search: staffSearch }),
+                  founderService.listRoleAssignments(),
+                ]);
+                setStaffRows(users.rows);
+                setStaffRoles(Object.fromEntries(assignments.map(item => [item.user_id, item.role])));
+              } catch (error) { setNote(error instanceof Error ? error.message : 'Не удалось загрузить пользователей.'); }
+              finally { setBusy(false); }
+            }} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white">Найти пользователей</button>
+          </div>
+          {staffRows.map(user => (
+            <article key={user.user_id} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[.04] p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0"><strong className="block truncate text-sm text-white">{user.email || user.user_id}</strong><span className="text-[11px] text-slate-500">{user.user_id}</span></div>
+              <div className="flex gap-2">
+                <select aria-label="Роль пользователя" value={staffRoles[user.user_id] || 'user'} onChange={e => setStaffRoles(current => ({ ...current, [user.user_id]: e.target.value }))} className="liquid-input min-w-0">
+                  <option value="user">Пользователь</option><option value="administrator">Администратор</option><option value="moderator">Модератор</option>
+                </select>
+                <button disabled={busy} onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const nextRole = staffRoles[user.user_id] || 'user';
+                    await founderService.assignRole(user.user_id, nextRole === 'user' ? null : nextRole as 'administrator' | 'moderator');
+                    setNote('Роль пользователя обновлена.');
+                  } catch (error) { setNote(error instanceof Error ? error.message : 'Не удалось изменить роль.'); }
+                  finally { setBusy(false); }
+                }} className="rounded-lg bg-orchia-purple px-3 py-2 text-xs font-semibold text-white">Сохранить</button>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
 
-      <section className="space-y-3">
+      {isOwner && <section className="space-y-3">
         <h2 className="font-semibold text-white">1. Реквизиты СБП</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <input value={settings.phone} onChange={e => setSettings({ ...settings, phone: e.target.value })} placeholder="Номер телефона СБП" className="liquid-input" />
@@ -226,9 +278,9 @@ export function AdminPanel() {
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={settings.enabled} onChange={e => setSettings({ ...settings, enabled: e.target.checked })} /> Принимать заявки на поддержку</label>
         <button disabled={busy} onClick={saveSettings} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white">Сохранить реквизиты</button>
-      </section>
+      </section>}
 
-      <section className="space-y-3">
+      {isOwner && <section className="space-y-3">
         <h2 className="font-semibold text-white">2. Заявки на поддержку</h2>
         {requests.length === 0 && <p className="text-sm text-slate-400">Заявок пока нет.</p>}
         {requests.map(request => <article key={request.id} className="rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm">
@@ -238,7 +290,7 @@ export function AdminPanel() {
           {request.status === 'pending' && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => confirmRequest(request.id)} className="rounded-lg bg-emerald-700/80 px-3 py-2 text-xs font-semibold">Подтвердить перевод</button><button disabled={busy} onClick={() => rejectRequest(request.id)} className="rounded-lg border border-rose-400/40 px-3 py-2 text-xs text-rose-300">Отклонить</button></div>}
         </article>)}
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заявки</button>
-      </section>
+      </section>}
 
       <section className="space-y-3">
         <h2 className="font-semibold text-white">3. Открыть AI-функции вручную</h2>
@@ -253,7 +305,7 @@ export function AdminPanel() {
         </div>
         <button disabled={busy} onClick={applyAi} className="rounded-xl bg-orchia-purple px-4 py-2 text-sm font-semibold text-white">Применить доступ</button>
       </section>
-      <section className="space-y-4 border-t border-white/10 pt-6">
+      {isOwner && <section className="space-y-4 border-t border-white/10 pt-6">
         <header><h2 className="text-lg font-semibold text-white">4. Орхи Маркет — комиссия и СБП</h2><p className="mt-1 text-xs text-slate-400">Объявления бесплатные. Комиссию {(marketSettings.commission_kopecks / 100).toFixed(0)} ₽ оплачивает продавец только после согласия на продажу. Чат по заказу открывается после ручной проверки перевода.</p></header>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-slate-300">Комиссия, ₽<input type="number" min="0" step="1" value={marketSettings.commission_kopecks / 100} onChange={e => setMarketSettings({ ...marketSettings, commission_kopecks: Math.max(0, Math.round(Number(e.target.value || 0) * 100)) })} className="liquid-input mt-1 w-full" /></label>
@@ -287,7 +339,9 @@ export function AdminPanel() {
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
       </section>
 
-      <section className="space-y-3 border-t border-white/10 pt-6">
+      </section>}
+
+      {isOwner && <section className="space-y-3 border-t border-white/10 pt-6">
         <header>
           <h2 className="text-lg font-semibold text-white">5. Визуальная база орхидей</h2>
           <p className="mt-1 text-xs text-slate-400">Импорт открытых фотографий Orchidaceae из GBIF по всему миру. Сохраняются автор, лицензия, страна и ссылка на первоисточник. В базу допускаются только изображения с коммерчески совместимыми лицензиями CC0 / CC BY / CC BY-SA; неизвестные и некоммерческие лицензии исключаются.</p>
@@ -303,6 +357,8 @@ export function AdminPanel() {
           <button disabled={knowledgeSyncing} onClick={() => setKnowledgeSync({ offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false })} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-slate-300 disabled:opacity-50">Сбросить счётчик</button>
         </div>
       </section>
+
+      </section>}
 
       {note && <p className="rounded-lg bg-black/20 p-3 text-sm text-amber-200">{note}</p>}
     </section>
