@@ -185,4 +185,58 @@ export const marketplaceService = {
     const { error } = await db.rpc('admin_reject_marketplace_fee', { p_order_id: orderId });
     if (error) throw error;
   },
+
+  async listExchangeProposals() {
+    const { data, error } = await db.from('marketplace_exchange_proposals').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = data ?? [];
+    const listingIds = [...new Set(rows.flatMap((row: any) => [row.listing_id, row.offered_listing_id].filter(Boolean)))];
+    const userIds = [...new Set(rows.map((row: any) => row.proposer_id))];
+    const [{ data: listings }, { data: profiles }] = await Promise.all([
+      listingIds.length ? listingTable().select('id,user_id,title').in('id', listingIds) : Promise.resolve({ data: [] }),
+      userIds.length ? db.from('profiles').select('id,name,nickname').in('id', userIds) : Promise.resolve({ data: [] }),
+    ]);
+    const listingMap = new Map((listings ?? []).map((row: any) => [row.id, row]));
+    const profileMap = new Map((profiles ?? []).map((row: any) => [row.id, row]));
+    return rows.map((row: any) => ({ ...row, listing: listingMap.get(row.listing_id), offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) : null, proposer: profileMap.get(row.proposer_id) }));
+  },
+  async listExchangeDeals() {
+    const { data, error } = await db.from('marketplace_exchange_deals').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = data ?? [];
+    const listingIds = [...new Set(rows.flatMap((row: any) => [row.listing_id, row.offered_listing_id].filter(Boolean)))];
+    const userIds = [...new Set(rows.flatMap((row: any) => [row.owner_id, row.proposer_id]))];
+    const [{ data: listings }, { data: profiles }] = await Promise.all([
+      listingIds.length ? listingTable().select('id,title').in('id', listingIds) : Promise.resolve({ data: [] }),
+      userIds.length ? db.from('profiles').select('id,name,nickname').in('id', userIds) : Promise.resolve({ data: [] }),
+    ]);
+    const listingMap = new Map((listings ?? []).map((row: any) => [row.id, row]));
+    const profileMap = new Map((profiles ?? []).map((row: any) => [row.id, row]));
+    return rows.map((row: any) => ({ ...row, listing: listingMap.get(row.listing_id), offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) : null, owner: profileMap.get(row.owner_id), proposer: profileMap.get(row.proposer_id) }));
+  },
+  async createExchangeProposal(listingId: string, offeredListingId: string | null, message: string) {
+    const { data, error } = await db.rpc('create_marketplace_exchange_proposal', { p_listing_id: listingId, p_offered_listing_id: offeredListingId, p_message: message });
+    if (error) throw error;
+    return data as string;
+  },
+  async respondExchangeProposal(proposalId: string, accept: boolean) {
+    const { error } = await db.rpc(accept ? 'accept_marketplace_exchange_proposal' : 'decline_marketplace_exchange_proposal', { p_proposal_id: proposalId });
+    if (error) throw error;
+  },
+  async cancelExchangeProposal(proposalId: string) {
+    const { error } = await db.rpc('cancel_marketplace_exchange_proposal', { p_proposal_id: proposalId });
+    if (error) throw error;
+  },
+  async dispatchExchangeDeal(dealId: string) {
+    const { error } = await db.rpc('mark_marketplace_exchange_dispatched', { p_deal_id: dealId });
+    if (error) throw error;
+  },
+  async confirmExchangeReceived(dealId: string) {
+    const { error } = await db.rpc('confirm_marketplace_exchange_received', { p_deal_id: dealId });
+    if (error) throw error;
+  },
+  async cancelExchangeDeal(dealId: string) {
+    const { error } = await db.rpc('cancel_marketplace_exchange_deal', { p_deal_id: dealId });
+    if (error) throw error;
+  },
 };

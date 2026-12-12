@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { marketplaceService, type MarketplaceListing, type MarketplaceOrder, type MarketplacePaymentInfo, type ListingType } from '@/services/marketplaceService';
 import { supabase } from '@/integrations/supabase/client';
+import { MarketplaceExchangePanel } from '@/components/m17/MarketplaceExchangePanel';
 
 type ListingForm = {
   title: string;
@@ -115,15 +116,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   };
 
   const exchangeInterest = async (listing: MarketplaceListing) => {
-    setBusyId(listing.id);
-    try {
-      await marketplaceService.startChat(listing.user_id);
-      setNotice(t('marketplace.exchangeChatOpened'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('marketplace.chatError'));
-    } finally {
-      setBusyId(undefined);
-    }
+    window.dispatchEvent(new CustomEvent('orchimarket:offer-exchange', { detail: { listingId: listing.id } }));
   };
 
   const orderAction = async (order: MarketplaceOrder, action: () => Promise<unknown>, message: string) => {
@@ -206,6 +199,8 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
         </article>)}
       </div>}
     </section>
+
+    <MarketplaceExchangePanel listings={items} uid={uid} />
 
     <section className="space-y-4">
       <div className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-[#b18462]" /><h2 className="text-xl font-semibold text-[#eee9df]">{t('marketplace.myOrders')}</h2></div>
