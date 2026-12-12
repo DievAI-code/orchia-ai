@@ -51,6 +51,53 @@ function normalizeLicense(value: unknown): { code: string; url: string } | null 
   return { code: version === '4.0' ? kind + '-4.0' : kind, url: `https://creativecommons.org/licenses/${match[1].toLowerCase()}/${version}/` };
 }
 
+
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+async function createImageEmbedding(
+  imageUrl: string,
+  scientificName: string,
+  genus: string,
+  description: string,
+  apiKey: string,
+): Promise<number[] | null> {
+  const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(12000) });
+  if (!imageResponse.ok) return null;
+  const mimeType = (imageResponse.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!['image/jpeg', 'image/png'].includes(mimeType)) return null;
+  const declaredSize = Number(imageResponse.headers.get('content-length') ?? 0);
+  if (declaredSize > 3 * 1024 * 1024) return null;
+  const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+  if (!bytes.length || bytes.length > 3 * 1024 * 1024) return null;
+
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      content: {
+        parts: [
+          { text: `task: search result | title: ${scientificName} | text: orchid botanical reference photograph; genus ${genus}; ${description.slice(0, 300)}` },
+          { inline_data: { mime_type: mimeType, data: bytesToBase64(bytes) } },
+        ],
+      },
+      outputDimensionality: 768,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  const values = data?.embedding?.values;
+  if (!Array.isArray(values) || values.length !== 768 || !values.every((v: unknown) => typeof v === 'number' && Number.isFinite(v))) return null;
+  return values as number[];
+}
+
 function getCreator(media: Record<string, unknown>, occurrence: Record<string, unknown>) {
   const creator = String(media.creator ?? media.rightsHolder ?? occurrence.recordedBy ?? '').trim();
   return creator.slice(0, 300);
@@ -189,6 +236,50 @@ Deno.serve(async (req: Request) => {
       imported = data?.length ?? rows.length;
     }
 
+    // Pre-compute a small batch of visual vectors once. The user photo can then
+    // be matched against this catalog without re-embedding reference images.
+    const geminiKey = Deno.env.get('GEMINI_API_KEY') ?? Deno.env.get('GOOGLE_API_KEY') ?? '';
+    let embeddedImages = 0;
+    let embeddingSkipped = 0;
+    if (geminiKey) {
+      const { data: pending, error: pendingError } = await service
+        .from('orchid_reference_images')
+        .select('id,image_url,scientific_name,genus,description')
+        .eq('review_status', 'approved')
+        .is('embedding', null)
+        .order('created_at', { ascending: true })
+        .limit(8);
+      if (pendingError) throw new Error(`Embedding queue query failed: ${pendingError.message}`);
+
+      const queue = (pending ?? []) as Array<{
+        id: string; image_url: string; scientific_name: string | null;
+        genus: string | null; description: string | null;
+      }>;
+      const results = await Promise.all(queue.map(async (item) => {
+        try {
+          const values = await createImageEmbedding(
+            item.image_url,
+            item.scientific_name ?? 'Orchidaceae',
+            item.genus ?? 'Orchidaceae',
+            item.description ?? '',
+            geminiKey,
+          );
+          if (!values) return false;
+          const { error } = await service.from('orchid_reference_images')
+            .update({ embedding: values, embedding_model: 'gemini-embedding-2:768', embedded_at: new Date().toISOString() })
+            .eq('id', item.id);
+          if (error) throw error;
+          return true;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'embedding failed';
+          console.warn('[orchid-knowledge-sync] image embedding skipped:', message.slice(0, 120));
+          return false;
+        }
+      }));
+      embeddedImages = results.filter(Boolean).length;
+      embeddingSkipped = results.length - embeddedImages;
+    }
+
     return json({
       success: true,
       source: 'GBIF',
@@ -199,6 +290,9 @@ Deno.serve(async (req: Request) => {
       totalMatchingOccurrences: Number(result.count ?? 0),
       scannedOccurrences: Array.isArray(result.results) ? result.results.length : 0,
       importedImages: imported,
+      embeddedImages,
+      embeddingSkipped,
+      embeddingModel: geminiKey ? 'gemini-embedding-2:768' : 'not_configured',
       skippedNoLicense,
       skippedNoCreator,
       nextOffset: offset + (Array.isArray(result.results) ? result.results.length : 0),
