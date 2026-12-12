@@ -119,7 +119,7 @@ export default function PublicLanding() {
       <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-20 sm:grid-cols-2 lg:grid-cols-4">
         {features.map(([Icon, label]) => <article key={label} className="rounded-2xl border border-white/10 bg-white/[.04] p-6"><Icon className="mb-8 text-[#d8b783]" /><h2 className="text-xl font-semibold">{label}</h2></article>)}
       </section>
-      <footer className="py-4 text-center text-[10px] text-slate-600"><Link to="/admin" className="transition-colors hover:text-slate-400">Admin</Link></footer>
+
 
       {open && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4">
         <section className="relative my-6 w-full max-w-lg rounded-3xl border border-[#d8b783]/30 bg-[#0d211a] p-6 sm:p-7">
