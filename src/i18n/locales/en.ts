@@ -1148,6 +1148,7 @@ export const en = {
   "marketplace.sbpTransfer": "Transfer the fee via SBP to this phone number:",
   "marketplace.paymentCode": "Payment code",
   "marketplace.paymentManualCheck": "After the transfer, tap “I have paid”. We will verify it manually. Do not send the plant price to OrchiLife.",
+  "marketplace.paymentSubmitted": "Payment confirmation submitted. Please wait for the transfer review.",
   "marketplace.iPaid": "I have paid",
   "common.copy": "Copy",
 };
