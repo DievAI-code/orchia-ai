@@ -274,6 +274,8 @@ export default function Index() {
   const [editBio, setEditBio] = useState('');
   const [editVisibility, setEditVisibility] = useState<'public' | 'limited' | 'private'>('limited');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   const profileName = profileRow?.name || displayName;
   const profileNickname = profileRow?.nickname ?? null;
@@ -381,6 +383,84 @@ export default function Index() {
       showError(t('error.generic'));
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !user || !profileRow || avatarUploading) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showError(language === 'ru' ? 'Выберите изображение JPG, PNG или WebP.' : 'Choose a JPG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showError(language === 'ru' ? 'Размер фотографии не должен превышать 5 МБ.' : 'The photo must be 5 MB or smaller.');
+      return;
+    }
+    setAvatarUploading(true);
+    let uploadedPath: string | null = null;
+    try {
+      const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      uploadedPath = `${user.id}/avatar-${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(uploadedPath);
+      const result = await profileService.updateCurrentProfile({
+        name: profileRow.name,
+        nickname: profileRow.nickname,
+        bio: profileRow.bio,
+        avatar_url: publicUrlData.publicUrl,
+        profile_visibility: profileRow.profile_visibility === 'public' || profileRow.profile_visibility === 'private'
+          ? profileRow.profile_visibility
+          : 'limited',
+      });
+      if (!result.ok || !result.profile) throw new Error(result.message || 'Profile update failed');
+      setProfileRow(result.profile);
+      const previousUrl = profileRow.avatar_url || '';
+      const previousPath = previousUrl.split('/storage/v1/object/public/avatars/')[1]?.split('?')[0];
+      if (previousPath?.startsWith(`${user.id}/`)) {
+        await supabase.storage.from('avatars').remove([decodeURIComponent(previousPath)]);
+      }
+      showSuccess(language === 'ru' ? 'Аватар обновлён.' : 'Profile photo updated.');
+    } catch (error) {
+      if (uploadedPath) await supabase.storage.from('avatars').remove([uploadedPath]);
+      console.error('[ORCHILIFE] avatar upload failed', error);
+      showError(language === 'ru' ? 'Не удалось загрузить аватар. Попробуйте ещё раз.' : 'Could not upload the profile photo. Please try again.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user || !profileRow || !profileRow.avatar_url || avatarUploading) return;
+    setAvatarUploading(true);
+    try {
+      const result = await profileService.updateCurrentProfile({
+        name: profileRow.name,
+        nickname: profileRow.nickname,
+        bio: profileRow.bio,
+        avatar_url: null,
+        profile_visibility: profileRow.profile_visibility === 'public' || profileRow.profile_visibility === 'private'
+          ? profileRow.profile_visibility
+          : 'limited',
+      });
+      if (!result.ok || !result.profile) throw new Error(result.message || 'Profile update failed');
+      setProfileRow(result.profile);
+      const previousPath = profileRow.avatar_url.split('/storage/v1/object/public/avatars/')[1]?.split('?')[0];
+      if (previousPath?.startsWith(`${user.id}/`)) {
+        await supabase.storage.from('avatars').remove([decodeURIComponent(previousPath)]);
+      }
+      showSuccess(language === 'ru' ? 'Аватар удалён.' : 'Profile photo removed.');
+    } catch (error) {
+      console.error('[ORCHILIFE] avatar removal failed', error);
+      showError(language === 'ru' ? 'Не удалось удалить аватар.' : 'Could not remove the profile photo.');
+    } finally {
+      setAvatarUploading(false);
     }
   };
 
@@ -3123,13 +3203,20 @@ export default function Index() {
                 {adminRole === 'owner' && <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#d9bd82]/10 blur-3xl" />}
                 <div className={adminRole === 'owner'
                   ? "relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#e7cd98] bg-[linear-gradient(145deg,#8b704b,#3e3148)] text-xl font-bold text-[#fff3d6] shadow-[0_0_0_4px_rgba(217,189,130,0.13),0_0_28px_rgba(217,189,130,0.28)]"
-                  : "w-16 h-16 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]"}>
-                  {adminRole === 'owner' ? (
+                  : "relative w-16 h-16 shrink-0 rounded-full font-orchia-gradient-violet flex items-center justify-center text-white text-xl font-bold border border-white/20 shadow-[0_0_20px_rgba(124,58,237,0.35)]"}>
+                  {profileRow?.avatar_url ? (
+                    <img src={profileRow.avatar_url} alt={profileName} className="h-full w-full rounded-full object-cover" />
+                  ) : adminRole === 'owner' ? (
                     <Gem className="h-8 w-8 text-[#f4dfb2] drop-shadow-[0_1px_8px_rgba(244,223,178,0.55)]" strokeWidth={1.7} />
                   ) : (
                     isEditingProfile && editName.trim()
                       ? (editName.trim().split(' ').map((p) => (p[0] || '').toUpperCase()).slice(0, 2).join('') || 'OA')
                       : profileInitials
+                  )}
+                  {adminRole === 'owner' && profileRow?.avatar_url && (
+                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#e7cd98] bg-[#35283b] shadow-md">
+                      <Gem className="h-3.5 w-3.5 text-[#f4dfb2]" strokeWidth={1.8} />
+                    </span>
                   )}
                 </div>
                 <div className="relative min-w-0">
@@ -3184,6 +3271,21 @@ export default function Index() {
 
                 {isEditingProfile ? (
                   <div className="orch-glass rounded-2xl p-4 space-y-4">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[.04] p-3">
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-white/15 bg-white/5 flex items-center justify-center">
+                        {profileRow?.avatar_url ? <img src={profileRow.avatar_url} alt={profileName} className="h-full w-full object-cover" /> : adminRole === 'owner' ? <Gem className="h-7 w-7 text-[#f4dfb2]" /> : <span className="text-sm font-bold text-white">{profileInitials}</span>}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-white">{language === 'ru' ? 'Фотография профиля' : 'Profile photo'}</p>
+                        <p className="text-[11px] text-slate-400">{language === 'ru' ? 'JPG, PNG или WebP · до 5 МБ' : 'JPG, PNG, or WebP · up to 5 MB'}</p>
+                      </div>
+                      <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarUpload} />
+                      <Button type="button" variant="outline" size="sm" disabled={avatarUploading} onClick={() => avatarInputRef.current?.click()} className="border-white/15 text-slate-200 hover:bg-white/10">
+                        {avatarUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                        {language === 'ru' ? (profileRow?.avatar_url ? 'Заменить' : 'Загрузить') : (profileRow?.avatar_url ? 'Change' : 'Upload')}
+                      </Button>
+                      {profileRow?.avatar_url && <Button type="button" variant="ghost" size="sm" disabled={avatarUploading} onClick={handleRemoveAvatar} className="text-rose-300 hover:bg-rose-500/10">{language === 'ru' ? 'Удалить' : 'Remove'}</Button>}
+                    </div>
                     <div className="space-y-1.5">
                       <label className="text-xs text-slate-400">{t('profile.name')}</label>
                       <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="liquid-input" />
