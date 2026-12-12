@@ -175,9 +175,21 @@ export interface DoctorConsultContext {
  * One scan == one AI request == one 'scan' usage action.
  * Contains identification, health analysis and care recommendations together.
  */
+export interface OrchidTaxonomyReference {
+  source: string;
+  url: string;
+  scientific_name: string;
+  rank?: string;
+  confidence?: number;
+  taxonomic_status?: string;
+  common_name?: string;
+}
+
 export interface OrchidScanResult {
   identification: OrchidIdentificationResult;
   analysis: OrchidAnalysisResult;
+  // Live external taxonomy references, when an exact cross-check is available.
+  reference_sources?: OrchidTaxonomyReference[];
   // Additional structured care fields returned by the same request.
   color?: string;
   flower_characteristics?: string[];
