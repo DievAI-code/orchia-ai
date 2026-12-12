@@ -127,6 +127,25 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
     } finally { setEventSaving(false); }
   };
 
+  const toggleEventSharing = async (event: PlantEvent, enabled: boolean) => {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('authentication_required');
+      const { error } = await supabase.from('plant_events')
+        .update({ share_with_next_owner: enabled })
+        .eq('id', event.id)
+        .eq('plant_id', plant.id)
+        .eq('user_id', user.id);
+      if (error) throw error;
+      setEvents((current) => current.map((item) =>
+        item.id === event.id ? { ...item, share_with_next_owner: enabled } : item
+      ));
+    } catch (error) {
+      console.error('[OrchiLife passport] event sharing update failed:', error);
+      showError(ru ? 'Не удалось изменить настройки передачи события.' : 'Could not update event-sharing settings.');
+    }
+  };
+
   const label = (value: string) => {
     const labels: Record<string, { ru: string; en: string }> = {
       bloom: { ru: 'Цветение', en: 'Bloom' }, repotting: { ru: 'Пересадка', en: 'Repotting' },
@@ -198,9 +217,9 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
           <label className="flex items-start gap-2 text-xs leading-5 text-[#bdcbbf]"><input type="checkbox" checked={shareWithNextOwner} onChange={(e) => setShareWithNextOwner(e.target.checked)} className="mt-1 accent-[#d8b783]" /><span>{tr('Разрешить передать это событие следующему владельцу растения вместе с паспортом.', 'Allow this event to be shared with the next plant owner together with the passport.')}</span></label>
           <div className="flex justify-end"><Button size="sm" className="bg-[#d4b477] text-[#17271e] hover:bg-[#e6ca94]" onClick={() => void addEvent()} disabled={eventSaving || !eventTitle.trim()}>{eventSaving ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}{tr('Сохранить событие', 'Save event')}</Button></div>
         </div>}
-        {loading ? <div className="flex items-center gap-2 py-4 text-sm text-[#bdcbbf]"><Loader2 className="h-4 w-4 animate-spin" />{tr('Загружаем историю…', 'Loading timeline…')}</div> : events.length ? <ol className="space-y-3">{events.map(event => <li key={event.id} className="relative flex gap-3 rounded-xl border border-white/10 bg-white/[.025] p-3"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#d8b783]/20 bg-[#d8b783]/[.07] text-[#d8b783]"><Sprout className="h-4 w-4" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium text-[#f5efdf]">{event.event_type === 'ownership_transfer' ? label(event.event_type) : (event.title || label(event.event_type))}</p><time className="text-[10px] text-[#9fb1a4]">{dateLabel(event.event_date)}</time></div>{event.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#bdcbbf]">{event.description}</p>}<p className="mt-1 text-[10px] uppercase tracking-wider text-[#d8b783]">{label(event.event_type)}</p></div></li>)}</ol> : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-[#9fb1a4]">{tr('История пока пуста. Добавьте первое цветение, пересадку или другое важное событие.', 'The timeline is empty. Add the first bloom, repotting or another milestone.')}</p>}
+        {loading ? <div className="flex items-center gap-2 py-4 text-sm text-[#bdcbbf]"><Loader2 className="h-4 w-4 animate-spin" />{tr('Загружаем историю…', 'Loading timeline…')}</div> : events.length ? <ol className="space-y-3">{events.map(event => <li key={event.id} className="relative flex gap-3 rounded-xl border border-white/10 bg-white/[.025] p-3"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#d8b783]/20 bg-[#d8b783]/[.07] text-[#d8b783]"><Sprout className="h-4 w-4" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium text-[#f5efdf]">{event.event_type === 'ownership_transfer' ? label(event.event_type) : (event.title || label(event.event_type))}</p><time className="text-[10px] text-[#9fb1a4]">{dateLabel(event.event_date)}</time></div>{event.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#bdcbbf]">{event.description}</p>}<p className="mt-1 text-[10px] uppercase tracking-wider text-[#d8b783]">{label(event.event_type)}</p>{event.event_type !== 'ownership_transfer' && <label className="mt-2 inline-flex items-center gap-2 text-[10px] leading-4 text-[#9fb1a4]"><input type="checkbox" checked={Boolean(event.share_with_next_owner)} onChange={(e) => void toggleEventSharing(event, e.target.checked)} className="accent-[#d8b783]" />{tr('Передать это событие следующему владельцу', 'Share this event with the next owner')}</label>}</div></li>)}</ol> : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-[#9fb1a4]">{tr('История пока пуста. Добавьте первое цветение, пересадку или другое важное событие.', 'The timeline is empty. Add the first bloom, repotting or another milestone.')}</p>}
       </div>
-      <p className="flex items-start gap-2 text-[10px] leading-5 text-[#8fa294]"><Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tr('Паспорт пока доступен владельцу растения. Публичный просмотр и подтверждённая передача истории будут добавлены отдельным защищённым этапом.', 'The passport is currently visible to the plant owner. Public viewing and verified ownership-history transfer will be added in a separate protected phase.')}</p>
+      <p className="flex items-start gap-2 text-[10px] leading-5 text-[#8fa294]"><Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tr('Паспорт передаётся новому владельцу после подтверждённой сделки. История передаётся только для событий, которые владелец отметил как доступные следующему владельцу.', 'The passport transfers after a confirmed deal. Only timeline events explicitly shared by the current owner are included.')}</p>
     </section>
   );
 };
