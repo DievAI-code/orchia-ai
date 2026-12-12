@@ -339,8 +339,6 @@ export function AdminPanel() {
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
       </section>
 
-      </section>}
-
       {isOwner && <section className="space-y-3 border-t border-white/10 pt-6">
         <header>
           <h2 className="text-lg font-semibold text-white">5. Визуальная база орхидей</h2>
