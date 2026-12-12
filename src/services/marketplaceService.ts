@@ -1,4 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+type DbProfileSummary = { id: string; name: string | null; nickname: string | null; avatar_url?: string | null };
+type DbListingSummary = { id: string; title: string; photos?: string[]; user_id?: string };
+type ExchangeProposalRow = { id: string; listing_id: string; offered_listing_id: string | null; proposer_id: string };
+type ExchangeDealRow = { id: string; listing_id: string; offered_listing_id: string | null; owner_id: string; proposer_id: string };
 
 export type ListingType = 'sale' | 'exchange' | 'sale_or_exchange';
 export interface MarketplaceListing {
@@ -49,7 +55,7 @@ export interface MarketplaceSettings {
   bank_name: string;
   enabled: boolean;
 }
-const db = supabase as any;
+const db = supabase as unknown as SupabaseClient;
 const listingTable = () => db.from('marketplace_listings');
 const listingFields = 'id,user_id,title,description,price,currency,photos,status,listing_type,desired_exchange,created_at,updated_at';
 
@@ -74,16 +80,18 @@ async function enrichOrders(rows: MarketplaceOrder[]): Promise<MarketplaceOrder[
     db.from('marketplace_listings').select('id,title,photos').in('id', listingIds),
     db.from('profiles').select('id,name,nickname').in('id', userIds),
   ]);
+  const listingRows = (listings ?? []) as DbListingSummary[];
+  const profileRows = (profiles ?? []) as DbProfileSummary[];
   const listingMap = new Map<string, NonNullable<MarketplaceOrder['listing']>>(
-    (listings ?? []).map((row: any) => [row.id, {
-      title: String(row.title ?? ''),
+    listingRows.map(row => [row.id, {
+      title: row.title,
       photos: Array.isArray(row.photos) ? row.photos : [],
     }] as const),
   );
   const profileMap = new Map<string, { name: string | null; nickname: string | null }>(
-    (profiles ?? []).map((row: any) => [row.id, {
-      name: row.name ?? null,
-      nickname: row.nickname ?? null,
+    profileRows.map(row => [row.id, {
+      name: row.name,
+      nickname: row.nickname,
     }] as const),
   );
   return rows.map(row => ({
@@ -103,10 +111,11 @@ export const marketplaceService = {
     if (!ids.length) return rows;
     const { data: profiles, error: profileError } = await db.from('profiles').select('id,name,nickname,avatar_url').in('id', ids);
     if (profileError) throw profileError;
+    const profileRows = (profiles ?? []) as DbProfileSummary[];
     const byId = new Map<string, NonNullable<MarketplaceListing['seller']>>(
-      (profiles ?? []).map((profile: any) => [profile.id, {
-        name: profile.name ?? null,
-        nickname: profile.nickname ?? null,
+      profileRows.map(profile => [profile.id, {
+        name: profile.name,
+        nickname: profile.nickname,
         avatar_url: profile.avatar_url ?? null,
       }] as const),
     );
@@ -205,30 +214,45 @@ export const marketplaceService = {
   async listExchangeProposals() {
     const { data, error } = await db.from('marketplace_exchange_proposals').select('*').order('created_at', { ascending: false });
     if (error) throw error;
-    const rows = data ?? [];
-    const listingIds = [...new Set(rows.flatMap((row: any) => [row.listing_id, row.offered_listing_id].filter(Boolean)))];
-    const userIds = [...new Set(rows.map((row: any) => row.proposer_id))];
+    const rows = (data ?? []) as ExchangeProposalRow[];
+    const listingIds = [...new Set(rows.flatMap(row => [row.listing_id, row.offered_listing_id].filter((id): id is string => typeof id === 'string')))];
+    const userIds = [...new Set(rows.map(row => row.proposer_id))];
     const [{ data: listings }, { data: profiles }] = await Promise.all([
       listingIds.length ? listingTable().select('id,user_id,title').in('id', listingIds) : Promise.resolve({ data: [] }),
       userIds.length ? db.from('profiles').select('id,name,nickname').in('id', userIds) : Promise.resolve({ data: [] }),
     ]);
-    const listingMap = new Map((listings ?? []).map((row: any) => [row.id, row]));
-    const profileMap = new Map((profiles ?? []).map((row: any) => [row.id, row]));
-    return rows.map((row: any) => ({ ...row, listing: listingMap.get(row.listing_id), offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) : null, proposer: profileMap.get(row.proposer_id) }));
+    const listingRows = (listings ?? []) as DbListingSummary[];
+    const profileRows = (profiles ?? []) as DbProfileSummary[];
+    const listingMap = new Map<string, DbListingSummary>(listingRows.map(row => [row.id, row]));
+    const profileMap = new Map<string, DbProfileSummary>(profileRows.map(row => [row.id, row]));
+    return rows.map(row => ({
+      ...row,
+      listing: listingMap.get(row.listing_id) ?? null,
+      offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) ?? null : null,
+      proposer: profileMap.get(row.proposer_id) ?? null,
+    }));
   },
   async listExchangeDeals() {
     const { data, error } = await db.from('marketplace_exchange_deals').select('*').order('created_at', { ascending: false });
     if (error) throw error;
-    const rows = data ?? [];
-    const listingIds = [...new Set(rows.flatMap((row: any) => [row.listing_id, row.offered_listing_id].filter(Boolean)))];
-    const userIds = [...new Set(rows.flatMap((row: any) => [row.owner_id, row.proposer_id]))];
+    const rows = (data ?? []) as ExchangeDealRow[];
+    const listingIds = [...new Set(rows.flatMap(row => [row.listing_id, row.offered_listing_id].filter((id): id is string => typeof id === 'string')))];
+    const userIds = [...new Set(rows.flatMap(row => [row.owner_id, row.proposer_id]))];
     const [{ data: listings }, { data: profiles }] = await Promise.all([
       listingIds.length ? listingTable().select('id,title').in('id', listingIds) : Promise.resolve({ data: [] }),
       userIds.length ? db.from('profiles').select('id,name,nickname').in('id', userIds) : Promise.resolve({ data: [] }),
     ]);
-    const listingMap = new Map((listings ?? []).map((row: any) => [row.id, row]));
-    const profileMap = new Map((profiles ?? []).map((row: any) => [row.id, row]));
-    return rows.map((row: any) => ({ ...row, listing: listingMap.get(row.listing_id), offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) : null, owner: profileMap.get(row.owner_id), proposer: profileMap.get(row.proposer_id) }));
+    const listingRows = (listings ?? []) as DbListingSummary[];
+    const profileRows = (profiles ?? []) as DbProfileSummary[];
+    const listingMap = new Map<string, DbListingSummary>(listingRows.map(row => [row.id, row]));
+    const profileMap = new Map<string, DbProfileSummary>(profileRows.map(row => [row.id, row]));
+    return rows.map(row => ({
+      ...row,
+      listing: listingMap.get(row.listing_id) ?? null,
+      offered_listing: row.offered_listing_id ? listingMap.get(row.offered_listing_id) ?? null : null,
+      owner: profileMap.get(row.owner_id) ?? null,
+      proposer: profileMap.get(row.proposer_id) ?? null,
+    }));
   },
   async createExchangeProposal(listingId: string, offeredListingId: string | null, message: string) {
     const { data, error } = await db.rpc('create_marketplace_exchange_proposal', { p_listing_id: listingId, p_offered_listing_id: offeredListingId, p_message: message });
