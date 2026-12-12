@@ -33,14 +33,14 @@ export function AdminPanel() {
     offset: 0, imported: 0, scanned: 0, total: 0, embedded: 0, embeddingSkipped: 0, skippedLicense: 0, skippedCreator: 0, finished: false,
   });
 
-  const load = async () => {
+  const load = async (ownerAccess = isOwner) => {
     try {
       const [rows, payment, marketConfig, marketRows, exchangeReports] = await Promise.all([
-        founderService.paymentRequests(),
-        paymentService.publicSettings().catch(() => null),
-        marketplaceService.adminSettings().catch(() => null),
-        marketplaceService.listOrders().catch(() => []),
-        marketplaceService.listExchangeReports().catch(() => []),
+        ownerAccess ? founderService.paymentRequests() : Promise.resolve([]),
+        ownerAccess ? paymentService.publicSettings().catch(() => null) : Promise.resolve(null),
+        ownerAccess ? marketplaceService.adminSettings().catch(() => null) : Promise.resolve(null),
+        ownerAccess ? marketplaceService.listOrders().catch(() => []) : Promise.resolve([]),
+        ownerAccess ? marketplaceService.listExchangeReports().catch(() => []) : Promise.resolve([]),
       ]);
       setRequests(rows as RequestRow[]);
       setMarketOrders(marketRows);
@@ -73,7 +73,7 @@ export function AdminPanel() {
         setIsOwner(access.isOwner);
         setReady(true);
         setNote('Защищённая сессия администратора активна.');
-        await load();
+        await load(access.isOwner);
       } catch (error) {
         if (active) setNote(error instanceof Error ? error.message : 'Не удалось открыть панель управления.');
       }
