@@ -318,6 +318,7 @@ serve(async (req: Request) => {
       let externalReferenceContext = '';
       const externalLookupStartedAt = Date.now();
       let candidateScientificName = '';
+      const referenceImageParts: JsonRecord[] = [];
       try {
         const identifyPrompt = [
           'Look at the attached plant photo and identify the most likely orchid taxon.',
@@ -375,18 +376,65 @@ serve(async (req: Request) => {
                   if (occurrenceResponse.ok) {
                     const occurrenceData = await occurrenceResponse.json();
                     const records = Array.isArray(occurrenceData?.results) ? occurrenceData.results.slice(0, 5) : [];
+                    const mediaCandidates: Array<{ record: Record<string, unknown>; media: Record<string, unknown> }> = [];
                     occurrenceLines = records.map((record: Record<string, unknown>, index: number) => {
-                      const media = Array.isArray(record.media) ? record.media[0] as Record<string, unknown> : null;
+                      const mediaList = Array.isArray(record.media) ? record.media as Record<string, unknown>[] : [];
+                      for (const media of mediaList) mediaCandidates.push({ record, media });
                       const occurrenceKey = String(record.key ?? '');
                       return [
                         (index + 1) + '. ' + String(record.scientificName ?? taxon.scientificName ?? candidateScientificName),
                         record.countryCode ? 'country=' + String(record.countryCode) : '',
                         record.eventDate ? 'date=' + String(record.eventDate).slice(0, 10) : '',
-                        media?.creator ? 'creator=' + String(media.creator).slice(0, 100) : '',
-                        media?.license ? 'license=' + String(media.license) : '',
                         occurrenceKey ? 'record=https://www.gbif.org/occurrence/' + occurrenceKey : '',
                       ].filter(Boolean).join('; ');
                     }).join(String.fromCharCode(10));
+
+                    // Fetch a few genuinely open-licensed GBIF photographs so Gemini can
+                    // compare morphology directly, not merely read occurrence metadata.
+                    const openMedia = mediaCandidates.filter(({ media }) => {
+                      const license = String(media.license ?? '').trim();
+                      const creator = String(media.creator ?? media.rightsHolder ?? '').trim();
+                      const url = String(media.identifier ?? '').trim();
+                      const openLicense = /creativecommons\.org\/publicdomain\/zero|creativecommons\.org\/licenses\/(by|by-sa)\/|publicdomain\/zero|cc0_1_0|^CC0$|^CC BY(?:-SA)?(?: 4\.0)?$/i.test(license);
+                      return openLicense && creator && /^https?:\/\//i.test(url);
+                    }).slice(0, 3);
+
+                    const downloadedReferences = await Promise.all(openMedia.map(async ({ record, media }) => {
+                      try {
+                        const imageUrl = String(media.identifier);
+                        const response = await fetch(imageUrl, { signal: AbortSignal.timeout(5500) });
+                        if (!response.ok) return null;
+                        const mimeType = String(response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+                        if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return null;
+                        const declaredSize = Number(response.headers.get('content-length') ?? 0);
+                        if (declaredSize > 2 * 1024 * 1024) return null;
+                        const bytes = new Uint8Array(await response.arrayBuffer());
+                        if (!bytes.length || bytes.length > 2 * 1024 * 1024) return null;
+                        let binary = '';
+                        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+                          binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+                        }
+                        const occurrenceKey = String(record.key ?? '');
+                        const creator = String(media.creator ?? media.rightsHolder ?? 'Unknown creator').slice(0, 120);
+                        const license = String(media.license ?? 'Open license').slice(0, 120);
+                        return {
+                          mimeType,
+                          data: btoa(binary),
+                          label: 'GBIF reference photograph of ' + String(record.scientificName ?? taxon.scientificName ?? candidateScientificName) +
+                            '; creator: ' + creator + '; license: ' + license +
+                            (occurrenceKey ? '; source: https://www.gbif.org/occurrence/' + occurrenceKey : ''),
+                        };
+                      } catch {
+                        return null;
+                      }
+                    }));
+                    for (const reference of downloadedReferences) {
+                      if (!reference) continue;
+                      referenceImageParts.push(
+                        { text: reference.label },
+                        { inline_data: { mime_type: reference.mimeType, data: reference.data } },
+                      );
+                    }
                   }
                   externalReferenceContext = [
                     'Source: GBIF (Global Biodiversity Information Facility), live API lookup.',
@@ -395,8 +443,9 @@ serve(async (req: Request) => {
                     'Family: ' + family + '; genus: ' + String(taxon.genus ?? candidateGenus ?? ''),
                     'Taxonomic rank: ' + String(taxon.rank ?? 'unknown') + '; taxonomic status: ' + String(taxon.status ?? 'unknown'),
                     'GBIF taxon record: https://www.gbif.org/species/' + taxonKey,
-                    occurrenceLines ? 'Image-bearing occurrence metadata (not a visual match):' + String.fromCharCode(10) + occurrenceLines : 'GBIF returned no image-bearing occurrence records for this taxon.',
-                    'GBIF is an external taxonomic/occurrence reference, not a diagnostic authority. Confirm identification from the uploaded image; do not treat occurrence records as proof of disease.',
+                    occurrenceLines ? 'GBIF occurrence records:' + String.fromCharCode(10) + occurrenceLines : 'GBIF returned no image-bearing occurrence records for this taxon.',
+                    'Open-licensed GBIF reference photos attached for direct visual comparison: ' + String(referenceImageParts.length / 2) + '.',
+                    'GBIF is an external taxonomic/occurrence reference, not a diagnostic authority. Confirm identification from morphology; do not treat occurrence records as proof of disease.',
                   ].join(String.fromCharCode(10));
                 }
               }
@@ -423,7 +472,7 @@ serve(async (req: Request) => {
         String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
         '',
         'LIVE OPEN-SOURCE BOTANICAL REFERENCE CHECK:',
-        'Use this live GBIF taxonomy and occurrence information as an external reference to cross-check the candidate identification. It is not a visual match and must not override visible morphology or be treated as proof of a disease.',
+        'Use this live GBIF taxonomy, occurrence information, and any attached open-licensed reference photographs to cross-check the candidate identification. Compare the user photo against the separately labeled GBIF photographs by visible morphology; they are reference examples, not proof of the exact individual or of disease.',
         externalReferenceContext || 'GBIF could not be reached or did not confirm an Orchidaceae taxon. Be transparent and rely on visible evidence; do not invent source verification.',
         'If GBIF confirms a taxon, mention the accepted scientific name and cite its GBIF species record in the relevant notes.',
         '',
@@ -437,7 +486,7 @@ serve(async (req: Request) => {
         'Do not omit diagnostic details for an orchid. Follow the full diagnostic schema and all visual-evidence, uncertainty, and anti-false-healthy rules above.',
       ].join('\\n');
 
-      const requestParts = [...imageAndContextParts, { text: unifiedPrompt }];
+      const requestParts = [...imageAndContextParts, { text: unifiedPrompt }, ...referenceImageParts];
       const requestBody = {
         contents: [{ role: 'user', parts: requestParts }],
         generationConfig: {
