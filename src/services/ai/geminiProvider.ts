@@ -946,12 +946,14 @@ In that case use an intermediate status in visual_observations.overall_visual_co
 If a yellow leaf is genuinely visible in the photo, you MUST set visual_observations.yellow_leaves=true. If you can determine the count, set yellow_leaf_count to that number; otherwise set it to null. NEVER set yellow_leaves=false when a yellow leaf is visually present. detected_signs MUST contain the concrete observation (e.g. "One lower leaf is visibly yellowing"), NOT "Stable visual condition".
 
 ## HEALTH SCORE
-health_score must reflect the actual visible observations — never default to 85 and never return 100+"healthy" when an abnormality is present:
-- completely healthy visible plant -> high score (80-100);
-- one mild abnormality -> below the healthy range (e.g. 60-79);
-- multiple abnormalities -> substantially lower (e.g. 40-60);
-- severe visible damage -> low (e.g. 25-40);
-- critical visible condition -> very low (below 25).
+health_score is an approximate visual-condition indicator, NOT a measured medical score. Base it on the extent, severity and spread of visible damage; do not over-penalize one isolated aging lower leaf when the remaining foliage is visibly firm and green:
+- no visible abnormalities -> 95-100;
+- one isolated mild/likely age-related lower-leaf change, with otherwise firm green foliage -> 85-94;
+- one localized but clearly significant abnormality, with the rest of the plant looking sound -> 78-88;
+- multiple or spreading abnormalities / moderate visible stress -> 55-77;
+- extensive or severe visible damage -> 25-54;
+- critical visible condition -> 1-24.
+If the cause is uncertain, keep the status cautious but do not lower the score as if a serious disease were confirmed. The score must agree with the observations and their extent.
 
 ## ANTI-FALSE-HEALTHY RULES
 RULE A: If at least one clearly problem sign is visible (yellow leaf, brown/black lesion, severe wilting, obvious rot, obvious pest infestation, major dehydration), you MUST NOT return "healthy"; lower health_score and set analysis.overall_status="attention" or "critical", and explain the sign in detected_signs.
