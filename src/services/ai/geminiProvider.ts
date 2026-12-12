@@ -68,14 +68,24 @@ export class GeminiProvider implements AIProvider {
         'Authorization': `Bearer ${session.access_token}`,
       };
 
-      const res = await fetch(PROXY_URL, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model: this.model,
-          ...payload,
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = payload.action === 'orchid-scan'
+        ? window.setTimeout(() => controller.abort(), 100_000)
+        : null;
+      let res: Response;
+      try {
+        res = await fetch(PROXY_URL, {
+          method: 'POST',
+          headers,
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: this.model,
+            ...payload,
+          }),
+        });
+      } finally {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+      }
 
       const json: unknown = await res.json();
       const response = isJsonRecord(json) ? json as ProxyResponse : {};
@@ -106,6 +116,18 @@ export class GeminiProvider implements AIProvider {
       return { ...response, latency_ms };
     } catch (err: unknown) {
       if (err instanceof AIException) throw err;
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new AIException({
+          provider: 'gemini',
+          status: 504,
+          code: 'AI_TIMEOUT',
+          message: localStorage.getItem('orchia-language') === 'en'
+            ? 'Photo analysis took too long. Please try again with fewer or smaller photos.'
+            : 'Анализ фото занял слишком много времени. Попробуйте ещё раз с меньшим количеством снимков.',
+          retryable: true,
+          originalError: err,
+        });
+      }
       const parsed = parseAIError(err, 'gemini');
       logAISecure({
         provider: 'gemini',

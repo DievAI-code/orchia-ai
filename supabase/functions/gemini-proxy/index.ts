@@ -319,6 +319,7 @@ serve(async (req: Request) => {
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(45_000),
           body: JSON.stringify({
             contents: [{ role: 'user', parts: localParts }],
             generationConfig: { ...(isJsonRecord(generationConfig) ? generationConfig : { temperature: 0.2 }), maxOutputTokens },
