@@ -313,6 +313,82 @@ serve(async (req: Request) => {
         throw new Error('Missing orchid image');
       }
 
+      // Retrieve visual neighbours only after the licensed catalog has enough indexed images.
+      // This is a bounded, fail-open pre-step; the main diagnosis remains one Gemini generation call.
+      let visualReferenceContext = '';
+      const referenceLookupStartedAt = Date.now();
+      try {
+        if (geminiApiKey && supabaseServiceKey && supabaseUrl) {
+          const knowledgeDb = createClient(supabaseUrl, supabaseServiceKey);
+          const { count: indexedCount } = await knowledgeDb
+            .from('orchid_reference_images')
+            .select('id', { count: 'exact', head: true })
+            .eq('review_status', 'approved')
+            .not('embedding', 'is', null)
+            .abortSignal(AbortSignal.timeout(1200));
+
+          if ((indexedCount ?? 0) >= 12) {
+            const imagePart = imageAndContextParts.find((part) =>
+              isJsonRecord(part) && isJsonRecord(part.inline_data) &&
+              typeof part.inline_data.data === 'string' &&
+              typeof part.inline_data.mime_type === 'string'
+            );
+            if (isJsonRecord(imagePart) && isJsonRecord(imagePart.inline_data)) {
+              const embeddingResponse = await fetch(
+                'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiApiKey },
+                  body: JSON.stringify({
+                    content: {
+                      parts: [
+                        { text: 'task: search query | query: visual photograph of an orchid plant; identify the closest botanical image references' },
+                        { inline_data: {
+                          mime_type: String(imagePart.inline_data.mime_type),
+                          data: String(imagePart.inline_data.data).replace(/^data:image\\/[^;]+;base64,/, ''),
+                        } },
+                      ],
+                    },
+                    outputDimensionality: 768,
+                  }),
+                  signal: AbortSignal.timeout(4500),
+                }
+              );
+
+              if (embeddingResponse.ok) {
+                const embeddingPayload = await embeddingResponse.json();
+                const queryVector = embeddingPayload?.embedding?.values;
+                if (Array.isArray(queryVector) && queryVector.length === 768 &&
+                    queryVector.every((value: unknown) => typeof value === 'number' && Number.isFinite(value))) {
+                  const { data: matches, error: matchError } = await knowledgeDb
+                    .rpc('match_orchid_reference_images', {
+                      query_embedding: queryVector,
+                      match_count: 4,
+                    })
+                    .abortSignal(AbortSignal.timeout(1800));
+
+                  if (!matchError && Array.isArray(matches)) {
+                    visualReferenceContext = matches.map((match: Record<string, unknown>, index: number) => {
+                      const name = String(match.scientific_name ?? 'Orchidaceae');
+                      const genus = String(match.genus ?? '');
+                      const attribution = String(match.attribution_text ?? '');
+                      const source = String(match.source_page_url ?? '');
+                      const similarity = typeof match.similarity === 'number' ? match.similarity.toFixed(3) : 'n/a';
+                      return `${index + 1}. ${name}${genus ? ` (genus: ${genus})` : ''}; vector similarity: ${similarity}; attribution: ${attribution}; source: ${source}`;
+                    }).join('\\n');
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (referenceError) {
+        const message = referenceError instanceof Error ? referenceError.message : 'lookup skipped';
+        console.warn('[orchid-scan] visual_reference_lookup_skipped:', message.slice(0, 120));
+      }
+      console.log('[orchid-scan] visual_reference_lookup_ms=' + (Date.now() - referenceLookupStartedAt) +
+        ' matches=' + (visualReferenceContext ? visualReferenceContext.split('\\n').length : 0));
+
       // Keep orchid verification and the complete diagnosis in one model request.
       const unifiedPrompt = [
         'ORCHID CHECK — decide from the attached image(s), not from the fact that the user opened this feature.',
@@ -324,6 +400,10 @@ serve(async (req: Request) => {
         '',
         'FULL DIAGNOSTIC INSTRUCTIONS:',
         String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
+        '',
+        'VISUAL REFERENCE CANDIDATES FROM THE LICENSED ORCHID PHOTO CATALOG:',
+        'These are the closest indexed photo neighbours, not probabilities or confirmed identifications. Compare morphology against the uploaded photo; use these only as supporting hints and ignore them if they conflict with visible evidence.',
+        visualReferenceContext || 'No indexed visual reference matches are available; rely on the uploaded photo and botanical knowledge.',
         '',
         'REQUIRED RESPONSE LANGUAGE: ' + (String(language ?? '').toLowerCase().startsWith('ru') ? 'RUSSIAN ONLY. Every human-readable value, including all diagnosis, symptoms, possible causes, uncertainty, notes and recommendations, must be written in natural Russian. Keep JSON keys and enum values unchanged.' : 'ENGLISH ONLY. Every human-readable value must be written in natural English. Keep JSON keys and enum values unchanged.'),
         '',
