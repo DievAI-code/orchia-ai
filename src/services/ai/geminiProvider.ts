@@ -1089,6 +1089,24 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
   const rawVisuals = isJsonRecord(raw.visual_observations)
     ? raw.visual_observations
     : (isJsonRecord(rawAnalysis.visual_observations) ? rawAnalysis.visual_observations : null);
+  const referenceSources = Array.isArray(raw.reference_sources)
+    ? raw.reference_sources
+        .filter((item): item is JsonRecord =>
+          isJsonRecord(item) &&
+          typeof item.source === 'string' &&
+          typeof item.url === 'string' &&
+          typeof item.scientific_name === 'string'
+        )
+        .map((item) => ({
+          source: item.source as string,
+          url: item.url as string,
+          scientific_name: item.scientific_name as string,
+          ...(typeof item.rank === 'string' ? { rank: item.rank } : {}),
+          ...(typeof item.confidence === 'number' ? { confidence: item.confidence } : {}),
+          ...(typeof item.taxonomic_status === 'string' ? { taxonomic_status: item.taxonomic_status } : {}),
+          ...(typeof item.common_name === 'string' ? { common_name: item.common_name } : {}),
+        }))
+    : undefined;
 
   // Gemini may return confidence either as a fraction (0..1) or a percentage (0..100).
   // Normalize once at the API boundary so every UI surface receives a 0..1 fraction.
@@ -1112,6 +1130,7 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
 
   const base: OrchidScanResult = {
     identification,
+    reference_sources: referenceSources,
     analysis: {
       overall_status: typeof rawAnalysis.overall_status === 'string' && ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
         ? rawAnalysis.overall_status as OrchidAnalysisResult['overall_status']
