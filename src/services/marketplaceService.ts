@@ -121,6 +121,11 @@ export const marketplaceService = {
     if (error) throw error;
     return Number(data ?? 9900);
   },
+  async checkoutEnabled(): Promise<boolean> {
+    const { data, error } = await db.rpc('get_marketplace_checkout_enabled');
+    if (error) throw error;
+    return Boolean(data);
+  },
   async listOrders(): Promise<MarketplaceOrder[]> {
     const { data, error } = await db.from('marketplace_orders').select('*').order('created_at', { ascending: false });
     if (error) throw error;
