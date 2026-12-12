@@ -135,6 +135,7 @@ export const founderService = {
   async syncOrchidReferenceImages(opts: { limit?: number; offset?: number } = {}): Promise<{
     success: boolean; importedImages: number; scannedOccurrences: number;
     totalMatchingOccurrences: number; skippedNoLicense: number; skippedNoCreator: number;
+    embeddedImages: number; embeddingSkipped: number; embeddingModel: string;
     nextOffset: number; endOfRecords: boolean;
   }> {
     const { data: { session } } = await supabase.auth.getSession();
