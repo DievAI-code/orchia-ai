@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/i18n';
 import { supabase } from '@/integrations/supabase/client';
+import { showError, showSuccess } from '@/utils/toast';
 import type { Database, Json } from '@/integrations/supabase/types';
 import { CalendarDays, Check, Edit3, Flower2, Globe2, History, Leaf, Link2, Loader2, Plus, Save, ShieldCheck, Sprout, X } from 'lucide-react';
 import type { OrchidPlant } from '@/components/OrchidCard';
@@ -91,8 +92,10 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
       if (error) throw error;
       await loadPassport();
       setEditing(false);
+      showSuccess(ru ? 'Паспорт сохранён.' : 'Passport saved.');
     } catch (error) {
       console.error('[OrchiLife passport] save failed:', error);
+      showError(ru ? 'Не удалось сохранить паспорт.' : 'Could not save passport.');
     } finally { setSaving(false); }
   };
 
@@ -111,8 +114,10 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
       if (error) throw error;
       setEventTitle(''); setEventDescription(''); setShowEventForm(false);
       await loadPassport();
+      showSuccess(ru ? 'Событие добавлено.' : 'Event added.');
     } catch (error) {
       console.error('[OrchiLife passport] event save failed:', error);
+      showError(ru ? 'Не удалось добавить событие.' : 'Could not add event.');
     } finally { setEventSaving(false); }
   };
 
@@ -174,7 +179,7 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
           [tr('Страна происхождения', 'Country of origin'), details.originCountry],
           [tr('Питомник / подробности', 'Nursery / details'), details.originDetails],
         ].map(([title, value]) => <div key={title} className="rounded-xl border border-white/10 bg-white/[.025] p-3"><p className="text-[10px] uppercase tracking-wider text-[#9fb1a4]">{title}</p><p className="mt-1 whitespace-pre-wrap text-sm text-[#f1eadb]">{value || '—'}</p></div>)}
-        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d8b783]/15 bg-[#d8b783]/[.04] p-3"><span className="flex items-center gap-2 text-xs text-[#c8d3c9]"><ShieldCheck className="h-4 w-4 text-[#d8b783]" />{label(details.provenance)}</span>{details.sourceUrl && <a href={details.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#e2c48e] underline underline-offset-2"><Link2 className="h-3 w-3" />{tr('Открыть источник', 'Open source')}</a>}</div>
+        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d8b783]/15 bg-[#d8b783]/[.04] p-3"><span className="flex items-center gap-2 text-xs text-[#c8d3c9]"><ShieldCheck className="h-4 w-4 text-[#d8b783]" />{label(details.provenance)}</span>{/^https?:\/\//i.test(details.sourceUrl) && <a href={details.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#e2c48e] underline underline-offset-2"><Link2 className="h-3 w-3" />{tr('Открыть источник', 'Open source')}</a>}</div>
       </div>}
 
       <div className="border-t border-white/10 pt-4">
