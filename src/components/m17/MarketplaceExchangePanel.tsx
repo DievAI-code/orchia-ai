@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, PackageCheck, RefreshCw, X } from 'lucide-react';
+import { Check, Loader2, PackageCheck, RefreshCw, X, MessageCircle, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/i18n';
@@ -13,7 +13,7 @@ type Proposal = {
 };
 type Deal = {
   id: string; listing_id: string; offered_listing_id: string | null; owner_id: string; proposer_id: string;
-  status: string; listing?: { title: string }; offered_listing?: { title: string } | null;
+  status: string; listing?: { title: string }; offered_listing?: { title: string } | null; conversation_id?: string | null;
   owner?: { name: string | null; nickname: string | null }; proposer?: { name: string | null; nickname: string | null };
 };
 
@@ -28,6 +28,9 @@ export const MarketplaceExchangePanel: React.FC<Props> = ({ listings, uid }) => 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [reportDealId, setReportDealId] = useState('');
+  const [reportCategory, setReportCategory] = useState('other');
+  const [reportDetails, setReportDetails] = useState('');
   const ownOffers = useMemo(() => listings.filter(x => x.user_id === uid && x.status === 'active' && x.listing_type !== 'sale'), [listings, uid]);
 
   const load = useCallback(async () => {
@@ -76,6 +79,20 @@ export const MarketplaceExchangePanel: React.FC<Props> = ({ listings, uid }) => 
   };
 
   const statusText = (status: string) => t(`marketplace.exchangeStatus.${status}`) || status;
+  const openDealChat = async (deal: Deal) => {
+    await run(deal.id, async () => {
+      const conversationId = await marketplaceService.exchangeChat(deal.id);
+      window.location.assign(`/messages?conversation=${encodeURIComponent(conversationId)}`);
+    });
+  };
+  const submitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!reportDealId || reportDetails.trim().length < 10) return;
+    await run(reportDealId, async () => {
+      await marketplaceService.reportExchangeIssue(reportDealId, reportCategory, reportDetails.trim());
+      setReportDealId(''); setReportDetails(''); setReportCategory('other');
+    });
+  };
   const person = (profile?: { name: string | null; nickname: string | null }) => profile?.name || profile?.nickname || t('marketplace.user');
 
   if (!uid) return null;
@@ -119,6 +136,8 @@ export const MarketplaceExchangePanel: React.FC<Props> = ({ listings, uid }) => 
             {d.offered_listing?.title && <p className="text-sm text-slate-400">{t('marketplace.exchangeFor')}: {d.offered_listing.title}</p>}
             <p className="text-xs text-slate-500">{isOwner ? t('marketplace.exchangePartner', { name: person(d.proposer) }) : t('marketplace.exchangePartner', { name: person(d.owner) })}</p>
             <div className="flex flex-wrap gap-2">
+              {!['cancelled','declined'].includes(d.status) && <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => void openDealChat(d)}><MessageCircle className="mr-1 h-3 w-3" />{t('marketplace.exchangeDealChat')}</Button>}
+              {!['cancelled','declined'].includes(d.status) && <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => { setReportDealId(d.id); setReportDetails(''); setReportCategory('other'); }}><Flag className="mr-1 h-3 w-3" />{t('marketplace.exchangeReport')}</Button>}
               {isOwner && ['agreed','preparing'].includes(d.status) && <Button size="sm" disabled={busy === d.id} onClick={() => void run(d.id, () => marketplaceService.dispatchExchangeDeal(d.id))}><PackageCheck className="mr-1 h-3 w-3" />{t('marketplace.exchangeDispatched')}</Button>}
               {!isOwner && d.status === 'dispatched' && <Button size="sm" disabled={busy === d.id} onClick={() => void run(d.id, () => marketplaceService.confirmExchangeReceived(d.id))}><Check className="mr-1 h-3 w-3" />{t('marketplace.exchangeReceived')}</Button>}
               {['agreed','preparing'].includes(d.status) && <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => void run(d.id, () => marketplaceService.cancelExchangeDeal(d.id))}>{t('marketplace.exchangeCancelDeal')}</Button>}
@@ -127,6 +146,18 @@ export const MarketplaceExchangePanel: React.FC<Props> = ({ listings, uid }) => 
         })}
       </div>
     </>}
+    {reportDealId && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4">
+      <form onSubmit={submitReport} className="w-full max-w-lg space-y-4 border border-white/10 bg-[#111412] p-5">
+        <div className="flex items-center justify-between"><h3 className="text-lg font-semibold text-[#eee9df]">{t('marketplace.exchangeReportTitle')}</h3><button type="button" onClick={() => setReportDealId('')} aria-label={t('common.close')}><X /></button></div>
+        <label className="block space-y-1 text-sm text-slate-300">{t('marketplace.exchangeReportCategory')}
+          <select value={reportCategory} onChange={e => setReportCategory(e.target.value)} className="orch-input w-full px-3 py-2">
+            <option value="shipping">{t('marketplace.exchangeReport.shipping')}</option><option value="condition">{t('marketplace.exchangeReport.condition')}</option><option value="communication">{t('marketplace.exchangeReport.communication')}</option><option value="fraud_suspicion">{t('marketplace.exchangeReport.fraud')}</option><option value="other">{t('marketplace.exchangeReport.other')}</option>
+          </select>
+        </label>
+        <Textarea value={reportDetails} onChange={e => setReportDetails(e.target.value)} placeholder={t('marketplace.exchangeReportDetails')} maxLength={3000} />
+        <Button type="submit" className="w-full bg-[#b18462] text-[#080908]" disabled={busy === reportDealId || reportDetails.trim().length < 10}>{t('marketplace.exchangeReportSubmit')}</Button>
+      </form>
+    </div>}
     {open && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4">
       <form onSubmit={submit} className="w-full max-w-lg space-y-4 border border-white/10 bg-[#111412] p-5">
         <div className="flex items-center justify-between"><h3 className="text-lg font-semibold text-[#eee9df]">{t('marketplace.exchangeOfferTitle')}</h3><button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')}><X /></button></div>

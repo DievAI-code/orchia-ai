@@ -239,4 +239,19 @@ export const marketplaceService = {
     const { error } = await db.rpc('cancel_marketplace_exchange_deal', { p_deal_id: dealId });
     if (error) throw error;
   },
+  async exchangeChat(dealId: string): Promise<string> {
+    const { data, error } = await db.rpc('get_or_create_marketplace_exchange_chat', { p_deal_id: dealId });
+    if (error) throw error;
+    return data as string;
+  },
+  async reportExchangeIssue(dealId: string, category: string, details: string): Promise<string> {
+    const { data, error } = await db.rpc('report_marketplace_exchange_issue', { p_deal_id: dealId, p_category: category, p_details: details });
+    if (error) throw error;
+    return data as string;
+  },
+  async listExchangeReports() {
+    const { data, error } = await db.from('marketplace_exchange_reports').select('id,deal_id,reporter_id,category,details,status,created_at').order('created_at', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  },
 };
