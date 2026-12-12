@@ -49,7 +49,7 @@ export interface PublicPlant {
 
 export interface SocialNotification {
   id: string;
-  type: 'follow' | 'like' | 'comment' | 'reply';
+  type: 'follow' | 'like' | 'comment' | 'reply' | 'exchange_proposal' | 'exchange_accepted' | 'exchange_declined' | 'exchange_dispatched' | 'exchange_completed' | 'exchange_cancelled' | 'message' | 'exchange_report_update';
   actor_id: string | null;
   entity_type: string | null;
   entity_id: string | null;
