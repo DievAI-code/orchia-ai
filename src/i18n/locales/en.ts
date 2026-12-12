@@ -1151,4 +1151,5 @@ export const en = {
   "marketplace.paymentSubmitted": "Payment confirmation submitted. Please wait for the transfer review.",
   "marketplace.iPaid": "I have paid",
   "common.copy": "Copy",
+  "marketplace.salesTemporarilyDisabled": "Sales are temporarily unavailable until the administrator configures SBP details.",
 };
