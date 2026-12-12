@@ -542,17 +542,17 @@ Important: Decide ONLY from the image evidence. If a user text description is at
 
 Answer ONLY this "is it an orchid?" question. Do NOT identify the species or variety. Do NOT assess health. Do NOT use any external knowledge base.
 
-Strict rules:
-RULE 1: If the plant clearly looks like a rose (rosa) — is_orchid=false.
-RULE 2: If the plant clearly looks like a cactus — is_orchid=false.
-RULE 3: If the plant is a succulent, ficus, monstera, fern, tomato or any other non-orchid plant — is_orchid=false.
-RULE 4: If the photo contains several plants and you cannot be confident about an orchid — is_orchid=false (set low confidence).
-RULE 5: If the plant is cropped, the image is blurry/poor quality, or there is not enough visual evidence — do NOT guess "orchid".
-RULE 6: NEVER use a knowledge base to decide is_orchid.
-RULE 7: Do NOT assume it is an orchid just because the user opened an Orchid Scanner.
-RULE 8 (multi-photo): All images show the SAME single plant from different angles. If the plant is clearly an orchid in the key views, is_orchid=true.
+Decision policy (important):
+- This gate is a practical filter for clearly unrelated images, NOT a botanical certification test.
+- Set is_orchid=false ONLY when the visible plant is clearly a non-orchid (for example a rose, cactus, succulent, ficus, monstera, fern or tomato), or the image clearly contains no plant.
+- Uncertainty is NOT evidence that a plant is not an orchid. If the visible morphology is reasonably compatible with an orchid, set is_orchid=true and continue to the full analysis; Stage 2 can describe uncertainty and ask for another photo.
+- A Phalaenopsis or other orchid remains an orchid when it has no flowers. Leaves alone can be sufficient when their arrangement and shape are compatible with an orchid. Roots, flowers and a visible pot are NOT mandatory.
+- Do not reject an orchid because the photo is cropped, taken at an angle, has several plants in frame, or has imperfect lighting/focus. Use the visible evidence and choose the most likely plant the user is asking about.
+- For multiple plants, if at least one visible plant is reasonably identifiable as an orchid, set is_orchid=true. If the target cannot be distinguished, proceed when an orchid is visible and mention the ambiguity in the full analysis.
+- Decide ONLY from image evidence. Ignore user claims when they conflict with clearly visible evidence. Never use a knowledge base for this gate.
+- Do not assume orchid solely because the user opened the scanner; however, do not demand flowers or multiple independent orchid traits before allowing analysis.
 
-Typical orchid traits to confirm an orchid: bilaterally symmetric flowers with three sepals and three petals where one petal forms a lip (labellum), and/or aerial roots covered with silvery velamen, and/or a monopodial/pseudobulb growth habit with thick waxy leaves. Only an orchid gets is_orchid=true.
+Typical positive evidence includes orchid flower structure (three sepals, three petals and a differentiated lip/labellum), thick fleshy leaves in a basal fan or monopodial arrangement, pseudobulbs, and/or aerial roots with velamen. One convincing feature or a compatible combination may be enough.
 
 ${langNote}
 
