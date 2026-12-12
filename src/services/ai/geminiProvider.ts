@@ -22,11 +22,16 @@ function isJsonRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function normalizeAILanguage(lang?: string): 'ru' | 'en' {
+  const candidate = (lang || (typeof localStorage !== 'undefined' ? localStorage.getItem('orchia-language') || '' : '')).trim().toLowerCase();
+  return candidate.startsWith('ru') ? 'ru' : 'en';
+}
+
 function getLanguageInstruction(lang?: string): string {
-  const isRu = lang === 'ru' || (!lang && typeof localStorage !== 'undefined' && localStorage.getItem('orchia-language') !== 'en');
-  return isRu 
-    ? 'IMPORTANT: The user interface is in Russian. Respond and write all analyses, advice, and recommendations in fluent, natural Russian.'
-    : 'IMPORTANT: The user interface is in English. Respond in clear, natural English.';
+  const language = normalizeAILanguage(lang);
+  return language === 'ru'
+    ? 'CRITICAL LANGUAGE REQUIREMENT: Write EVERY human-readable value in this JSON in Russian only. This includes identification notes, visual features, uncertainty, detected signs, possible causes, recommendations, all care recommendations, and reason. Keep JSON keys and enum values exactly as specified by the schema. Do not write English prose.'
+    : 'CRITICAL LANGUAGE REQUIREMENT: Write EVERY human-readable value in this JSON in English only. Keep JSON keys and enum values exactly as specified by the schema. Do not write Russian prose.';
 }
 
 export class GeminiProvider implements AIProvider {
@@ -591,6 +596,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
     // pipeline. It returns the gate first, and only runs Stage 2 when is_orchid===true.
     const res = await this.callProxy({
       action: 'orchid-scan',
+      language: normalizeAILanguage(language),
       contents: [
         {
           role: 'user',
@@ -635,7 +641,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
 
     // Stage 2 only when the gate confirmed an orchid.
     if (gate.is_orchid && typeof res.scan === 'string' && res.scan.trim()) {
-      scan = parseOrchidScan(res.scan);
+      scan = parseOrchidScan(res.scan, normalizeAILanguage(language));
       console.info('[ORCHIA SCAN] Stage 2: executed, scan bytes=' + res.scan.length + ' status=' + scan.analysis.overall_status + ' score=' + scan.analysis.health_score);
     } else {
       console.info('[ORCHIA SCAN] Stage 2: skipped (gate=' + gate.is_orchid + ' or empty scan)');
@@ -1040,24 +1046,33 @@ function extractJsonObject(text: string): JsonRecord | null {
  * becomes a guarded "attention" result with a low/neutral score and an explicit
  * uncertainty note, NOT a healthy verdict.
  */
-function parseOrchidScan(text: string): OrchidScanResult {
-  let raw: JsonRecord | null;
+function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScanResult {
+  let raw: JsonRecord | null = null;
   try {
     raw = extractJsonObject(text);
   } catch {
     raw = null;
   }
+
+  // Accept both the canonical nested schema and a wrapped diagnosis object.
+  if (raw && isJsonRecord(raw.diagnosis)) raw = raw.diagnosis;
   if (!raw || typeof raw !== 'object') {
-    return guardedFallback('The diagnostic AI response could not be interpreted. Additional inspection is needed.');
+    return guardedFallback(
+      language === 'ru'
+        ? 'Не удалось полностью разобрать ответ AI. Нужен дополнительный осмотр растения.'
+        : 'The AI response could not be fully interpreted. Additional inspection is needed.',
+      language,
+    );
   }
 
-  const rawAnalysis = isJsonRecord(raw.analysis) ? raw.analysis : {};
+  const rawAnalysis = isJsonRecord(raw.analysis) ? raw.analysis : raw;
+  const rawIdentification = isJsonRecord(raw.identification) ? raw.identification : {};
   const rawVisuals = isJsonRecord(raw.visual_observations)
     ? raw.visual_observations
     : (isJsonRecord(rawAnalysis.visual_observations) ? rawAnalysis.visual_observations : null);
 
   const base: OrchidScanResult = {
-    identification: (raw && raw.identification) || {},
+    identification: rawIdentification,
     analysis: {
       overall_status: typeof rawAnalysis.overall_status === 'string' && ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
         ? rawAnalysis.overall_status as OrchidAnalysisResult['overall_status']
@@ -1082,15 +1097,10 @@ function parseOrchidScan(text: string): OrchidScanResult {
     temperature_recommendation: raw.temperature_recommendation,
   } as OrchidScanResult;
 
-  return validateOrchidScanResult(base);
+  return validateOrchidScanResult(base, language);
 }
 
-/**
- * Deterministic, no-AI-call post-parse consistency guard. Prevents the scanner
- * from ever claiming a visibly diseased plant is "healthy". Returns corrections
- * as a list of human-readable reasons (for debug logging / uncertainty).
- */
-function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
+function validateOrchidScanResult(result: OrchidScanResult, language: 'ru' | 'en' = 'en'): OrchidScanResult {
   const corrections: string[] = [];
   const vis = result.analysis.visual_observations || {};
 
@@ -1144,7 +1154,7 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
         ? `${vis.yellow_leaf_count} `
         : '';
       result.analysis.detected_signs = [
-        `${count}leaf visibly yellowing (visible symptom)`,
+        language === 'ru' ? (count ? `${vis.yellow_leaf_count} листьев заметно желтеют (видимый симптом)` : 'Заметно пожелтение листа (видимый симптом)') : `${count}leaf visibly yellowing (visible symptom)`,
         ...(result.analysis.detected_signs || []),
       ];
       corrections.push('yellow_leaves true but no concrete sign -> added yellow observation');
@@ -1156,7 +1166,7 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
     const neutralize = (arr?: string[]) =>
       (arr || []).map((s) =>
         /healthy root|healthy roots|healthy root|здоровые корни|активные корни|здоровых корней/i.test(s)
-          ? 'Roots were not visible in the photo; their condition is unknown.'
+          ? (language === 'ru' ? 'Корни не видны на фотографии; их состояние неизвестно.' : 'Roots were not visible in the photo; their condition is unknown.')
           : s
       );
     result.identification.visual_features = neutralize(result.identification.visual_features);
@@ -1165,7 +1175,7 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
     // Ensure explicit honesty for the "roots not visible" case.
     if (!(result.analysis.detected_signs || []).some((s) => /not visible|не видн/i.test(s))) {
       result.analysis.detected_signs = [
-        'Roots were not visible in the photo; their condition cannot be assessed.',
+        language === 'ru' ? 'Корни не видны на фотографии, поэтому оценить их состояние нельзя.' : 'Roots were not visible in the photo; their condition cannot be assessed.',
         ...(result.analysis.detected_signs || []),
       ];
     }
@@ -1182,7 +1192,7 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
       corrections.push(`low image quality -> confidence reduced`);
     }
     if (!id.uncertainty) {
-      id.uncertainty = 'Image quality is low/poor; findings may be unreliable.';
+      id.uncertainty = language === 'ru' ? 'Качество снимка низкое; выводы могут быть неточными.' : 'Image quality is low/poor; findings may be unreliable.';
       corrections.push('low image quality -> uncertainty set');
     }
   }
@@ -1193,10 +1203,10 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
   // Surface corrections as uncertainty note when something was corrected.
   if (corrections.length) {
     if (!result.analysis.detected_signs.length) {
-      result.analysis.detected_signs = ['AI diagnostic response required automated correction; inspect the plant directly.'];
+      result.analysis.detected_signs = [language === 'ru' ? 'Диагностический ответ был автоматически скорректирован; дополнительно осмотрите растение.' : 'AI diagnostic response required automated correction; inspect the plant directly.'];
     }
     const prevU = result.identification.uncertainty;
-    result.identification.uncertainty = (prevU ? prevU + ' ' : '') + `[auto-corrected: ${corrections.join('; ')}]`;
+    result.identification.uncertainty = (prevU ? prevU + ' ' : '') + (language === 'ru' ? '[автоматическая проверка: обнаружены и исправлены несоответствия]' : `[auto-corrected: ${corrections.join('; ')}]`);
   }
 
   if (corrections.length) {
@@ -1211,7 +1221,8 @@ function validateOrchidScanResult(result: OrchidScanResult): OrchidScanResult {
  * Guarded fallback when Stage-2 Gemini JSON is malformed: attention-level,
  * neutral score, explicit uncertainty — never a false "healthy".
  */
-function guardedFallback(reason: string): OrchidScanResult {
+function guardedFallback(reason: string, language: 'ru' | 'en' = 'en'): OrchidScanResult {
+  const isRu = language === 'ru';
   return {
     identification: {
       genus: 'Orchidaceae',
@@ -1225,12 +1236,11 @@ function guardedFallback(reason: string): OrchidScanResult {
     analysis: {
       overall_status: 'attention',
       health_score: 45,
-      detected_signs: [`${reason} No reliable signs could be extracted.`],
-      possible_causes: ['Unable to determine from the provided image.'],
-      recommendations: [
-        'Retake a clear photo of the whole orchid in good lighting and try again.',
-        'Check the roots, crown and leaves for visible damage or disease.',
-      ],
+      detected_signs: [reason, isRu ? 'Надёжные визуальные признаки не удалось извлечь.' : 'No reliable visual signs could be extracted.'],
+      possible_causes: [isRu ? 'По имеющимся данным определить причину нельзя.' : 'Unable to determine the cause from the available information.'],
+      recommendations: isRu
+        ? ['Сделайте чёткий снимок всего растения при хорошем освещении и повторите анализ.', 'Отдельно сфотографируйте корни, основание и листья, если они вызывают беспокойство.']
+        : ['Retake a clear photo of the whole orchid in good lighting and try again.', 'Photograph the roots, crown and leaves separately if they are the areas of concern.'],
       risk_level: 'medium',
       follow_up_days: 7,
     } as OrchidAnalysisResult,
