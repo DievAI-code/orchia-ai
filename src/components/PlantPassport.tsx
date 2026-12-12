@@ -45,6 +45,7 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
   const [eventTitle, setEventTitle] = useState('');
   const [eventDescription, setEventDescription] = useState('');
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
+  const [shareWithNextOwner, setShareWithNextOwner] = useState(false);
 
   const passportId = useMemo(() => 'OL-' + plant.id.replace(/-/g, '').slice(0, 10).toUpperCase(), [plant.id]);
   const tr = (ruText: string, enText: string) => ru ? ruText : enText;
@@ -114,9 +115,10 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
         title: eventTitle.trim(), description: eventDescription.trim() || null,
         event_date: new Date(eventDate + 'T12:00:00').toISOString(),
         metadata: { recorded_in: 'plant_passport' },
+        share_with_next_owner: shareWithNextOwner,
       });
       if (error) throw error;
-      setEventTitle(''); setEventDescription(''); setShowEventForm(false);
+      setEventTitle(''); setEventDescription(''); setShareWithNextOwner(false); setShowEventForm(false);
       await loadPassport();
       showSuccess(ru ? 'Событие добавлено.' : 'Event added.');
     } catch (error) {
@@ -192,6 +194,7 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
           <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs text-[#bdcbbf]">{tr('Тип события', 'Event type')}<select value={eventType} onChange={(e) => setEventType(e.target.value as typeof eventType)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">{eventOptions.map(x => <option key={x} value={x}>{label(x)}</option>)}</select></label><label className="space-y-1 text-xs text-[#bdcbbf]">{tr('Дата', 'Date')}<Input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></label></div>
           <Input value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder={tr('Краткое название события', 'Event title')} />
           <Textarea value={eventDescription} onChange={(e) => setEventDescription(e.target.value)} rows={2} placeholder={tr('Подробности, наблюдения, условия...', 'Details, observations, conditions...')} />
+          <label className="flex items-start gap-2 text-xs leading-5 text-[#bdcbbf]"><input type="checkbox" checked={shareWithNextOwner} onChange={(e) => setShareWithNextOwner(e.target.checked)} className="mt-1 accent-[#d8b783]" /><span>{tr('Разрешить передать это событие следующему владельцу растения вместе с паспортом.', 'Allow this event to be shared with the next plant owner together with the passport.')}</span></label>
           <div className="flex justify-end"><Button size="sm" className="bg-[#d4b477] text-[#17271e] hover:bg-[#e6ca94]" onClick={() => void addEvent()} disabled={eventSaving || !eventTitle.trim()}>{eventSaving ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}{tr('Сохранить событие', 'Save event')}</Button></div>
         </div>}
         {loading ? <div className="flex items-center gap-2 py-4 text-sm text-[#bdcbbf]"><Loader2 className="h-4 w-4 animate-spin" />{tr('Загружаем историю…', 'Loading timeline…')}</div> : events.length ? <ol className="space-y-3">{events.map(event => <li key={event.id} className="relative flex gap-3 rounded-xl border border-white/10 bg-white/[.025] p-3"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#d8b783]/20 bg-[#d8b783]/[.07] text-[#d8b783]"><Sprout className="h-4 w-4" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium text-[#f5efdf]">{event.title || label(event.event_type)}</p><time className="text-[10px] text-[#9fb1a4]">{dateLabel(event.event_date)}</time></div>{event.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#bdcbbf]">{event.description}</p>}<p className="mt-1 text-[10px] uppercase tracking-wider text-[#d8b783]">{label(event.event_type)}</p></div></li>)}</ol> : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-[#9fb1a4]">{tr('История пока пуста. Добавьте первое цветение, пересадку или другое важное событие.', 'The timeline is empty. Add the first bloom, repotting or another milestone.')}</p>}
