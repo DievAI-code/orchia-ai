@@ -51,13 +51,7 @@ export type Database = {
         Row: { id: string; plant_id: string; from_user_id: string; to_user_id: string; transfer_type: string; marketplace_order_id: string | null; exchange_deal_id: string | null; transferred_at: string }
         Insert: { id?: string; plant_id: string; from_user_id: string; to_user_id: string; transfer_type: string; marketplace_order_id?: string | null; exchange_deal_id?: string | null; transferred_at?: string }
         Update: { id?: string; plant_id?: string; from_user_id?: string; to_user_id?: string; transfer_type?: string; marketplace_order_id?: string | null; exchange_deal_id?: string | null; transferred_at?: string }
-        Relationships: [
-          { foreignKeyName: "plant_ownership_transfers_plant_id_fkey"; columns: ["plant_id"]; isOneToOne: false; referencedRelation: "plants"; referencedColumns: ["id"] },
-          { foreignKeyName: "plant_ownership_transfers_from_user_id_fkey"; columns: ["from_user_id"]; isOneToOne: false; referencedRelation: "users"; referencedColumns: ["id"]; referencedRelation: "users"; referencedColumns: ["id"] },
-          { foreignKeyName: "plant_ownership_transfers_to_user_id_fkey"; columns: ["to_user_id"]; isOneToOne: false; referencedRelation: "users"; referencedColumns: ["id"] },
-          { foreignKeyName: "plant_ownership_transfers_marketplace_order_id_fkey"; columns: ["marketplace_order_id"]; isOneToOne: false; referencedRelation: "marketplace_orders"; referencedColumns: ["id"] },
-          { foreignKeyName: "plant_ownership_transfers_exchange_deal_id_fkey"; columns: ["exchange_deal_id"]; isOneToOne: false; referencedRelation: "marketplace_exchange_deals"; referencedColumns: ["id"] }
-        ]
+        Relationships: []
       }
       ai_messages: {
         Row: {
