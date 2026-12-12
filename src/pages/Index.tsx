@@ -17,6 +17,7 @@ import { siteStatsService, type PublicSiteStats } from '@/services/siteStatsServ
 import type { PlantScanRow, CareTaskRow } from '@/services/supabaseService';
 type PlantPhotoRow = Database['public']['Tables']['plant_photos']['Row'];
 import { OrchidPlant, OrchidCard } from '@/components/OrchidCard';
+import { PlantPassport } from '@/components/PlantPassport';
 import { HealthRing } from '@/components/HealthRing';
 import { OrchiaLogo } from '@/components/OrchiaLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -2037,39 +2038,7 @@ export default function Index() {
                     );
                   })()}
 
-                        {/* ORCHIA PLANT PASSPORT */}
-                        <div className="orch-card rounded-3xl p-5 space-y-4 mt-6">
-                          <div className="flex items-center gap-2">
-                            <Shield className="w-4 h-4 text-orchia-turquoise" />
-                            <h3 className="text-sm font-bold text-white uppercase tracking-wide">{t('gallery.passport')}</h3>
-                          </div>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportSpecies')}</p>
-                              <p className="text-white font-medium">{selectedPlant.species || t('gallery.passportNotAvailable')}</p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportAdded')}</p>
-                              <p className="text-white font-medium">{selectedPlant.addedAt || t('gallery.passportNotAvailable')}</p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportHealth')}</p>
-                              <p className="text-orchia-turquoise font-semibold">{selectedPlant.health_score ?? 0}%</p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportStatus')}</p>
-                              <p className="text-white font-medium">{t(`gallery.status.${selectedPlant.health_status ?? 'healthy'}`)}</p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportLastAnalysis')}</p>
-                              <p className="text-white font-medium">{selectedPlant.last_analysis || t('gallery.passportNotAvailable')}</p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-slate-400">{t('gallery.passportNextCare')}</p>
-                              <p className="text-white font-medium">{selectedPlant.next_care || t('gallery.passportNotAvailable')}</p>
-                            </div>
-                          </div>
-                        </div>
+                        <PlantPassport plant={selectedPlant} />
 
                         {/* История растения — timeline */}
                         <div className="orch-card rounded-3xl p-5 mt-4">
