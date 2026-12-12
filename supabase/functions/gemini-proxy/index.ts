@@ -313,81 +313,102 @@ serve(async (req: Request) => {
         throw new Error('Missing orchid image');
       }
 
-      // Retrieve visual neighbours only after the licensed catalog has enough indexed images.
-      // This is a bounded, fail-open pre-step; the main diagnosis remains one Gemini generation call.
-      let visualReferenceContext = '';
-      const referenceLookupStartedAt = Date.now();
+      // Live external taxonomy lookup: identify a candidate from the uploaded image,
+      // then verify it against GBIF at request time. No admin-managed image catalog is used.
+      let externalReferenceContext = '';
+      const externalLookupStartedAt = Date.now();
+      let candidateScientificName = '';
       try {
-        if (geminiApiKey && supabaseServiceKey && supabaseUrl) {
-          const knowledgeDb = createClient(supabaseUrl, supabaseServiceKey);
-          const { count: indexedCount } = await knowledgeDb
-            .from('orchid_reference_images')
-            .select('id', { count: 'exact', head: true })
-            .eq('review_status', 'approved')
-            .not('embedding', 'is', null)
-            .abortSignal(AbortSignal.timeout(1200));
-
-          if ((indexedCount ?? 0) >= 12) {
-            const imagePart = imageAndContextParts.find((part) =>
-              isJsonRecord(part) && isJsonRecord(part.inline_data) &&
-              typeof part.inline_data.data === 'string' &&
-              typeof part.inline_data.mime_type === 'string'
-            );
-            if (isJsonRecord(imagePart) && isJsonRecord(imagePart.inline_data)) {
-              const embeddingResponse = await fetch(
-                'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',
-                {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiApiKey },
-                  body: JSON.stringify({
-                    content: {
-                      parts: [
-                        { text: 'task: search query | query: visual photograph of an orchid plant; identify the closest botanical image references' },
-                        { inline_data: {
-                          mime_type: String(imagePart.inline_data.mime_type),
-                          data: String(imagePart.inline_data.data).replace(/^data:image\/[^;]+;base64,/, ''),
-                        } },
-                      ],
+        const identifyPrompt = [
+          'Look at the attached plant photo and identify the most likely orchid taxon.',
+          'Return JSON only: {"is_orchid": boolean, "scientific_name": string, "genus": string, "confidence": number, "visible_traits": string}.',
+          'Use a scientific name only when the visible morphology supports it; otherwise return the best supported genus or an empty name.',
+          'Do not diagnose disease or give care advice in this step.',
+        ].join(String.fromCharCode(10));
+        const identifyEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + geminiApiKey;
+        const identifyResponse = await fetch(identifyEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(14000),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [...imageAndContextParts, { text: identifyPrompt }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 180, responseMimeType: 'application/json' },
+          }),
+        });
+        if (identifyResponse.ok) {
+          const identifyData = await identifyResponse.json();
+          const identifyText = identifyData?.candidates?.[0]?.content?.parts
+            ?.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '')
+            .join('') ?? '';
+          const identifyStart = identifyText.indexOf('{');
+          const identifyEnd = identifyText.lastIndexOf('}');
+          if (identifyStart >= 0 && identifyEnd > identifyStart) {
+            const candidate = JSON.parse(identifyText.slice(identifyStart, identifyEnd + 1));
+            const candidateName = String(candidate?.scientific_name ?? '').trim();
+            const candidateGenus = String(candidate?.genus ?? '').trim();
+            candidateScientificName = candidateName || candidateGenus;
+            if (candidate?.is_orchid !== false && candidateScientificName) {
+              const matchUrl = 'https://api.gbif.org/v1/species/match?name=' +
+                encodeURIComponent(candidateScientificName) + '&kingdom=Plantae';
+              const matchResponse = await fetch(matchUrl, {
+                headers: { 'Accept': 'application/json', 'User-Agent': 'OrchiLife/1.0 (orchid identification)' },
+                signal: AbortSignal.timeout(6500),
+              });
+              if (matchResponse.ok) {
+                const taxon = await matchResponse.json();
+                const family = String(taxon?.family ?? '');
+                const taxonKey = Number(taxon?.usageKey);
+                if (family.toLowerCase() === 'orchidaceae' && Number.isInteger(taxonKey)) {
+                  const occurrenceParams = new URLSearchParams({
+                    taxonKey: String(taxonKey),
+                    mediaType: 'StillImage',
+                    limit: '5',
+                  });
+                  const occurrenceResponse = await fetch(
+                    'https://api.gbif.org/v1/occurrence/search?' + occurrenceParams.toString(),
+                    {
+                      headers: { 'Accept': 'application/json', 'User-Agent': 'OrchiLife/1.0 (orchid identification)' },
+                      signal: AbortSignal.timeout(6500),
                     },
-                    outputDimensionality: 768,
-                  }),
-                  signal: AbortSignal.timeout(4500),
-                }
-              );
-
-              if (embeddingResponse.ok) {
-                const embeddingPayload = await embeddingResponse.json();
-                const queryVector = embeddingPayload?.embedding?.values;
-                if (Array.isArray(queryVector) && queryVector.length === 768 &&
-                    queryVector.every((value: unknown) => typeof value === 'number' && Number.isFinite(value))) {
-                  const { data: matches, error: matchError } = await knowledgeDb
-                    .rpc('match_orchid_reference_images', {
-                      query_embedding: queryVector,
-                      match_count: 4,
-                    })
-                    .abortSignal(AbortSignal.timeout(1800));
-
-                  if (!matchError && Array.isArray(matches)) {
-                    visualReferenceContext = matches.map((match: Record<string, unknown>, index: number) => {
-                      const name = String(match.scientific_name ?? 'Orchidaceae');
-                      const genus = String(match.genus ?? '');
-                      const attribution = String(match.attribution_text ?? '');
-                      const source = String(match.source_page_url ?? '');
-                      const similarity = typeof match.similarity === 'number' ? match.similarity.toFixed(3) : 'n/a';
-                      return `${index + 1}. ${name}${genus ? ` (genus: ${genus})` : ''}; vector similarity: ${similarity}; attribution: ${attribution}; source: ${source}`;
-                    }).join('\\n');
+                  );
+                  let occurrenceLines = '';
+                  if (occurrenceResponse.ok) {
+                    const occurrenceData = await occurrenceResponse.json();
+                    const records = Array.isArray(occurrenceData?.results) ? occurrenceData.results.slice(0, 5) : [];
+                    occurrenceLines = records.map((record: Record<string, unknown>, index: number) => {
+                      const media = Array.isArray(record.media) ? record.media[0] as Record<string, unknown> : null;
+                      const occurrenceKey = String(record.key ?? '');
+                      return [
+                        (index + 1) + '. ' + String(record.scientificName ?? taxon.scientificName ?? candidateScientificName),
+                        record.countryCode ? 'country=' + String(record.countryCode) : '',
+                        record.eventDate ? 'date=' + String(record.eventDate).slice(0, 10) : '',
+                        media?.creator ? 'creator=' + String(media.creator).slice(0, 100) : '',
+                        media?.license ? 'license=' + String(media.license) : '',
+                        occurrenceKey ? 'record=https://www.gbif.org/occurrence/' + occurrenceKey : '',
+                      ].filter(Boolean).join('; ');
+                    }).join(String.fromCharCode(10));
                   }
+                  externalReferenceContext = [
+                    'Source: GBIF (Global Biodiversity Information Facility), live API lookup.',
+                    'GBIF taxonomic match: ' + String(taxon.scientificName ?? candidateScientificName),
+                    'Accepted/canonical name: ' + String(taxon.canonicalName ?? taxon.scientificName ?? candidateScientificName),
+                    'Family: ' + family + '; genus: ' + String(taxon.genus ?? candidateGenus ?? ''),
+                    'Taxonomic rank: ' + String(taxon.rank ?? 'unknown') + '; taxonomic status: ' + String(taxon.status ?? 'unknown'),
+                    'GBIF taxon record: https://www.gbif.org/species/' + taxonKey,
+                    occurrenceLines ? 'Image-bearing occurrence metadata (not a visual match):' + String.fromCharCode(10) + occurrenceLines : 'GBIF returned no image-bearing occurrence records for this taxon.',
+                    'GBIF is an external taxonomic/occurrence reference, not a diagnostic authority. Confirm identification from the uploaded image; do not treat occurrence records as proof of disease.',
+                  ].join(String.fromCharCode(10));
                 }
               }
             }
           }
         }
       } catch (referenceError) {
-        const message = referenceError instanceof Error ? referenceError.message : 'lookup skipped';
-        console.warn('[orchid-scan] visual_reference_lookup_skipped:', message.slice(0, 120));
+        const message = referenceError instanceof Error ? referenceError.message : 'external lookup skipped';
+        console.warn('[orchid-scan] live_gbif_lookup_skipped:', message.slice(0, 120));
       }
-      console.log('[orchid-scan] visual_reference_lookup_ms=' + (Date.now() - referenceLookupStartedAt) +
-        ' matches=' + (visualReferenceContext ? visualReferenceContext.split('\\n').length : 0));
+      console.log('[orchid-scan] live_gbif_lookup_ms=' + (Date.now() - externalLookupStartedAt) +
+        ' candidate=' + Boolean(candidateScientificName) + ' source_context=' + Boolean(externalReferenceContext));
 
       // Keep orchid verification and the complete diagnosis in one model request.
       const unifiedPrompt = [
@@ -401,9 +422,10 @@ serve(async (req: Request) => {
         'FULL DIAGNOSTIC INSTRUCTIONS:',
         String(scanPrompt ?? '').slice(0, MAX_PROMPT_LENGTH),
         '',
-        'VISUAL REFERENCE CANDIDATES FROM THE LICENSED ORCHID PHOTO CATALOG:',
-        'These are the closest indexed photo neighbours, not probabilities or confirmed identifications. Compare morphology against the uploaded photo; use these only as supporting hints and ignore them if they conflict with visible evidence.',
-        visualReferenceContext || 'No indexed visual reference matches are available; rely on the uploaded photo and botanical knowledge.',
+        'LIVE OPEN-SOURCE BOTANICAL REFERENCE CHECK:',
+        'Use this live GBIF taxonomy and occurrence information as an external reference to cross-check the candidate identification. It is not a visual match and must not override visible morphology or be treated as proof of a disease.',
+        externalReferenceContext || 'GBIF could not be reached or did not confirm an Orchidaceae taxon. Be transparent and rely on visible evidence; do not invent source verification.',
+        'If GBIF confirms a taxon, mention the accepted scientific name and cite its GBIF species record in the relevant notes.',
         '',
         'REQUIRED RESPONSE LANGUAGE: ' + (String(language ?? '').toLowerCase().startsWith('ru') ? 'RUSSIAN ONLY. Every human-readable value, including all diagnosis, symptoms, possible causes, uncertainty, notes and recommendations, must be written in natural Russian. Keep JSON keys and enum values unchanged.' : 'ENGLISH ONLY. Every human-readable value must be written in natural English. Keep JSON keys and enum values unchanged.'),
         '',
