@@ -264,7 +264,7 @@ export const socialService = {
       .from('plants')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
-      .eq('visibility', 'public');
+      .eq('is_public', true);
     if (error) throw error;
     return count ?? 0;
   },
