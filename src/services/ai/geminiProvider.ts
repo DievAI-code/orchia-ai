@@ -395,7 +395,24 @@ Return ONLY valid JSON matching this schema:
 
     let parsedData: OrchidIdentificationResult;
     try {
-      parsedData = JSON.parse(res.text);
+      const rawIdentification = JSON.parse(res.text) as Partial<OrchidIdentificationResult>;
+      const rawConfidence = rawIdentification.confidence;
+      const confidence = typeof rawConfidence === 'number' && Number.isFinite(rawConfidence)
+        ? (rawConfidence >= 0 && rawConfidence <= 1
+            ? rawConfidence
+            : rawConfidence > 1 && rawConfidence <= 100
+              ? rawConfidence / 100
+              : 0)
+        : 0;
+      parsedData = {
+        ...rawIdentification,
+        genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+        species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
+        hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
+        confidence,
+        visual_features: Array.isArray(rawIdentification.visual_features) ? rawIdentification.visual_features : [],
+        notes: Array.isArray(rawIdentification.notes) ? rawIdentification.notes : [],
+      };
     } catch {
       parsedData = {
         genus: 'Phalaenopsis',
