@@ -335,7 +335,7 @@ export function AdminPanel() {
           <p className="mt-1 break-all text-xs text-slate-500">Сделка: {report.deal_id} · Автор: {report.reporter_id}</p>
           <p className="mt-2 whitespace-pre-wrap text-slate-300">{report.details}</p>
         </article>)}
-        <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
+        <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
         <button disabled={busy} onClick={() => load()} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
       </section>}
 
