@@ -1071,8 +1071,28 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
     ? raw.visual_observations
     : (isJsonRecord(rawAnalysis.visual_observations) ? rawAnalysis.visual_observations : null);
 
+  // Gemini may return confidence either as a fraction (0..1) or a percentage (0..100).
+  // Normalize once at the API boundary so every UI surface receives a 0..1 fraction.
+  const rawConfidence = rawIdentification.confidence;
+  const normalizedConfidence = typeof rawConfidence === 'number' && Number.isFinite(rawConfidence)
+    ? (rawConfidence >= 0 && rawConfidence <= 1
+        ? rawConfidence
+        : rawConfidence > 1 && rawConfidence <= 100
+          ? rawConfidence / 100
+          : 0)
+    : 0;
+  const identification: OrchidIdentificationResult = {
+    ...rawIdentification,
+    genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+    species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
+    hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
+    confidence: normalizedConfidence,
+    visual_features: Array.isArray(rawIdentification.visual_features) ? rawIdentification.visual_features : [],
+    notes: Array.isArray(rawIdentification.notes) ? rawIdentification.notes : [],
+  };
+
   const base: OrchidScanResult = {
-    identification: rawIdentification,
+    identification,
     analysis: {
       overall_status: typeof rawAnalysis.overall_status === 'string' && ['healthy', 'attention', 'critical'].includes(rawAnalysis.overall_status)
         ? rawAnalysis.overall_status as OrchidAnalysisResult['overall_status']
