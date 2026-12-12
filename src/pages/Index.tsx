@@ -2454,14 +2454,13 @@ export default function Index() {
                           </span>
                           {doctorResult.identification?.genus && (
                             <h3 className="text-lg font-extrabold text-orchia-violet dark:text-white">
-                              {doctorResult.identification.genus}{' '}
-                              {doctorResult.identification.species}{' '}
-                              {doctorResult.identification.hybrid ? <span className="text-sm font-normal text-slate-500">({doctorResult.identification.hybrid})</span> : null}
+                              {[doctorResult.identification.genus, doctorResult.identification.species].filter(Boolean).join(' ')}
+                              {doctorResult.identification.hybrid?.trim() ? <span className="text-sm font-normal text-slate-500">({doctorResult.identification.hybrid.trim()})</span> : null}
                             </h3>
                           )}
                           {typeof doctorResult.identification?.confidence === 'number' && (
                             <div className="text-xs text-slate-500">
-                              {t('doctor.confidence', { percent: (doctorResult.identification.confidence * 100).toFixed(0) })}
+                              {t('doctor.confidence', { percent: (Math.max(0, Math.min(1, doctorResult.identification.confidence)) * 100).toFixed(0) })}
                             </div>
                           )}
                         </div>
@@ -2633,9 +2632,9 @@ export default function Index() {
                             {t('doctor.botanicalSpecimen')}
                           </span>
                           <h3 className="text-xl font-extrabold text-orchia-violet dark:text-white">
-                            {idResult.genus} {idResult.species} <span className="text-sm font-normal text-slate-500">({idResult.hybrid})</span>
+                            {[idResult.genus, idResult.species].filter(Boolean).join(' ')} {idResult.hybrid?.trim() ? <span className="text-sm font-normal text-slate-500">({idResult.hybrid.trim()})</span> : null}
                           </h3>
-                          <div className="text-xs text-slate-500">{t('doctor.confidence', { percent: (idResult.confidence * 100).toFixed(0) })}</div>
+                          <div className="text-xs text-slate-500">{t('doctor.confidence', { percent: (Math.max(0, Math.min(1, idResult.confidence)) * 100).toFixed(0) })}</div>
                         </div>
                       )}
 
