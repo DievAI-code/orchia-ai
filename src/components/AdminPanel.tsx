@@ -15,6 +15,7 @@ export function AdminPanel() {
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [marketOrders, setMarketOrders] = useState<MarketplaceOrder[]>([]);
+  const [marketReports, setMarketReports] = useState<any[]>([]);
   const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 9900, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
   const [settings, setSettings] = useState({
     phone: '', recipient: '', bank: '', instructions: 'После перевода укажите код заявки в комментарии.',
@@ -26,14 +27,16 @@ export function AdminPanel() {
 
   const load = async () => {
     try {
-      const [rows, payment, marketConfig, marketRows] = await Promise.all([
+      const [rows, payment, marketConfig, marketRows, exchangeReports] = await Promise.all([
         founderService.paymentRequests(),
         paymentService.publicSettings().catch(() => null),
         marketplaceService.adminSettings().catch(() => null),
         marketplaceService.listOrders().catch(() => []),
+        marketplaceService.listExchangeReports().catch(() => []),
       ]);
       setRequests(rows as RequestRow[]);
       setMarketOrders(marketRows);
+      setMarketReports(exchangeReports);
       if (marketConfig) setMarketSettings(marketConfig);
       if (payment) setSettings({
         phone: payment.sbp_phone,
@@ -246,6 +249,14 @@ export function AdminPanel() {
           <p className="break-all text-xs text-slate-500">Продавец: {order.seller_id} · Покупатель: {order.buyer_id}</p>
           {order.status === 'payment_pending_review' && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => confirmMarketPayment(order.id)} className="rounded-lg bg-emerald-700/80 px-3 py-2 text-xs font-semibold">Подтвердить поступление</button><button disabled={busy} onClick={() => rejectMarketPayment(order.id)} className="rounded-lg border border-rose-400/40 px-3 py-2 text-xs text-rose-300">Не подтверждать</button></div>}
         </article>)}
+        <h3 className="font-semibold text-white">Обращения по обменам</h3>
+        {marketReports.length === 0 && <p className="text-sm text-slate-400">Жалоб по обменам пока нет.</p>}
+        {marketReports.map(report => <article key={report.id} className="rounded-xl border border-amber-400/20 bg-amber-400/[.04] p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-white">{report.category} · {report.status}</strong><span className="text-xs text-slate-500">{new Date(report.created_at).toLocaleString()}</span></div>
+          <p className="mt-1 break-all text-xs text-slate-500">Сделка: {report.deal_id} · Автор: {report.reporter_id}</p>
+          <p className="mt-2 whitespace-pre-wrap text-slate-300">{report.details}</p>
+        </article>)}
+        <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
       </section>
 
