@@ -28,7 +28,7 @@ const JPEG_QUALITY = 0.85;
  * an unsupported original format under a false image/jpeg MIME type.
  */
 export async function prepareDoctorImageFile(file: File): Promise<string> {
-  const knownImage = file.type.startsWith('image/') || /\\.(heic|heif|jpe?g|png|webp)$/i.test(file.name);
+  const knownImage = file.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name);
   if (!knownImage) throw new Error('Unsupported image format');
 
   const dataUrl = await readFileAsDataURL(file);
