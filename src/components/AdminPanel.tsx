@@ -16,6 +16,7 @@ export function AdminPanel() {
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [marketOrders, setMarketOrders] = useState<MarketplaceOrder[]>([]);
   const [marketReports, setMarketReports] = useState<any[]>([]);
+  const [reportNotes, setReportNotes] = useState<Record<string, string>>({});
   const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 9900, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
   const [settings, setSettings] = useState({
     phone: '', recipient: '', bank: '', instructions: 'После перевода укажите код заявки в комментарии.',
@@ -47,6 +48,20 @@ export function AdminPanel() {
       });
     } catch (error) {
       setNote(error instanceof Error ? error.message : 'Admin access denied');
+    }
+  };
+
+  const saveExchangeReport = async (reportId: string, status: string) => {
+    setBusy(true);
+    try {
+      const report = marketReports.find((item) => item.id === reportId);
+      await marketplaceService.updateExchangeReport(reportId, status, reportNotes[reportId] ?? report?.admin_note ?? '');
+      setNote('Ответ по обращению сохранён.');
+      await load();
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Не удалось сохранить ответ.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -255,6 +270,14 @@ export function AdminPanel() {
           <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-white">{report.category} · {report.status}</strong><span className="text-xs text-slate-500">{new Date(report.created_at).toLocaleString()}</span></div>
           <p className="mt-1 break-all text-xs text-slate-500">Сделка: {report.deal_id} · Автор: {report.reporter_id}</p>
           <p className="mt-2 whitespace-pre-wrap text-slate-300">{report.details}</p>
+          <textarea value={reportNotes[report.id] ?? report.admin_note ?? ''} onChange={(event) => setReportNotes((state) => ({ ...state, [report.id]: event.target.value }))} maxLength={3000} placeholder="Ответ администрации участнику" className="mt-3 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm text-white" />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <select value={report.status} onChange={(event) => void saveExchangeReport(report.id, event.target.value)} disabled={busy} className="rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-xs text-white">
+              <option value="open">Открыто</option><option value="in_review">На рассмотрении</option><option value="resolved">Решено</option>
+            </select>
+            <button disabled={busy} onClick={() => void saveExchangeReport(report.id, report.status)} className="rounded-lg bg-[#b18462] px-3 py-2 text-xs font-semibold text-black">Сохранить ответ</button>
+          </div>
+          {report.admin_note && <p className="mt-2 text-xs text-emerald-300">Последний ответ: {report.admin_note}</p>}
         </article>)}
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить обращения</button>
         <button disabled={busy} onClick={load} className="text-xs text-[#d8b783] underline">Обновить заказы Маркета</button>
