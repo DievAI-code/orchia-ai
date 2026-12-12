@@ -250,8 +250,12 @@ export const marketplaceService = {
     return data as string;
   },
   async listExchangeReports() {
-    const { data, error } = await db.from('marketplace_exchange_reports').select('id,deal_id,reporter_id,category,details,status,created_at').order('created_at', { ascending: false });
+    const { data, error } = await db.from('marketplace_exchange_reports').select('id,deal_id,reporter_id,category,details,status,admin_note,created_at').order('created_at', { ascending: false });
     if (error) throw error;
     return data ?? [];
+  },
+  async updateExchangeReport(reportId: string, status: string, adminNote: string) {
+    const { error } = await db.rpc('admin_update_marketplace_exchange_report', { p_report_id: reportId, p_status: status, p_admin_note: adminNote });
+    if (error) throw error;
   },
 };
