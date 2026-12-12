@@ -7,10 +7,12 @@ import { useTranslation } from '@/i18n';
 import { supabase } from '@/integrations/supabase/client';
 import { showError, showSuccess } from '@/utils/toast';
 import type { Database, Json } from '@/integrations/supabase/types';
-import { CalendarDays, Check, Edit3, Flower2, Globe2, History, Leaf, Link2, Loader2, Plus, Save, ShieldCheck, Sprout, X } from 'lucide-react';
+import { Activity, CalendarDays, Check, Edit3, Flower2, Globe2, History, Image as ImageIcon, Leaf, Link2, Loader2, Plus, Save, ShieldCheck, Sprout, X } from 'lucide-react';
 import type { OrchidPlant } from '@/components/OrchidCard';
 
 type PlantEvent = Database['public']['Tables']['plant_events']['Row'];
+type PlantPhoto = Database['public']['Tables']['plant_photos']['Row'];
+type PlantScan = Database['public']['Tables']['plant_scans']['Row'];
 type PassportDetails = {
   grex: string;
   parentage: string;
@@ -36,6 +38,8 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
   const ru = language === 'ru';
   const [details, setDetails] = useState<PassportDetails>(emptyPassport);
   const [events, setEvents] = useState<PlantEvent[]>([]);
+  const [photos, setPhotos] = useState<PlantPhoto[]>([]);
+  const [scans, setScans] = useState<PlantScan[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -52,28 +56,35 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
 
   const loadPassport = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('plant_events').select('*').eq('plant_id', plant.id).order('event_date', { ascending: false });
-    if (error) {
-      console.warn('[OrchiLife passport] load failed:', error.message);
+    const [eventsResult, photosResult, scansResult] = await Promise.all([
+      supabase.from('plant_events').select('*').eq('plant_id', plant.id).order('event_date', { ascending: false }),
+      supabase.from('plant_photos').select('*').eq('plant_id', plant.id).order('created_at', { ascending: false }),
+      supabase.from('plant_scans').select('*').eq('plant_id', plant.id).order('created_at', { ascending: false }),
+    ]);
+    if (eventsResult.error) {
+      console.warn('[OrchiLife passport] events load failed:', eventsResult.error.message);
       setEvents([]);
-      setLoading(false);
-      return;
+    } else {
+      const rows = (eventsResult.data || []) as PlantEvent[];
+      setEvents(rows.filter((row) => row.event_type !== 'passport_details'));
+      const saved = rows.find((row) => row.event_type === 'passport_details');
+      const metadata = saved?.metadata && typeof saved.metadata === 'object' && !Array.isArray(saved.metadata)
+        ? saved.metadata as Record<string, unknown> : {};
+      setDetails({
+        grex: typeof metadata.grex === 'string' ? metadata.grex : '',
+        parentage: typeof metadata.parentage === 'string' ? metadata.parentage : '',
+        breeder: typeof metadata.breeder === 'string' ? metadata.breeder : '',
+        originType: typeof metadata.originType === 'string' ? metadata.originType : 'unknown',
+        originCountry: typeof metadata.originCountry === 'string' ? metadata.originCountry : '',
+        originDetails: typeof metadata.originDetails === 'string' ? metadata.originDetails : '',
+        sourceUrl: typeof metadata.sourceUrl === 'string' ? metadata.sourceUrl : '',
+        provenance: metadata.provenance === 'source_linked' || metadata.provenance === 'unknown' ? metadata.provenance : 'owner_reported',
+      });
     }
-    const rows = (data || []) as PlantEvent[];
-    setEvents(rows.filter((row) => row.event_type !== 'passport_details'));
-    const saved = rows.find((row) => row.event_type === 'passport_details');
-    const metadata = saved?.metadata && typeof saved.metadata === 'object' && !Array.isArray(saved.metadata)
-      ? saved.metadata as Record<string, unknown> : {};
-    setDetails({
-      grex: typeof metadata.grex === 'string' ? metadata.grex : '',
-      parentage: typeof metadata.parentage === 'string' ? metadata.parentage : '',
-      breeder: typeof metadata.breeder === 'string' ? metadata.breeder : '',
-      originType: typeof metadata.originType === 'string' ? metadata.originType : 'unknown',
-      originCountry: typeof metadata.originCountry === 'string' ? metadata.originCountry : '',
-      originDetails: typeof metadata.originDetails === 'string' ? metadata.originDetails : '',
-      sourceUrl: typeof metadata.sourceUrl === 'string' ? metadata.sourceUrl : '',
-      provenance: metadata.provenance === 'source_linked' || metadata.provenance === 'unknown' ? metadata.provenance : 'owner_reported',
-    });
+    if (photosResult.error) console.warn('[OrchiLife passport] photos load failed:', photosResult.error.message);
+    if (scansResult.error) console.warn('[OrchiLife passport] scans load failed:', scansResult.error.message);
+    setPhotos((photosResult.data || []) as PlantPhoto[]);
+    setScans((scansResult.data || []) as PlantScan[]);
     setLoading(false);
   }, [plant.id]);
 
@@ -143,6 +154,36 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
     } catch (error) {
       console.error('[OrchiLife passport] event sharing update failed:', error);
       showError(ru ? 'Не удалось изменить настройки передачи события.' : 'Could not update event-sharing settings.');
+    }
+  };
+
+  const togglePhotoSharing = async (photo: PlantPhoto, enabled: boolean) => {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('authentication_required');
+      const { error } = await supabase.from('plant_photos')
+        .update({ share_with_next_owner: enabled })
+        .eq('id', photo.id).eq('plant_id', plant.id).eq('user_id', user.id);
+      if (error) throw error;
+      setPhotos(current => current.map(item => item.id === photo.id ? { ...item, share_with_next_owner: enabled } : item));
+    } catch (error) {
+      console.error('[OrchiLife passport] photo sharing update failed:', error);
+      showError(ru ? 'Не удалось изменить передачу фотографии.' : 'Could not update photo-sharing settings.');
+    }
+  };
+
+  const toggleScanSharing = async (scan: PlantScan, enabled: boolean) => {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('authentication_required');
+      const { error } = await supabase.from('plant_scans')
+        .update({ share_with_next_owner: enabled })
+        .eq('id', scan.id).eq('plant_id', plant.id).eq('user_id', user.id);
+      if (error) throw error;
+      setScans(current => current.map(item => item.id === scan.id ? { ...item, share_with_next_owner: enabled } : item));
+    } catch (error) {
+      console.error('[OrchiLife passport] scan sharing update failed:', error);
+      showError(ru ? 'Не удалось изменить передачу AI-диагностики.' : 'Could not update scan-sharing settings.');
     }
   };
 
@@ -219,6 +260,19 @@ export const PlantPassport: React.FC<PlantPassportProps> = ({ plant }) => {
         </div>}
         {loading ? <div className="flex items-center gap-2 py-4 text-sm text-[#bdcbbf]"><Loader2 className="h-4 w-4 animate-spin" />{tr('Загружаем историю…', 'Loading timeline…')}</div> : events.length ? <ol className="space-y-3">{events.map(event => <li key={event.id} className="relative flex gap-3 rounded-xl border border-white/10 bg-white/[.025] p-3"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#d8b783]/20 bg-[#d8b783]/[.07] text-[#d8b783]"><Sprout className="h-4 w-4" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium text-[#f5efdf]">{event.event_type === 'ownership_transfer' ? label(event.event_type) : (event.title || label(event.event_type))}</p><time className="text-[10px] text-[#9fb1a4]">{dateLabel(event.event_date)}</time></div>{event.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#bdcbbf]">{event.description}</p>}<p className="mt-1 text-[10px] uppercase tracking-wider text-[#d8b783]">{label(event.event_type)}</p>{event.event_type !== 'ownership_transfer' && <label className="mt-2 inline-flex items-center gap-2 text-[10px] leading-4 text-[#9fb1a4]"><input type="checkbox" checked={Boolean(event.share_with_next_owner)} onChange={(e) => void toggleEventSharing(event, e.target.checked)} className="accent-[#d8b783]" />{tr('Передать это событие следующему владельцу', 'Share this event with the next owner')}</label>}</div></li>)}</ol> : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-[#9fb1a4]">{tr('История пока пуста. Добавьте первое цветение, пересадку или другое важное событие.', 'The timeline is empty. Add the first bloom, repotting or another milestone.')}</p>}
       </div>
+      <section className="border-t border-white/10 pt-4">
+        <div className="mb-3 flex items-center gap-2"><ImageIcon className="h-4 w-4 text-[#d8b783]" /><span className="text-sm font-semibold text-[#f5efdf]">{tr('Фотографии и AI-диагностики', 'Photos and AI diagnoses')}</span></div>
+        <p className="mb-4 text-[11px] leading-5 text-[#9fb1a4]">{tr('Каждую фотографию и полный отчёт AI можно передавать отдельно. По умолчанию всё закрыто.', 'Each photo and the full AI report can be shared separately. Everything is private by default.')}</p>
+        {photos.length > 0 && <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/[.025]">
+          <img src={photo.image_url} alt={photo.caption || tr('Фото растения', 'Plant photo')} loading="lazy" className="h-28 w-full object-cover" />
+          <div className="space-y-2 p-2.5"><p className="truncate text-xs text-[#e9e1d1]">{photo.caption || dateLabel(photo.taken_at || photo.created_at)}</p><label className="flex items-start gap-2 text-[10px] leading-4 text-[#9fb1a4]"><input type="checkbox" checked={Boolean(photo.share_with_next_owner)} onChange={e => void togglePhotoSharing(photo, e.target.checked)} className="mt-0.5 accent-[#d8b783]" />{tr('Передать фото', 'Share photo')}</label></div>
+        </article>)}</div>}
+        {scans.length > 0 && <div className="space-y-2">{scans.map(scan => <article key={scan.id} className="flex gap-3 rounded-xl border border-white/10 bg-white/[.025] p-3">
+          <img src={scan.image_url} alt={tr('Фото AI-диагностики', 'AI diagnosis photo')} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+          <div className="min-w-0 flex-1"><div className="flex items-center gap-2 text-[#d8b783]"><Activity className="h-3.5 w-3.5" /><span className="text-xs font-medium">{scan.scan_type}</span>{scan.health_score !== null && <Badge variant="outline" className="border-white/10 text-[10px] text-[#bdcbbf]">{scan.health_score}/100</Badge>}</div><p className="mt-1 text-[10px] text-[#9fb1a4]">{dateLabel(scan.created_at)}{scan.risk_level ? ' · ' + scan.risk_level : ''}</p><label className="mt-2 inline-flex items-start gap-2 text-[10px] leading-4 text-[#9fb1a4]"><input type="checkbox" checked={Boolean(scan.share_with_next_owner)} onChange={e => void toggleScanSharing(scan, e.target.checked)} className="mt-0.5 accent-[#d8b783]" />{tr('Передать фото и полный отчёт AI', 'Share image and full AI report')}</label></div>
+        </article>)}</div>}
+        {photos.length === 0 && scans.length === 0 && <p className="rounded-xl border border-dashed border-white/15 p-3 text-xs text-[#9fb1a4]">{tr('Фото и диагностики появятся здесь после сохранения в истории растения.', 'Photos and diagnoses will appear here once saved to the plant history.')}</p>}
+      </section>
       <p className="flex items-start gap-2 text-[10px] leading-5 text-[#8fa294]"><Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tr('Паспорт передаётся новому владельцу после подтверждённой сделки. История передаётся только для событий, которые владелец отметил как доступные следующему владельцу.', 'The passport transfers after a confirmed deal. Only timeline events explicitly shared by the current owner are included.')}</p>
     </section>
   );

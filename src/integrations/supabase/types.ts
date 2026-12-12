@@ -413,6 +413,7 @@ export type Database = {
           image_url: string
           plant_id: string
           taken_at: string | null
+          share_with_next_owner: boolean
           user_id: string
         }
         Insert: {
@@ -422,6 +423,7 @@ export type Database = {
           image_url: string
           plant_id: string
           taken_at?: string | null
+          share_with_next_owner?: boolean
           user_id: string
         }
         Update: {
@@ -431,6 +433,7 @@ export type Database = {
           image_url?: string
           plant_id?: string
           taken_at?: string | null
+          share_with_next_owner?: boolean
           user_id?: string
         }
         Relationships: [
@@ -455,6 +458,7 @@ export type Database = {
           risk_level: string | null
           scan_type: string
           status: string | null
+          share_with_next_owner: boolean
           user_id: string
         }
         Insert: {
@@ -468,6 +472,7 @@ export type Database = {
           risk_level?: string | null
           scan_type: string
           status?: string | null
+          share_with_next_owner?: boolean
           user_id: string
         }
         Update: {
@@ -481,6 +486,7 @@ export type Database = {
           risk_level?: string | null
           scan_type?: string
           status?: string | null
+          share_with_next_owner?: boolean
           user_id?: string
         }
         Relationships: [
