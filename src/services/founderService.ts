@@ -64,7 +64,7 @@ export const founderService = {
   /** Server-authoritative "am I the founder" check. Route guard + gate. */
 
   async getRole(): Promise<{ role: 'owner' | 'administrator' | 'moderator' | 'user'; isOwner: boolean }> {
-    const { data, error } = await supabase.rpc('admin_role_status');
+    const { data, error } = await (supabase as any).rpc('admin_role_status');
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
     const role = row?.role;
@@ -137,11 +137,11 @@ export const founderService = {
 
 
   async assignRole(userId: string, role: 'administrator' | 'moderator' | null): Promise<void> {
-    const { error } = await supabase.rpc('admin_assign_role', { p_user_id: userId, p_role: role });
+    const { error } = await (supabase as any).rpc('admin_assign_role', { p_user_id: userId, p_role: role });
     if (error) throw error;
   },
   async listRoleAssignments(): Promise<Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>> {
-    const { data, error } = await supabase.rpc('admin_list_role_assignments');
+    const { data, error } = await (supabase as any).rpc('admin_list_role_assignments');
     if (error) throw error;
     return (data ?? []) as Array<{ user_id: string; email: string | null; role: string; assigned_at: string }>;
   },
