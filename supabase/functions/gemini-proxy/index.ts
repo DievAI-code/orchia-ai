@@ -471,7 +471,7 @@ serve(async (req: Request) => {
       };
 
       let scanText: string | null = null;
-      let taxonomyReferences: JsonRecord[] = [];
+      const taxonomyReferences: JsonRecord[] = [];
       if (gate.is_orchid) {
         const diagnostic = { ...parsed };
         delete diagnostic.is_orchid;
