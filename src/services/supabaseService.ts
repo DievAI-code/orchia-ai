@@ -202,6 +202,87 @@ export const supabaseService = {
   },
 
   /**
+   * Save a standalone botanical identification. Only unlinked quick scans are
+   * subject to the five-item rolling history; plant-linked records stay with
+   * the plant passport and are never pruned by this method.
+   */
+  async saveScannerResult(scan: {
+    plant_id?: string | null;
+    image_url?: string | null;
+    scan_result: unknown;
+  }): Promise<PlantScanRow | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+
+    const { data, error } = await supabase
+      .from('plant_scans')
+      .insert({
+        user_id: user.id,
+        plant_id: scan.plant_id || null,
+        image_url: scan.image_url || null,
+        scan_type: 'ai_scanner',
+        health_score: null,
+        status: 'identified',
+        analysis: null,
+        recommendations: null,
+        risk_level: null,
+        scan_result: scan.scan_result as Json,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+
+    // Keep five newest standalone scans. Never prune plant-linked records.
+    if (!scan.plant_id) {
+      const { data: oldRows, error: listError } = await supabase
+        .from('plant_scans')
+        .select('id,image_url')
+        .eq('user_id', user.id)
+        .eq('scan_type', 'ai_scanner')
+        .is('plant_id', null)
+        .order('created_at', { ascending: false })
+        .range(5, 200);
+      if (listError) throw listError;
+      const ids = (oldRows ?? []).map((row) => row.id);
+      const paths = (oldRows ?? []).map((row) => row.image_url)
+        .filter((path): path is string => !!path && !path.startsWith('http://') && !path.startsWith('https://'));
+      if (ids.length) {
+        const { error: deleteError } = await supabase
+          .from('plant_scans')
+          .delete()
+          .in('id', ids)
+          .eq('user_id', user.id);
+        if (deleteError) throw deleteError;
+      }
+      if (paths.length) {
+        const { error: storageError } = await supabase.storage.from('ai-scan-history').remove(paths);
+        if (storageError) console.warn('[OrchiLife] Old scanner photo cleanup failed', storageError);
+      }
+    }
+    return data;
+  },
+
+  /** Load the five newest standalone Scanner identifications for this user. */
+  async getScannerHistory(): Promise<PlantScanRow[]> {
+    const user = await this.getCurrentUser();
+    if (!user) return [];
+    const { data, error } = await supabase
+      .from('plant_scans')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('scan_type', 'ai_scanner')
+      .is('plant_id', null)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    if (error) throw error;
+    return Promise.all((data ?? []).map(async (row) => {
+      if (!row.image_url || row.image_url.startsWith('http://') || row.image_url.startsWith('https://')) return row;
+      const { data: signed } = await supabase.storage.from('ai-scan-history').createSignedUrl(row.image_url, 60 * 60);
+      return { ...row, image_url: signed?.signedUrl ?? null };
+    }));
+  },
+
+  /**
    * Save AI chat messages
    */
   async saveChatMessage(message: {
