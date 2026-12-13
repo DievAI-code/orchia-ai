@@ -83,6 +83,8 @@ export interface OrchidIdentificationResult {
   uncertainty?: string;
   visual_features: string[];
   notes: string[];
+  /** Source matches returned by the authenticated Scanner proxy. */
+  reference_sources?: OrchidTaxonomyReference[];
 }
 
 export interface OrchidVisualObservations {
@@ -203,6 +205,8 @@ export interface OrchidTaxonomyReference {
   confidence?: number;
   taxonomic_status?: string;
   common_name?: string;
+  /** "matched" is an exact taxonomic source match; RHS links are search-only. */
+  verification_status?: 'matched' | 'search_link_only';
 }
 
 export interface OrchidScanResult {
