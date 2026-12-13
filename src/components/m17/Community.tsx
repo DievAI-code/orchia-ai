@@ -167,11 +167,9 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
   };
 
   const handleShare = async (post: CommunityPost) => {
-    const nickname = post.author?.nickname;
-    if (!nickname) return;
+    const author = post.author;
+    if (!author) return;
     try {
-      const author = post.author;
-      if (!author) return;
       await navigator.clipboard.writeText(`${window.location.origin}${getPublicProfilePath(author)}`);
       flash('ok', t('community.linkCopied'));
     } catch {
