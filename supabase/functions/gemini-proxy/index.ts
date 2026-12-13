@@ -940,15 +940,82 @@ serve(async (req: Request) => {
       );
     }
 
-    const outputText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    
+    const outputText = isJsonRecord(data)
+      && Array.isArray(data.candidates)
+      && isJsonRecord(data.candidates[0])
+      && isJsonRecord(data.candidates[0].content)
+      && Array.isArray(data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts.map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '').join('')
+      : '';
+
+    let responseText = outputText;
+    if (action === 'identify' && outputText.trim()) {
+      try {
+        const identification = JSON.parse(outputText) as JsonRecord;
+        const genus = typeof identification.genus === 'string' ? identification.genus.trim() : '';
+        const species = typeof identification.species === 'string' ? identification.species.trim() : '';
+        const taxonName = [genus, species].filter(Boolean).join(' ');
+        const references: JsonRecord[] = [];
+        const fetchJson = async (url: string): Promise<unknown> => {
+          try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(1800) });
+            return response.ok ? await response.json() : null;
+          } catch { return null; }
+        };
+        if (taxonName && /^[A-Z][A-Za-z-]+(?:\\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
+          const [gbif, powo] = await Promise.all([
+            fetchJson('https://api.gbif.org/v1/species/match?name=' + encodeURIComponent(taxonName) + '&strict=true'),
+            fetchJson('https://powo.science.kew.org/api/2/search?q=' + encodeURIComponent(taxonName) + '&perPage=5'),
+          ]);
+          if (isJsonRecord(gbif) && gbif.family === 'Orchidaceae'
+              && typeof gbif.scientificName === 'string'
+              && typeof gbif.confidence === 'number' && gbif.confidence >= 80) {
+            const key = typeof gbif.acceptedUsageKey === 'number' ? gbif.acceptedUsageKey : gbif.usageKey;
+            references.push({
+              source: 'GBIF',
+              url: typeof key === 'number' ? 'https://www.gbif.org/species/' + key : 'https://www.gbif.org/species/search?q=' + encodeURIComponent(taxonName),
+              scientific_name: gbif.scientificName,
+              rank: typeof gbif.rank === 'string' ? gbif.rank : undefined,
+              confidence: gbif.confidence,
+              verification_status: 'matched',
+            });
+          }
+          const results = Array.isArray(powo) ? powo : isJsonRecord(powo) && Array.isArray(powo.results) ? powo.results : [];
+          const exact = results.find((item) => isJsonRecord(item) && typeof item.name === 'string' && item.name.toLowerCase() === taxonName.toLowerCase());
+          if (isJsonRecord(exact) && typeof exact.name === 'string') {
+            references.push({
+              source: 'Plants of the World Online (Kew)',
+              url: 'https://powo.science.kew.org/search?q=' + encodeURIComponent(taxonName),
+              scientific_name: exact.name,
+              rank: typeof exact.rank === 'string' ? exact.rank : undefined,
+              taxonomic_status: typeof exact.taxonomicStatus === 'string' ? exact.taxonomicStatus : undefined,
+              verification_status: 'matched',
+            });
+          }
+        }
+        const grex = typeof identification.grex === 'string' ? identification.grex.trim() : '';
+        if (grex) {
+          references.push({
+            source: 'RHS International Orchid Register',
+            url: 'https://apps.rhs.org.uk/horticulturaldatabase/orchidregister/orchidresults.asp',
+            scientific_name: grex,
+            verification_status: 'search_link_only',
+          });
+        }
+        identification.reference_sources = references.slice(0, 3);
+        responseText = JSON.stringify(identification);
+      } catch {
+        // Preserve the model response if structured identification JSON is malformed.
+      }
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         provider: 'gemini',
         model,
         latency_ms,
-        text: outputText,
+        text: responseText,
       }),
       { headers: buildCorsHeaders() }
     );
