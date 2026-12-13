@@ -789,11 +789,29 @@ export default function Index() {
       else showError(info.message || t('error.analysis'));
     } finally { setScannerLoading(false); }
   };
-  const handleAddScannerResultToCollection = () => {
-    if (!scannerResult || scannerResult.is_orchid === false || !scannerImage || !scannerImage.startsWith('data:')) return;
+  const handleAddScannerResultToCollection = async () => {
+    if (!scannerResult || scannerResult.is_orchid === false || !scannerImage) return;
+    let imageData = scannerImage;
+    if (!imageData.startsWith('data:')) {
+      try {
+        const response = await fetch(imageData);
+        if (!response.ok) throw new Error('scanner_history_image_unavailable');
+        const blob = await response.blob();
+        imageData = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => reject(new Error('scanner_history_image_read_failed'));
+          reader.readAsDataURL(blob);
+        });
+        if (!imageData.startsWith('data:')) throw new Error('scanner_history_image_conversion_failed');
+      } catch {
+        showError(language === 'ru' ? 'Не удалось подготовить фотографию из истории. Обновите историю и повторите.' : 'Could not prepare the photo from history. Refresh the history and try again.');
+        return;
+      }
+    }
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
-    setAddImage(scannerImage);
+    setAddImage(imageData);
     setAddScannerResult(scannerResult);
     setAddInfo((value) => ({ ...value, name: scientificName || (language === 'ru' ? 'Моя орхидея' : 'My orchid'), species: scientificName, genus: scannerResult.genus || '', variety: namedRank }));
     setAddDetected({ genus: scannerResult.genus || '', species: scannerResult.species || '', variety: namedRank, confidence: scannerResult.confidence, uncertainty: scannerResult.uncertainty });
@@ -2431,7 +2449,7 @@ export default function Index() {
                       {!!scannerResult.reference_sources?.length && <ul className="space-y-1">{scannerResult.reference_sources.map((source, index) => <li key={source.source + index}><a className="text-xs text-orchia-turquoise underline" href={source.url} target="_blank" rel="noreferrer">{source.source}: {source.verification_status === 'matched' ? (language === 'ru' ? 'совпадение найдено' : 'exact match found') : (language === 'ru' ? 'открыть поиск' : 'open search')}</a></li>)}</ul>}
                       <p className="text-[11px] text-slate-500">{language === 'ru' ? 'Это ссылки на поиск в справочниках, а не подтверждение конкретного культивара. Результат сверки нужно проверить на сайте источника.' : 'These are reference search links, not proof of a specific cultivar. Verify the match on the source website.'}</p>
                     </div>
-                    <Button onClick={handleAddScannerResultToCollection} disabled={scannerResult.is_orchid === false || !scannerImage?.startsWith('data:')} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? (scannerImage?.startsWith('data:') ? 'Добавить в коллекцию' : 'Чтобы добавить, загрузите фото повторно') : (scannerImage?.startsWith('data:') ? 'Add to collection' : 'Upload the photo again to add this orchid')}</Button>
+                    <Button onClick={handleAddScannerResultToCollection} disabled={scannerResult.is_orchid === false || !scannerImage || (!scannerImage.startsWith('data:') && !scannerCurrentRecordId)} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? 'Добавить в коллекцию' : 'Add to collection'}</Button>
                   </> : <p className="text-sm text-slate-500 py-8 text-center">{language === 'ru' ? 'Загрузите фото и запустите распознавание.' : 'Upload a photo and start identification.'}</p>}
                 </section>
               </div>
