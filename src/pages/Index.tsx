@@ -652,9 +652,7 @@ export default function Index() {
       }
       setAddFromScannerScanId(null);
       setPlants((prev) => [toOrchidPlant(created), ...prev]);
-      setAddFromScannerScanId(null);
-      setAddFromScannerScanId(null);
-                       setShowAddWizard(false);
+      setShowAddWizard(false);
       setAddStep(1);
       setAddImage(null);
       setAddInfo({ name: '', species: '', variety: '', genus: '', acquired: '', location: '', potSize: '', substrate: '', notes: '' });
@@ -781,8 +779,7 @@ export default function Index() {
     setAddImage(scannerImage);
     setAddInfo((value) => ({ ...value, name: scientificName || (language === 'ru' ? 'Моя орхидея' : 'My orchid'), species: scientificName, genus: scannerResult.genus || '', variety: namedRank }));
     setAddDetected({ genus: scannerResult.genus || '', species: scannerResult.species || '', variety: namedRank, confidence: scannerResult.confidence, uncertainty: scannerResult.uncertainty });
-    setAddFromScannerScanId(null);
-                       setShowAddWizard(true);
+    setShowAddWizard(true);
     setAddFromScannerScanId(scannerCurrentRecordId);
     setAddStep(1);
   };
