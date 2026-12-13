@@ -30,6 +30,7 @@ export function PeopleList() {
   const [followStates, setFollowStates] = useState<Record<string, { isFollowing: boolean }>>({});
   const [friendStates, setFriendStates] = useState<Record<string, FriendState>>({});
   const [friendBusyId, setFriendBusyId] = useState<string | null>(null);
+  const [viewFilter, setViewFilter] = useState<'all' | 'friends' | 'requests'>('all');
 
   const loadProfiles = useMemo(() => async () => {
     setLoading(true);
@@ -81,15 +82,19 @@ export function PeopleList() {
   }, [loadProfiles]);
 
   const filtered = useMemo(() => {
-    if (!searchQuery.trim()) return profiles;
     const q = searchQuery.toLowerCase().trim();
     return profiles.filter((p) => {
       const display = (p.name || '').toLowerCase();
       const nick = (p.nickname || '').toLowerCase();
       const bio = (p.bio || '').toLowerCase();
-      return display.includes(q) || nick.includes(q) || bio.includes(q);
+      const matchesSearch = !q || display.includes(q) || nick.includes(q) || bio.includes(q);
+      const state = friendStates[p.id] ?? 'none';
+      const matchesFilter = viewFilter === 'all'
+        || (viewFilter === 'friends' && state === 'friends')
+        || (viewFilter === 'requests' && (state === 'received' || state === 'sent'));
+      return matchesSearch && matchesFilter;
     });
-  }, [profiles, searchQuery]);
+  }, [profiles, searchQuery, friendStates, viewFilter]);
 
   const handleMessage = async (profileId: string) => {
     if (!user) return;
@@ -168,6 +173,14 @@ export function PeopleList() {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 rounded-2xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-sm h-11"
         />
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? 'Фильтр пользователей' : 'People filter'}>
+        {(['all', 'friends', 'requests'] as const).map((filter) => (
+          <Button key={filter} size="sm" variant={viewFilter === filter ? 'default' : 'outline'} onClick={() => setViewFilter(filter)} className="rounded-full text-xs">
+            {filter === 'all' ? (ru ? 'Все люди' : 'Everyone') : filter === 'friends' ? (ru ? 'Мои друзья' : 'My friends') : (ru ? 'Запросы' : 'Requests')}
+          </Button>
+        ))}
       </div>
 
       {/* Results count */}
