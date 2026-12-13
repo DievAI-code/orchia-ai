@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const client = fs.readFileSync('src/services/ai/geminiProvider.ts', 'utf8');
 const router = fs.readFileSync('src/services/ai/aiRouter.ts', 'utf8');
+const aiTypes = fs.readFileSync('src/services/ai/types.ts', 'utf8');
 const proxy = fs.readFileSync('supabase/functions/gemini-proxy/index.ts', 'utf8');
 
 const clientCalls = [...client.matchAll(/this\.callProxy\(\{\s*action:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
@@ -60,7 +61,7 @@ assert.ok(proxy.includes('https://api.gbif.org/v1/species/match'), 'AI Scanner m
 assert.ok(proxy.includes('https://powo.science.kew.org/api/2/search'), 'AI Scanner must query Kew Plants of the World Online.');
 assert.ok(proxy.includes('identification.reference_sources = references.slice(0, 3)'), 'AI Scanner source matches must be returned with the identification.');
 assert.ok(proxy.includes('verification_status: \'search_link_only\''), 'RHS Grex links must not be presented as verified matches.');
-assert.ok(client.includes('reference_sources?: OrchidTaxonomyReference[]'), 'AI Scanner type must preserve source references.');
+assert.ok(aiTypes.includes('reference_sources?: OrchidTaxonomyReference[]'), 'AI Scanner type must preserve source references.');
 assert.ok(app.includes('scannerResult.reference_sources') && app.includes("activeTab === 'identify'"), 'AI Scanner screen must render its source references separately from AI Doctor.');
 assert.ok(app.includes('handleAddScannerResultToCollection'), 'Scanner result must be reusable in the Add to Collection flow.');
 assert.ok(client.includes('AI Doctor must NOT identify genus, species, hybrid, Grex, cultivar'), 'AI Doctor prompt must explicitly exclude botanical identification.');
