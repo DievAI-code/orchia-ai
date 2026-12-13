@@ -639,8 +639,8 @@ export default function Index() {
         genus: addInfo.genus.trim() || null,
         acquired_at: addInfo.acquired || null,
         cover_image_url: addImage || null,
-        health_score: addDetected?.health_score ?? 75,
-        health_status: addDetected?.health_status ?? 'healthy',
+        health_score: addDetected?.health_score ?? null,
+        health_status: addDetected?.health_status ?? 'unknown',
         bloom_status: 'resting',
         notes:
           [addInfo.location, addInfo.potSize, addInfo.substrate, addInfo.notes].filter(Boolean).join(' · ') || null,
