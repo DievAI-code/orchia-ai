@@ -63,10 +63,12 @@ export function PeopleList() {
           states[p.id] = { isFollowing: !!fs.isFollowing };
           friends[p.id] = friendState;
         } catch {
-          states[p.id] = { isFollowing: false };\n          friends[p.id] = 'none';
+          states[p.id] = { isFollowing: false };
+          friends[p.id] = 'none';
         }
       }
-      setFollowStates(states);\n      setFriendStates(friends);
+      setFollowStates(states);
+      setFriendStates(friends);
     } catch (e) {
       console.error('[ORCHIA] people load error', e);
     } finally {
