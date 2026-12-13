@@ -350,7 +350,7 @@ serve(async (req: Request) => {
       };
 
       const unifiedPrompt = [
-        'You are the lead orchid diagnostician conducting a four-specialist consultation in ONE visual examination.',
+        'You are the lead orchid health diagnostician conducting a three-specialist consultation in ONE visual examination.',
         'Apply three independent health-focused perspectives internally, then reconcile them: (1) visual examiner records only visible plant traits and symptoms; (2) plant pathologist evaluates diseases, pests and physiological stress with evidence for and against; (3) orchid cultivation specialist proposes safe care and recovery actions. Botanical identification is handled only by AI Scanner.',
         'Do not pretend separate AI systems or external databases were called. This is one coordinated expert assessment.',
         'ORCHID GATE: set is_orchid=false ONLY when the visible subject is clearly not an orchid or no plant is visible. Leaves without flowers can still be an orchid. If uncertain but compatible with Orchidaceae, continue with is_orchid=true and state uncertainty.',
@@ -358,13 +358,13 @@ serve(async (req: Request) => {
         'VISUAL EVIDENCE: list concrete observations from the image. Never infer unseen roots, undersides, pests or symptoms. Distinguish observation from interpretation.',
         'DIAGNOSIS: for each possible cause include likelihood and evidence for/against. Do not diagnose from colour alone. If evidence is insufficient, say what additional photo or care details are needed.',
         'CARE: give safe proportionate actions. Do not prescribe pesticides/fungicides, aggressive treatment, repotting or watering changes without evidence.',
-        'CONFIDENCE: provide 0-100 only for identification confidence, based on visible diagnostic features. Do not fabricate a plant health score or numerical certainty for disease.',
+        'GATE CONFIDENCE: provide 0-100 only for the decision that the visible plant is an orchid. Do not use this value as species confidence, health score or disease certainty.',
         'FULL DIAGNOSTIC INSTRUCTIONS AND REQUIRED FIELD SCHEMA:',
         diagnosticInstructions,
         'REQUIRED RESPONSE LANGUAGE: ' + requestedLanguage.toUpperCase() + ' ONLY for every human-readable value. Preserve Latin scientific names. Keep JSON keys and enum values unchanged.',
         'OUTPUT CONTRACT: exactly one valid JSON object, no Markdown fences and no prose.',
         'Root fields: is_orchid (boolean), confidence (number 0-100), reason (string).',
-        'When is_orchid=true, include all requested diagnostic fields at the SAME ROOT level, especially identification, analysis, color, flower_characteristics, watering_recommendation, light_recommendation, humidity_recommendation, temperature_recommendation. Do not nest the whole result under diagnosis/result.',
+        'When is_orchid=true, include the requested health diagnostic fields at the SAME ROOT level. Keep the compatibility identification object empty and unknown; do not make botanical claims. Do not nest the whole result under diagnosis/result.',
         'If a field cannot be established from the image, explain the limitation and request the relevant view rather than inventing a value.',
       ].join('\n');
 
@@ -498,10 +498,8 @@ serve(async (req: Request) => {
         };
         scanText = JSON.stringify(diagnostic);
       }
-      }
 
-      console.log('[orchid-scan] mode=single-request-four-perspectives model=' + selectedModel);
-      console.log('[orchid-scan] live_taxonomy_sources=' + taxonomyReferences.map((source) => String(source.source)).join(','));
+      console.log('[orchid-scan] mode=single-request-three-perspectives model=' + selectedModel);
       console.log('[orchid-scan] gate_parse_ok=true is_orchid=' + gate.is_orchid + ' diagnostic_present=' + Boolean(scanText));
       return new Response(JSON.stringify({
         success: true,
