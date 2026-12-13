@@ -2568,6 +2568,19 @@ export default function Index() {
                               {t('doctor.confidence', { percent: confidencePercent(doctorResult.identification.confidence) })}
                             </div>
                           )}
+                          {doctorResult.identification.taxonomic_rank && doctorResult.identification.taxonomic_rank !== 'unknown' ? (
+                            <div className="text-[11px] text-slate-500">
+                              {language === 'ru' ? 'Уровень определения: ' : 'Identification level: '}
+                              {({
+                                genus: language === 'ru' ? 'род' : 'genus',
+                                species: language === 'ru' ? 'вид' : 'species',
+                                hybrid: language === 'ru' ? 'гибрид' : 'hybrid',
+                                grex: 'grex',
+                                cultivar: language === 'ru' ? 'культивар' : 'cultivar',
+                                variety: language === 'ru' ? 'разновидность' : 'variety',
+                              } as Record<string, string>)[doctorResult.identification.taxonomic_rank] || doctorResult.identification.taxonomic_rank}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
 
