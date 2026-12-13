@@ -169,7 +169,7 @@ export const Explore: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {filteredPlants.map((pl) => {
                   const owner = profiles.find((x) => x.id === pl.owner_id);
-                  const ownerPath = owner ? getPublicProfilePath(owner) : null;
+                  const ownerPath = getPublicProfilePath(owner ?? { id: pl.owner_id, nickname: null });
                   return (
                     <div key={pl.id} className="orch-glass rounded-3xl overflow-hidden">
                       <div className="aspect-square bg-slate-800/40">
