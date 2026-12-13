@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BellOff, BellRing, Check } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,8 @@ import { socialService, SocialNotification } from '@/services/socialService';
  * results, community replies) are produced by the backend.
  */
 export const NotificationsScreen: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const navigate = useNavigate();
   const [items, setItems] = useState<SocialNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -20,7 +22,7 @@ export const NotificationsScreen: React.FC = () => {
   useEffect(() => { load(); }, []);
   const unread = items.filter((n) => !n.read_at).length;
   const mark = async (id: string) => { await socialService.markNotificationRead(id); setItems((xs) => xs.map((n) => n.id === id ? { ...n, read_at: new Date().toISOString() } : n)); };
-  const label = (n: SocialNotification) => t(`notif.type.${n.type}`);
+  const label = (n: SocialNotification) => n.type === 'friend_request'\n    ? (language === 'ru' ? 'Новый запрос на добавление в друзья' : 'New friend request')\n    : t(`notif.type.${n.type}`);
 
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300 max-w-2xl">
@@ -45,7 +47,7 @@ export const NotificationsScreen: React.FC = () => {
         <Badge className="bg-orchia-soft text-orchia-purple border-orchia-lilac/30 text-[10px] px-3 py-1">
           {t('notif.emptyTitle')}
         </Badge>
-      </div> : <div className="space-y-2">{items.map((n) => <button key={n.id} onClick={() => !n.read_at && mark(n.id)} className={`w-full text-left orch-glass rounded-2xl p-4 text-sm ${n.read_at ? 'opacity-60' : ''}`}>{label(n)}<span className="block text-[11px] text-slate-500 mt-1">{new Date(n.created_at).toLocaleString()}</span></button>)}</div>}
+      </div> : <div className="space-y-2">{items.map((n) => <button key={n.id} onClick={async () => { if (!n.read_at) await mark(n.id); if (n.type === 'friend_request') navigate('/people'); }} className={`w-full text-left orch-glass rounded-2xl p-4 text-sm ${n.read_at ? 'opacity-60' : ''}`}>{label(n)}<span className="block text-[11px] text-slate-500 mt-1">{new Date(n.created_at).toLocaleString()}</span></button>)}</div>}
     </div>
   );
 };
