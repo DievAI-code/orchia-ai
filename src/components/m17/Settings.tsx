@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, ChevronRight, Database, Download, Flower2, Globe, Palette, Settings as SettingsIcon, Shield, Sun, Moon, Trash2, X } from 'lucide-react';
+import { Bell, ChevronRight, Database, Download, Flower2, Globe, Palette, Settings as SettingsIcon, Shield, Sun, Moon, Trash2, X, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useTranslation } from '@/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { supabase } from '@/integrations/supabase/client';
 import { showError, showSuccess } from '@/utils/toast';
 
-type Section = 'language' | 'appearance' | 'notifications' | 'privacy' | 'data';
+type Section = 'language' | 'appearance' | 'welcome' | 'notifications' | 'privacy' | 'data';
 type Preferences = { theme: 'light' | 'dark'; watering: boolean; doctor: boolean; community: boolean; analytics: boolean };
 const STORAGE_KEY = 'orchia-settings';
 const defaults: Preferences = { theme: 'dark', watering: true, doctor: true, community: true, analytics: false };
@@ -20,15 +20,44 @@ export const Settings: React.FC<{ onCollectionDeleted?: () => void }> = ({ onCol
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
+  const [welcomeNameMode, setWelcomeNameMode] = useState<'name' | 'nickname'>('name');
+  const [hasNickname, setHasNickname] = useState(false);
+  const [welcomeSaving, setWelcomeSaving] = useState(false);
   useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences)); }, [preferences]);
   useEffect(() => { if (theme === 'light' || theme === 'dark') setPreferences((current) => current.theme === theme ? current : { ...current, theme }); }, [theme]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('profiles').select('nickname, welcome_name_mode').eq('id', user.id).maybeSingle();
+      if (!active || !data) return;
+      setHasNickname(!!data.nickname);
+      setWelcomeNameMode(data.welcome_name_mode === 'nickname' && data.nickname ? 'nickname' : 'name');
+    })();
+    return () => { active = false; };
+  }, []);
+  const saveWelcomeNameMode = async (mode: 'name' | 'nickname') => {
+    if (!hasNickname && mode === 'nickname') return;
+    setWelcomeSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase.from('profiles').update({ welcome_name_mode: mode }).eq('id', user.id);
+      if (error) throw error;
+      setWelcomeNameMode(mode);
+      showSuccess(language === 'ru' ? 'Приветствие обновлено.' : 'Welcome display updated.');
+    } catch (error) {
+      showError(error instanceof Error ? error.message : (language === 'ru' ? 'Не удалось сохранить настройку.' : 'Could not save setting.'));
+    } finally { setWelcomeSaving(false); }
+  };
   const copy = language === 'ru' ? {
     subtitle: 'Личные параметры ботанического архива.', archive: 'АРХИВ / ПАРАМЕТРЫ', appearanceDesc: 'Светлая и тёмная тема Living Herbarium', themeTitle: 'Тема архива', themeBody: 'Выберите тёплый ivory-архив или глубокий botanical dark.', light: 'Светлая', dark: 'Тёмная', notificationsDesc: 'Напоминания об уходе и важные события', privacyDesc: 'Управление приватностью и аналитикой', dataDesc: 'Экспорт или безопасное удаление данных коллекции', watering: 'Напоминания о поливе', doctor: 'Результаты AI-Доктора', community: 'Активность сообщества', analytics: 'Анонимная аналитика использования', privacyBody: 'Ваши растения и журнал ухода защищены правилами доступа Supabase. Управлять публичностью отдельных растений можно в коллекции.', export: 'Экспортировать мои данные', delete: 'Удалить данные коллекции', exportDone: 'Архив данных подготовлен', dangerTitle: 'Удаление коллекции', dangerBody: 'Будут безвозвратно удалены все ваши растения и связанные записи. Аккаунт останется активным.', typeDelete: 'Введите УДАЛИТЬ для подтверждения', cancel: 'Отмена', deleteNow: 'Удалить коллекцию', deleted: 'Данные коллекции удалены',
   } : {
     subtitle: 'Personal settings for your botanical archive.', archive: 'ARCHIVE / PREFERENCES', appearanceDesc: 'Light and dark Living Herbarium themes', themeTitle: 'Archive theme', themeBody: 'Choose warm ivory archive or deep botanical dark.', light: 'Light', dark: 'Dark', notificationsDesc: 'Care reminders and important events', privacyDesc: 'Privacy and analytics controls', dataDesc: 'Export or safely delete collection data', watering: 'Watering reminders', doctor: 'AI Doctor results', community: 'Community activity', analytics: 'Anonymous usage analytics', privacyBody: 'Your plants and care journal are protected by Supabase access policies. Individual plant visibility is managed in Collection.', export: 'Export my data', delete: 'Delete collection data', exportDone: 'Data archive prepared', dangerTitle: 'Delete collection', dangerBody: 'All your plants and related records will be permanently deleted. Your account will remain active.', typeDelete: 'Type DELETE to confirm', cancel: 'Cancel', deleteNow: 'Delete collection', deleted: 'Collection data deleted',
   };
   const labels: Record<Section, { icon: React.ElementType; title: string; desc: string }> = {
-    language: { icon: Globe, title: t('settings.language'), desc: t('settings.languageDesc') }, appearance: { icon: Palette, title: t('settings.appearance'), desc: copy.appearanceDesc }, notifications: { icon: Bell, title: t('settings.notifications'), desc: copy.notificationsDesc }, privacy: { icon: Shield, title: t('settings.privacy'), desc: copy.privacyDesc }, data: { icon: Database, title: t('settings.data'), desc: copy.dataDesc },
+    language: { icon: Globe, title: t('settings.language'), desc: t('settings.languageDesc') }, appearance: { icon: Palette, title: t('settings.appearance'), desc: copy.appearanceDesc }, welcome: { icon: User, title: language === 'ru' ? 'Приветствие' : 'Welcome', desc: language === 'ru' ? 'Какое имя показывать на главной странице' : 'Choose the name shown on the home screen' }, notifications: { icon: Bell, title: t('settings.notifications'), desc: copy.notificationsDesc }, privacy: { icon: Shield, title: t('settings.privacy'), desc: copy.privacyDesc }, data: { icon: Database, title: t('settings.data'), desc: copy.dataDesc },
   };
   const toggle = (key: keyof Preferences) => setPreferences(p => ({ ...p, [key]: !p[key] }));
   const exportData = async () => {
@@ -56,7 +85,8 @@ export const Settings: React.FC<{ onCollectionDeleted?: () => void }> = ({ onCol
       {expanded && <div className="herb-settings-panel" data-testid={`panel-${id}`}>
         {id === 'language' && <LanguageSwitcher variant="select" className="herb-language-control" />}
         {id === 'appearance' && <div className="settings-theme-option"><span className="settings-theme-copy"><strong>{copy.themeTitle}</strong><small>{copy.themeBody}</small></span><div className="settings-theme-picker" role="group" aria-label={copy.themeTitle}><button type="button" className={theme === 'light' ? 'is-selected' : ''} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun />{copy.light}</button><button type="button" className={theme !== 'light' ? 'is-selected' : ''} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon />{copy.dark}</button></div></div>}
-        {id === 'notifications' && <div className="space-y-1">{switchRow('watering', copy.watering)}{switchRow('doctor', copy.doctor)}{switchRow('community', copy.community)}</div>}
+        {id === 'welcome' && <div className="space-y-3"><div><strong>{language === 'ru' ? 'Имя в приветствии' : 'Name in greeting'}</strong><p className="text-sm opacity-70">{language === 'ru' ? 'Выберите имя профиля или ваш никнейм. Изменение действует только на главной странице.' : 'Choose your profile name or nickname. This only changes the home screen greeting.'}</p></div><select aria-label={language === 'ru' ? 'Имя в приветствии' : 'Name in greeting'} value={welcomeNameMode} disabled={welcomeSaving} onChange={e => void saveWelcomeNameMode(e.target.value === 'nickname' ? 'nickname' : 'name')} className="w-full rounded-xl border border-white/15 bg-[#171d19] px-3 py-2 text-sm text-white"><option value="name">{language === 'ru' ? 'Имя профиля' : 'Profile name'}</option><option value="nickname" disabled={!hasNickname}>{language === 'ru' ? 'Никнейм' : 'Nickname'}{!hasNickname ? (language === 'ru' ? ' (сначала добавьте в профиль)' : ' (add one in your profile first)') : ''}</option></select></div>}
+                {id === 'notifications' && <div className="space-y-1">{switchRow('watering', copy.watering)}{switchRow('doctor', copy.doctor)}{switchRow('community', copy.community)}</div>}
         {id === 'privacy' && <div className="space-y-4"><p>{copy.privacyBody}</p>{switchRow('analytics', copy.analytics)}</div>}
         {id === 'data' && <div className="settings-data-actions"><button type="button" onClick={exportData} disabled={busy}><Download />{copy.export}</button><button type="button" className="danger" onClick={() => setConfirmDelete(true)}><Trash2 />{copy.delete}</button></div>}
       </div>}
