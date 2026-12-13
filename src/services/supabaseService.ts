@@ -36,6 +36,7 @@ export const supabaseService = {
       .from('plants')
       .select('*')
       .eq('user_id', user.id)
+      .eq('scan_type', 'ai_doctor')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -192,7 +193,7 @@ export const supabaseService = {
       .limit(Math.max(1, Math.min(100, limit)));
     if (error) throw error;
     return Promise.all((data ?? []).map(async (row) => {
-      if (!row.image_url || /^https?:\\/\\//i.test(row.image_url)) return row;
+      if (!row.image_url || row.image_url.startsWith('http://') || row.image_url.startsWith('https://')) return row;
       const { data: signed } = await supabase.storage
         .from('ai-scan-history')
         .createSignedUrl(row.image_url, 60 * 60);
