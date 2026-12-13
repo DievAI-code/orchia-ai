@@ -108,6 +108,15 @@ export function PeopleList() {
     });
   }, [profiles, searchQuery, friendStates, viewFilter]);
 
+  const friendCount = useMemo(
+    () => Object.values(friendStates).filter((state) => state === 'friends').length,
+    [friendStates]
+  );
+  const requestCount = useMemo(
+    () => Object.values(friendStates).filter((state) => state === 'received' || state === 'sent').length,
+    [friendStates]
+  );
+
   const handleMessage = async (profileId: string) => {
     if (!user) return;
     if (profileId === user.id) return;
