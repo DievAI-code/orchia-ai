@@ -584,6 +584,7 @@ export default function Index() {
     if (!file) return;
     const compressed = await compressImageFile(file);
     setAddFromScannerScanId(null);
+    setAddScannerResult(null);
     setAddImage(compressed);
   };
   const addFileRef = useRef<HTMLInputElement>(null);
@@ -596,6 +597,12 @@ export default function Index() {
     try {
       const result = await aiRouter.identifyOrchid(addImage, 'image/jpeg', language);
       const id = result.data;
+      if (id.is_orchid === false) {
+        setAddScannerResult(null);
+        showError(id.reason || (language === 'ru' ? 'На фото не удалось подтвердить орхидею.' : 'The photo does not show a confirmed orchid.'));
+        return;
+      }
+      setAddScannerResult(id);
       const namedRank = id.cultivar || id.grex || id.hybrid || id.variety || '';
       const scientificName = [id.genus, id.species].filter(Boolean).join(' ').trim();
       setAddDetected({
@@ -649,8 +656,17 @@ export default function Index() {
       if (addFromScannerScanId) {
         try { await supabaseService.linkScannerResultToPlant(addFromScannerScanId, created.id); }
         catch (linkError) { console.warn('[OrchiLife] Could not attach Scanner result to plant passport', linkError); showError(language === 'ru' ? 'Растение добавлено, но скан не удалось прикрепить к паспорту.' : 'Plant added, but the Scanner result could not be attached to its passport.'); }
+      } else if (addScannerResult) {
+        try {
+          const imagePath = addImage ? await supabaseService.uploadScanHistoryImage(addImage) : null;
+          await supabaseService.saveScannerResult({ plant_id: created.id, image_url: imagePath, scan_result: addScannerResult });
+        } catch (saveError) {
+          console.warn('[OrchiLife] Could not save Scanner identification to the new plant passport', saveError);
+          showError(language === 'ru' ? 'Растение добавлено, но ботаническую историю не удалось сохранить.' : 'Plant added, but botanical history could not be saved.');
+        }
       }
       setAddFromScannerScanId(null);
+      setAddScannerResult(null);
       setPlants((prev) => [toOrchidPlant(created), ...prev]);
       setShowAddWizard(false);
       setAddStep(1);
@@ -683,6 +699,7 @@ export default function Index() {
     substrate: '',
     notes: '',
   });
+  const [addScannerResult, setAddScannerResult] = useState<OrchidIdentificationResult | null>(null);
   const [addDetected, setAddDetected] = useState<{
     species?: string;
     genus?: string;
@@ -777,6 +794,7 @@ export default function Index() {
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
     setAddImage(scannerImage);
+    setAddScannerResult(scannerResult);
     setAddInfo((value) => ({ ...value, name: scientificName || (language === 'ru' ? 'Моя орхидея' : 'My orchid'), species: scientificName, genus: scannerResult.genus || '', variety: namedRank }));
     setAddDetected({ genus: scannerResult.genus || '', species: scannerResult.species || '', variety: namedRank, confidence: scannerResult.confidence, uncertainty: scannerResult.uncertainty });
     setShowAddWizard(true);
