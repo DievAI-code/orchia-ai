@@ -127,6 +127,7 @@ export const supabaseService = {
     analysis: unknown;
     recommendations: unknown;
     risk_level?: string;
+    scan_result?: unknown;
   }): Promise<PlantScanRow | null> {
     const user = await this.getCurrentUser();
     if (!user) return null;
@@ -143,6 +144,7 @@ export const supabaseService = {
         analysis: scan.analysis as Json,
         recommendations: scan.recommendations as Json,
         risk_level: scan.risk_level || 'low',
+        scan_result: scan.scan_result ? scan.scan_result as Json : null,
       })
       .select()
       .single();
@@ -152,6 +154,50 @@ export const supabaseService = {
       return null;
     }
     return data;
+  },
+
+  /**
+   * Upload the first compressed photo of an AI Doctor consultation to the
+   * user's private scan-history folder. Returns the storage object path.
+   */
+  async uploadScanHistoryImage(imageDataUrl: string): Promise<string | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+    const response = await fetch(imageDataUrl);
+    if (!response.ok) throw new Error('scan_image_read_failed');
+    const blob = await response.blob();
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const contentType = allowedTypes.includes(blob.type) ? blob.type : 'image/jpeg';
+    const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+    const { error } = await supabase.storage
+      .from('ai-scan-history')
+      .upload(path, blob, { contentType, upsert: false, cacheControl: '3600' });
+    if (error) throw error;
+    return path;
+  },
+
+  /**
+   * Load the current user's private AI Doctor history. Storage object paths
+   * are converted to short-lived signed URLs; legacy absolute URLs stay intact.
+   */
+  async getScanHistory(limit = 30): Promise<PlantScanRow[]> {
+    const user = await this.getCurrentUser();
+    if (!user) return [];
+    const { data, error } = await supabase
+      .from('plant_scans')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(Math.max(1, Math.min(100, limit)));
+    if (error) throw error;
+    return Promise.all((data ?? []).map(async (row) => {
+      if (!row.image_url || /^https?:\\/\\//i.test(row.image_url)) return row;
+      const { data: signed } = await supabase.storage
+        .from('ai-scan-history')
+        .createSignedUrl(row.image_url, 60 * 60);
+      return { ...row, image_url: signed?.signedUrl ?? null };
+    }));
   },
 
   /**
