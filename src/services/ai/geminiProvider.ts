@@ -991,7 +991,7 @@ Return ONLY valid JSON following fully to this structure based on REAL visual ev
     "common_name": null,
     "uncertainty": "medium",
     "visual_features": ["<observed flower or plant feature>"],
-    "notes": ["<cautious, evidence-based note>"],
+    "notes": ["<cautious, evidence-based note>"]
   },
   "analysis": {
     "overall_status": "attention",
