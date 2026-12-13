@@ -175,6 +175,8 @@ export const socialService = {
       .select('id,requester_id,recipient_id,status')
       .eq('requester_id', requesterId)
       .eq('recipient_id', user.id)
+      .order('updated_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (error) throw error;
     const request = data as FriendRequestRow | null;
