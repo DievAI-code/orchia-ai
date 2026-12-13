@@ -190,6 +190,27 @@ export default function UserPublicProfilePage() {
                 {friendBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                 {friendState === 'friends' ? (ru ? 'Вы друзья' : 'Friends') : friendState === 'sent' ? (ru ? 'Отменить запрос' : 'Cancel request') : friendState === 'received' ? (ru ? 'Принять в друзья' : 'Accept request') : (ru ? 'Добавить в друзья' : 'Add friend')}
               </Button>
+              {friendState === 'received' && (
+                <Button
+                  variant="ghost"
+                  onClick={async () => {
+                    if (!profile || friendBusy) return;
+                    setFriendBusy(true);
+                    try {
+                      await socialService.respondToFriendRequest(profile.id, false);
+                      setFriendState('none');
+                    } catch {
+                      showError(ru ? 'Не удалось отклонить запрос' : 'Could not decline request');
+                    } finally {
+                      setFriendBusy(false);
+                    }
+                  }}
+                  disabled={friendBusy}
+                  className="rounded-2xl text-slate-400"
+                >
+                  {ru ? 'Отклонить' : 'Decline'}
+                </Button>
+              )}
               <Button onClick={handleMessage} disabled={messaging} className="orchia-gradient-btn rounded-2xl">
                 {messaging ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <MessageCircle className="w-4 h-4 mr-2" />}
                 {t('social.message')}
