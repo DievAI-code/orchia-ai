@@ -80,6 +80,21 @@ type UntypedTable<TInsert, TRow> = {
   update: (values: Partial<TRow>) => ThenableQuery<TRow[]>;
 };
 
+type FriendRequestRow = {
+  id: string;
+  requester_id: string;
+  recipient_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at?: string;
+  updated_at?: string;
+};
+
+function friendRequestsTable() {
+  return supabase.from('friend_requests' as never) as unknown as UntypedTable<FriendRequestRow, FriendRequestRow>;
+}
+
+export type FriendState = 'none' | 'sent' | 'received' | 'friends';
+
 type FollowRow = {
   follower_id: string;
   following_id: string;
@@ -119,6 +134,65 @@ export const socialService = {
     ]);
     return { isFollowing: Boolean(state?.data), followers: followers ?? 0, following: following ?? 0 };
   },
+  async getFriendState(otherUserId: string): Promise<FriendState> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || user.id === otherUserId) return 'none';
+    const table = friendRequestsTable();
+    const [outgoing, incoming] = await Promise.all([
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', user.id).eq('recipient_id', otherUserId).maybeSingle(),
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', otherUserId).eq('recipient_id', user.id).maybeSingle(),
+    ]);
+    if (outgoing.error) throw outgoing.error;
+    if (incoming.error) throw incoming.error;
+    const sent = outgoing.data as FriendRequestRow | null;
+    const received = incoming.data as FriendRequestRow | null;
+    if (sent?.status === 'accepted' || received?.status === 'accepted') return 'friends';
+    if (sent?.status === 'pending') return 'sent';
+    if (received?.status === 'pending') return 'received';
+    return 'none';
+  },
+
+  async sendFriendRequest(recipientId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    if (user.id === recipientId) throw new Error('self_friend_request');
+    const state = await this.getFriendState(recipientId);
+    if (state === 'friends') return;
+    if (state === 'sent') return;
+    if (state === 'received') throw new Error('incoming_request_exists');
+    const { error } = await friendRequestsTable().insert({
+      requester_id: user.id,
+      recipient_id: recipientId,
+      status: 'pending',
+    });
+    if (error && error.code !== '23505') throw error;
+  },
+
+  async respondToFriendRequest(requesterId: string, accept: boolean): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    const { data, error } = await friendRequestsTable()
+      .select('id,requester_id,recipient_id,status')
+      .eq('requester_id', requesterId)
+      .eq('recipient_id', user.id)
+      .maybeSingle();
+    if (error) throw error;
+    const request = data as FriendRequestRow | null;
+    if (!request || request.status !== 'pending') throw new Error('request_not_pending');
+    const { error: updateError } = await friendRequestsTable()
+      .update({ status: accept ? 'accepted' : 'declined', updated_at: new Date().toISOString() })
+      .eq('id', request.id);
+    if (updateError) throw updateError;
+  },
+
+  async cancelFriendRequest(recipientId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    const { error } = await friendRequestsTable().delete()
+      .eq('requester_id', user.id).eq('recipient_id', recipientId);
+    if (error) throw error;
+  },
+
   async getOwnPlants(): Promise<Array<{ id: string; name: string }>> {
     const { data, error } = await supabase.from('plants').select('id, name').order('name');
     if (error) throw error;
