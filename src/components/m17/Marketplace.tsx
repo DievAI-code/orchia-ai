@@ -27,7 +27,7 @@ export const Marketplace: React.FC<{ onAskDoctor?: () => void }> = () => {
   const [items, setItems] = useState<MarketplaceListing[]>([]);
   const [ownedPlants, setOwnedPlants] = useState<Array<{ id: string; name: string; species: string | null; variety: string | null }>>([]);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
-  const [commission, setCommission] = useState(9900);
+  const [commission, setCommission] = useState(15000);
   const [checkoutEnabled, setCheckoutEnabled] = useState(false);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<ListingForm>(blank);
