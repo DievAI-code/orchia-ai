@@ -1571,7 +1571,7 @@ export default function Index() {
 
               <div className="orchilife-quick-actions">
                 <button type="button" onClick={() => selectTab('community')}><ImagePlus />{t('community.createPost')}</button>
-                <button type="button" onClick={() => setShowAddWizard(true)}><Plus />{t('collection.addOrchid')}</button>
+                <button type="button" onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(true); }}><Plus />{t('collection.addOrchid')}</button>
                 <button type="button" onClick={() => selectTab('journal')}><BookOpen />{t('nav.journal')}</button>
                 <button type="button" onClick={() => selectTab('chat')}><Sparkles />{t('nav.chat')}</button>
                 <button type="button" onClick={() => selectTab('marketplace')}><ShoppingBag />{t('nav.marketplace')}</button>
@@ -1905,7 +1905,8 @@ export default function Index() {
                     type="button"
                     onClick={() => {
                       setAddFromScannerScanId(null);
-                       setShowAddWizard(true);
+                      setAddScannerResult(null);
+                      setShowAddWizard(true);
                     }}
                     className="orch-glass orch-glass-hover w-full rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-3"
                   >
@@ -1959,7 +1960,7 @@ export default function Index() {
 
                 <div className="flex items-center gap-3">
                   <Button
-                    onClick={() => setShowAddWizard(true)}
+                    onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(true); }}
                     variant="outline"
                     className="rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold h-10 px-4"
                   >
@@ -2039,7 +2040,7 @@ export default function Index() {
                     </p>
                   </div>
                   <Button
-                    onClick={() => setShowAddWizard(true)}
+                    onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(true); }}
                     className="orchia-gradient-btn rounded-2xl px-6 text-sm font-semibold h-11"
                   >
                     <Plus className="w-4 h-4 mr-2" /> {t('collection.addFirst')}
@@ -3997,7 +3998,7 @@ export default function Index() {
           role="dialog"
           aria-modal="true"
           aria-label={t('collection.addOrchid')}
-          onClick={() => setShowAddWizard(false)}
+          onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(false); }}
         >
           <div
             className="orch-glass rounded-3xl w-full max-w-2xl my-auto p-6 sm:p-8 space-y-6 shadow-orchia-card"
@@ -4016,7 +4017,7 @@ export default function Index() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddWizard(false)}
+                onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(false); }}
                 aria-label={t('common.close')}
                 className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
               >
@@ -4109,7 +4110,7 @@ export default function Index() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setShowAddWizard(false)}
+                    onClick={() => { setAddFromScannerScanId(null); setAddScannerResult(null); setShowAddWizard(false); }}
                     className="border-white/15 text-slate-200 hover:bg-white/10"
                   >
                     {t('common.cancel')}
