@@ -62,6 +62,8 @@ export interface OrchidIdentificationCandidate {
 }
 
 export interface OrchidIdentificationResult {
+  is_orchid?: boolean;
+  reason?: string;
   genus: string;
   species: string;
   hybrid: string;
