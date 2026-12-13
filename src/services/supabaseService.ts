@@ -256,13 +256,32 @@ export const supabaseService = {
           .delete()
           .in('id', ids)
           .eq('user_id', user.id);
-        if (deleteError) console.warn('[OrchiLife] Could not delete old Scanner history rows', deleteError.message);
+        if (deleteError) {
+          console.warn('[OrchiLife] Could not delete old Scanner history rows', deleteError.message);
+          return data;
+        }
       }
       if (paths.length) {
         const { error: storageError } = await supabase.storage.from('ai-scan-history').remove(paths);
         if (storageError) console.warn('[OrchiLife] Old scanner photo cleanup failed', storageError);
       }
     }
+    return data;
+  },
+
+  /** Attach an existing Scanner result to a collection plant so it is never pruned as a quick scan. */
+  async linkScannerResultToPlant(scanId: string, plantId: string): Promise<PlantScanRow | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+    const { data, error } = await supabase
+      .from('plant_scans')
+      .update({ plant_id: plantId })
+      .eq('id', scanId)
+      .eq('user_id', user.id)
+      .eq('scan_type', 'ai_scanner')
+      .select()
+      .maybeSingle();
+    if (error) throw error;
     return data;
   },
 
