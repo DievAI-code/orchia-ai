@@ -294,6 +294,10 @@ export default function Index() {
 
   const profileName = profileRow?.name || displayName;
   const profileNickname = profileRow?.nickname ?? null;
+  const welcomeNameMode = profileRow?.welcome_name_mode === 'nickname' ? 'nickname' : 'name';
+  const welcomeDisplayName = welcomeNameMode === 'nickname' && profileNickname
+    ? `@${profileNickname}`
+    : (profileName || profileNickname || user?.email?.split('@')[0] || t('profile.guestName'));
   const profileInitials =
     (profileName
       .split(' ')
@@ -398,6 +402,26 @@ export default function Index() {
       showError(t('error.generic'));
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleWelcomeNameModeChange = async (mode: 'name' | 'nickname') => {
+    if (!profileRow || mode === welcomeNameMode) return;
+    try {
+      const result = await profileService.updateCurrentProfile({
+        name: profileRow.name,
+        nickname: profileRow.nickname,
+        bio: profileRow.bio,
+        avatar_url: profileRow.avatar_url,
+        profile_visibility: profileRow.profile_visibility === 'public' || profileRow.profile_visibility === 'private' ? profileRow.profile_visibility : 'limited',
+        welcome_name_mode: mode,
+      });
+      if (!result.ok || !result.profile) throw new Error(result.message || 'Profile preference update failed');
+      setProfileRow(result.profile);
+      showSuccess(language === 'ru' ? 'Приветствие обновлено.' : 'Welcome display updated.');
+    } catch (error) {
+      console.error('[ORCHILIFE] welcome preference update failed', error);
+      showError(language === 'ru' ? 'Не удалось сохранить настройку приветствия.' : 'Could not save welcome preference.');
     }
   };
 
@@ -1425,7 +1449,7 @@ export default function Index() {
                   </div>
 
                   <h1 className="orch-title text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-tight">
-                    {t('dash.goodMorning')} {displayName}
+                    {t('dash.goodMorning')} {welcomeDisplayName}
                   </h1>
 
                   <p className="text-sm sm:text-base text-slate-300 font-light leading-relaxed max-w-xl">
@@ -3449,6 +3473,16 @@ export default function Index() {
                       <span className="text-white">{t('profile.language')}</span>
                     </div>
                     <LanguageSwitcher variant="select" />
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 text-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <User className="w-4 h-4 text-[#d9bd82]" />
+                      <div className="min-w-0"><span className="text-white block">{language === 'ru' ? 'Имя в приветствии' : 'Welcome name'}</span><span className="text-xs text-slate-400">{language === 'ru' ? 'Выберите, как к вам обращаться на главной странице.' : 'Choose how your name appears on the home screen.'}</span></div>
+                    </div>
+                    <select aria-label={language === 'ru' ? 'Имя в приветствии' : 'Welcome name'} value={welcomeNameMode} onChange={(event) => void handleWelcomeNameModeChange(event.target.value === 'nickname' ? 'nickname' : 'name')} className="w-full sm:w-auto min-w-36 rounded-xl border border-white/15 bg-[#171d19] px-3 py-2 text-sm text-white">
+                      <option value="name">{language === 'ru' ? 'Имя профиля' : 'Profile name'}</option>
+                      <option value="nickname" disabled={!profileNickname}>{language === 'ru' ? 'Никнейм' : 'Nickname'}{!profileNickname ? (language === 'ru' ? ' (сначала добавьте)' : ' (add one first)') : ''}</option>
+                    </select>
                   </div>
                   <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
                     <div className="flex items-center gap-3">

@@ -16,6 +16,7 @@ export type ProfileEditableFields = {
   bio: string | null;
   avatar_url: string | null;
   profile_visibility: ProfileVisibilityLevel;
+  welcome_name_mode?: 'name' | 'nickname';
 };
 
 export type ProfileUpdateResult = {
@@ -66,7 +67,7 @@ export const profileService = {
     const payload: Pick<
       ProfileRow,
       'name' | 'nickname' | 'bio' | 'avatar_url' | 'visibility' | 'profile_visibility'
-    > = {
+    > & Partial<Pick<ProfileRow, 'welcome_name_mode'>> = {
       name: fields.name,
       nickname: fields.nickname,
       bio: fields.bio,
@@ -74,6 +75,7 @@ export const profileService = {
       profile_visibility: fields.profile_visibility,
       // Keep the legacy field in sync for older clients; RLS uses profile_visibility.
       visibility: fields.profile_visibility === 'private' ? 'private' : 'public',
+      ...(fields.welcome_name_mode ? { welcome_name_mode: fields.welcome_name_mode } : {}),
     };
 
     const { data, error } = await supabase
