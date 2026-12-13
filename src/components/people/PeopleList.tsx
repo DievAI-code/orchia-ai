@@ -59,8 +59,9 @@ export function PeopleList() {
       for (const p of enriched) {
         if (p.id === user?.id) continue;
         try {
-          const fs = await socialService.getFollowState(p.id);
+          const [fs, friendState] = await Promise.all([socialService.getFollowState(p.id), socialService.getFriendState(p.id)]);
           states[p.id] = { isFollowing: !!fs.isFollowing };
+          friends[p.id] = friendState;
         } catch {
           states[p.id] = { isFollowing: false };\n          friends[p.id] = 'none';
         }
