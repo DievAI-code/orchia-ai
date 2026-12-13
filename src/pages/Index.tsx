@@ -2437,10 +2437,28 @@ export default function Index() {
                   {scannerResult ? <>
                     <p className="text-xl font-bold text-slate-800 dark:text-white">{scannerResult.is_orchid === false ? (language === 'ru' ? 'Это не похоже на орхидею' : 'This does not appear to be an orchid') : ([scannerResult.genus, scannerResult.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Определение не подтверждено' : 'Identification not confirmed'))}</p>
                     {scannerResult.is_orchid === false && <p className="text-sm text-slate-500">{scannerResult.reason}</p>}
-                    <p className="text-xs text-slate-500">{language === 'ru' ? 'Уверенность' : 'Confidence'}: {confidencePercent(scannerResult.confidence) ?? 0}%</p>
-                    {scannerResult.grex && <p className="text-sm"><b>Grex:</b> {scannerResult.grex}</p>}
-                    {scannerResult.cultivar && <p className="text-sm"><b>{language === 'ru' ? 'Культивар' : 'Cultivar'}:</b> {scannerResult.cultivar}</p>}
-                    {scannerResult.hybrid && <p className="text-sm"><b>{language === 'ru' ? 'Гибрид' : 'Hybrid'}:</b> {scannerResult.hybrid}</p>}
+                    {scannerResult.is_orchid !== false && (() => {
+                      const labels: Record<string, string> = { genus: language === 'ru' ? 'Род' : 'Genus', species: language === 'ru' ? 'Вид' : 'Species', hybrid: language === 'ru' ? 'Гибрид' : 'Hybrid', grex: 'Grex', cultivar: language === 'ru' ? 'Культивар' : 'Cultivar', variety: language === 'ru' ? 'Разновидность' : 'Variety' };
+                      const names: Record<string, string> = { genus: scannerResult.genus, species: scannerResult.species, hybrid: scannerResult.hybrid, grex: scannerResult.grex || '', cultivar: scannerResult.cultivar || '', variety: scannerResult.variety || '' };
+                      const keys = ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety'];
+                      const valid = (value: string) => Boolean(value && !/^(?:null|undefined|unknown|n\\/a|-)$/i.test(value.trim()));
+                      const confidenceFor = (rank: string) => {
+                        const value = scannerResult.rank_confidence?.[rank as keyof NonNullable<typeof scannerResult.rank_confidence>];
+                        if (typeof value === 'number') return confidencePercent(value);
+                        return scannerResult.taxonomic_rank === rank ? confidencePercent(scannerResult.confidence) : null;
+                      };
+                      return <div className="rounded-2xl border border-slate-200/70 dark:border-slate-700/70 p-3 space-y-2">
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{language === 'ru' ? 'Точность по уровням определения' : 'Confidence by identification level'}</p>
+                        {keys.map((rank) => {
+                          const value = confidenceFor(rank);
+                          const identified = valid(names[rank]);
+                          const raw = scannerResult.rank_confidence?.[rank as keyof NonNullable<typeof scannerResult.rank_confidence>];
+                          const confirmedLevel = scannerResult.taxonomic_rank === rank || (typeof raw === 'number' && raw > 0);
+                          return <div key={rank} className="flex items-center justify-between gap-3 text-xs"><span className="text-slate-500">{labels[rank]}</span><span className="text-right font-medium text-slate-700 dark:text-slate-200">{identified ? names[rank] : (language === 'ru' ? 'не установлен' : 'not established')}{value !== null && confirmedLevel ? <span className="ml-2 text-orchia-turquoise">{value}%</span> : null}</span></div>;
+                        })}
+                      </div>;
+                    })()}
+                    {scannerResult.hybrid && <p className="text-sm"><b>{language === 'ru' ? 'Тип / гибрид' : 'Type / hybrid'}:</b> {scannerResult.hybrid}</p>}
                     {!!scannerResult.visual_features?.length && <ul className="list-disc pl-5 text-sm space-y-1">{scannerResult.visual_features.map((item, i) => <li key={i}>{item}</li>)}</ul>}
                     {!!scannerResult.identification_limitations?.length && <p className="text-xs text-amber-700 dark:text-amber-300">{scannerResult.identification_limitations.join(' ')}</p>}
                     <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 p-3 space-y-2">
