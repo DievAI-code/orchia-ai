@@ -910,7 +910,7 @@ Return ONLY valid JSON (no markdown):
 function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
   const kc = (knowledgeContext || '').trim().slice(0, 8000);
   if (!kc) return '';
-  return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below to inform your identification, diagnosis and care recommendations, but do NOT treat it as proof of the species or of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
+  return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below only to inform health diagnosis and care recommendations, but do NOT treat it as proof of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
 }
 
 /**
@@ -919,7 +919,7 @@ function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
  */
 function buildScanSystemPrompt(lang?: string): string {
   const langNote = getLanguageInstruction(lang);
-  return `Analyze this orchid and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
+  return `Analyze this orchid's health only and return a structured medical-care assessment. Do not perform botanical identification.
 
 ## MULTI-PHOTO ANALYSIS
 The user may provide MULTIPLE photos of the SAME single orchid (different angles: overall view, leaves, base/roots, problem area, underside of a leaf). Treat ALL photos as complementary views of ONE plant. Combine observations across all images into ONE diagnosis. Do NOT diagnose each image independently and do NOT return separate diagnoses per photo.
@@ -954,11 +954,10 @@ AI Doctor must NOT identify genus, species, hybrid, Grex, cultivar or botanical 
 Keep the required identification object only for backward-compatible response parsing: return genus/species/hybrid/grex/cultivar/variety as null, taxonomic_rank="unknown", confidence=0, and empty visual_features/notes. Do not use this object to make a botanical claim.
 
 ## HONESTY RULES
-- Identification: use the photo as the ONLY source. Do NOT invent a species.
-- If the photo is blurry, cropped, dark, or the flower/keys are not clearly visible, set low confidence and explain why in "uncertainty".
-- "genus"/"species" may be generic (e.g. "Orchidaceae", "species uncertain") when confident identification is not possible.
-- Confidence refers to how sure you are about what you observed / identified; uncertainty reflects poor photo quality, hidden parts, ambiguous symptoms, or inability to determine a cause from one image. Do not hide uncertainty.
-- Health: this is a VISUAL assessment, not a medical diagnosis. Use cautious wording: "possible", "likely", "signs consistent with". Do NOT present findings as confirmed facts.
+- Assess only visible plant health signs and clearly distinguish observation from possible cause.
+- Do not infer hidden roots, crown tissue, pests or symptoms.
+- Health assessment is visual, not laboratory confirmation. Use cautious wording such as "possible", "likely", and "signs consistent with". Do NOT present an unconfirmed cause as fact.
+- Explain uncertainty caused by photo quality, hidden plant parts or ambiguous symptoms.
 
 ## ABSOLUTE HEALTH RULE
 A plant MUST NOT be classified as "healthy" if the image contains ANY clearly visible abnormality. Examples: one clearly yellow leaf, black/brown lesion, obvious rot, visible pest infestation, severely wrinkled leaves, obvious dehydration, damaged crown, or abnormal root condition.
@@ -998,7 +997,7 @@ Return ONLY valid JSON following fully to this structure based on REAL visual ev
     "variety": null,
     "hybrid_parentage": [],
     "candidate_names": [],
-    "identification_limitations": ["<what cannot be distinguished and which additional photo is needed>"],
+    "identification_limitations": [],
     "confidence": 0,
     "common_name": null,
     "uncertainty": "not_applicable",
