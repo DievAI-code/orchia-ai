@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant } from '@/services/socialService';
+import { socialService, PublicProfile, PublicPlant, getPublicProfilePath } from '@/services/socialService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -132,8 +132,8 @@ export const Explore: React.FC = () => {
                 {filteredProfiles.map((p) => (
                   <Link
                     key={p.id}
-                    to={p.nickname ? `/u/${encodeURIComponent(p.nickname)}` : '#'}
-                    className={`orch-glass rounded-3xl p-5 transition-transform hover:scale-[1.02] ${p.nickname ? '' : 'pointer-events-none opacity-70'}`}
+                    to={getPublicProfilePath(p)}
+                    className="orch-glass rounded-3xl p-5 transition-transform hover:scale-[1.02]"
                   >
                     <div className="flex items-center gap-3">
                       <Avatar className="w-12 h-12">
@@ -168,8 +168,8 @@ export const Explore: React.FC = () => {
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {filteredPlants.map((pl) => {
-                  const ownerNickname = profiles.find((x) => x.id === pl.owner_id)?.nickname ?? null;
-                  const ownerPath = ownerNickname ? `/u/${encodeURIComponent(ownerNickname)}` : null;
+                  const owner = profiles.find((x) => x.id === pl.owner_id);
+                  const ownerPath = owner ? getPublicProfilePath(owner) : null;
                   return (
                     <div key={pl.id} className="orch-glass rounded-3xl overflow-hidden">
                       <div className="aspect-square bg-slate-800/40">
