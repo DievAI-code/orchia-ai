@@ -199,7 +199,7 @@ export function PeopleList() {
       <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? 'Фильтр пользователей' : 'People filter'}>
         {(['all', 'friends', 'requests'] as const).map((filter) => (
           <Button key={filter} size="sm" variant={viewFilter === filter ? 'default' : 'outline'} onClick={() => setViewFilter(filter)} className="rounded-full text-xs">
-            {filter === 'all' ? (ru ? 'Все люди' : 'Everyone') : filter === 'friends' ? (ru ? 'Мои друзья' : 'My friends') : (ru ? 'Запросы' : 'Requests')}
+            {filter === 'all' ? (ru ? 'Все люди' : 'Everyone') : filter === 'friends' ? `${ru ? 'Мои друзья' : 'My friends'} · ${friendCount}` : `${ru ? 'Запросы' : 'Requests'} · ${requestCount}`}
           </Button>
         ))}
       </div>
