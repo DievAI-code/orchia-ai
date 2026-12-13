@@ -431,7 +431,7 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
     } catch {
       parsedData = {
         is_orchid: false,
-        reason: 'Не удалось надёжно распознать изображение.',
+        reason: language?.toLowerCase().startsWith('ru') ? 'Не удалось надёжно распознать изображение.' : 'The image could not be identified reliably.',
         genus: '',
         species: '',
         hybrid: '',
@@ -441,7 +441,7 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
         variety: null,
         hybrid_parentage: [],
         candidate_names: [],
-        identification_limitations: ['Не удалось надёжно распознать ответ. Повторите сканирование с более чётким фото цветка и растения.'],
+        identification_limitations: [language?.toLowerCase().startsWith('ru') ? 'Не удалось надёжно распознать ответ. Повторите сканирование с более чётким фото цветка и растения.' : 'The response could not be identified reliably. Retry with a clearer photo of the flower and plant.'],
         confidence: 0,
         visual_features: [],
         notes: [],
