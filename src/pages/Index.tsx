@@ -759,7 +759,7 @@ export default function Index() {
     } finally { setScannerLoading(false); }
   };
   const handleAddScannerResultToCollection = () => {
-    if (!scannerResult || !scannerImage) return;
+    if (!scannerResult || !scannerImage || !scannerImage.startsWith('data:')) return;
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
     setAddImage(scannerImage);
@@ -2355,7 +2355,7 @@ export default function Index() {
                     {scannerResult.hybrid && <p className="text-sm"><b>{language === 'ru' ? 'Гибрид' : 'Hybrid'}:</b> {scannerResult.hybrid}</p>}
                     {!!scannerResult.visual_features?.length && <ul className="list-disc pl-5 text-sm space-y-1">{scannerResult.visual_features.map((item, i) => <li key={i}>{item}</li>)}</ul>}
                     {!!scannerResult.identification_limitations?.length && <p className="text-xs text-amber-700 dark:text-amber-300">{scannerResult.identification_limitations.join(' ')}</p>}
-                    <Button onClick={handleAddScannerResultToCollection} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? 'Добавить в коллекцию' : 'Add to collection'}</Button>
+                    <Button onClick={handleAddScannerResultToCollection} disabled={!scannerImage?.startsWith('data:')} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? (scannerImage?.startsWith('data:') ? 'Добавить в коллекцию' : 'Чтобы добавить, загрузите фото повторно') : (scannerImage?.startsWith('data:') ? 'Add to collection' : 'Upload the photo again to add this orchid')}</Button>
                   </> : <p className="text-sm text-slate-500 py-8 text-center">{language === 'ru' ? 'Загрузите фото и запустите распознавание.' : 'Upload a photo and start identification.'}</p>}
                 </section>
               </div>
