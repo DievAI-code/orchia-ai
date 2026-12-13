@@ -70,6 +70,7 @@ type ThenableQuery<T> = PromiseLike<{
   is: (column: string, value: null) => ThenableQuery<T>;
   order: (column: string, options: { ascending: boolean }) => ThenableQuery<T>;
   limit: (count: number) => ThenableQuery<T>;
+  or: (filters: string) => ThenableQuery<T>;
   maybeSingle: () => PromiseLike<{ data: unknown; error: DbError | null }>;
 };
 
@@ -229,6 +230,40 @@ export const socialService = {
    * for backward compatibility. After migration RLS handles privacy via
    * profile_visibility != 'private'.
    */
+  async getFriends(): Promise<PublicProfile[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data: requests, error: requestsError } = await friendRequestsTable()
+      .select('id,requester_id,recipient_id,status')
+      .eq('status', 'accepted')
+      .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
+      .limit(500);
+    if (requestsError) throw requestsError;
+
+    const friendIds = [...new Set((requests ?? []).map((request) =>
+      request.requester_id === user.id ? request.recipient_id : request.requester_id
+    ))];
+    if (!friendIds.length) return [];
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, name, nickname, bio, avatar_url, profile_visibility')
+      .in('id', friendIds)
+      .in('profile_visibility', ['public', 'limited'])
+      .order('name', { ascending: true });
+    if (error) throw error;
+
+    return (data ?? []).map((profile) => ({
+      id: profile.id,
+      name: profile.name,
+      nickname: profile.nickname,
+      bio: profile.profile_visibility === 'limited' ? null : profile.bio,
+      avatar_url: profile.profile_visibility === 'limited' ? null : profile.avatar_url,
+      publicPlantCount: 0,
+    }));
+  },
+
   async exploreProfiles(): Promise<PublicProfile[]> {
     type ExploreProfileRow = {
       id: string;
