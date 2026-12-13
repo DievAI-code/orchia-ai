@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { communityService, type CommunityPost } from '@/services/communityService';
-import { socialService } from '@/services/socialService';
+import { socialService, getPublicProfilePath } from '@/services/socialService';
 
 type CommunityTab = 'forYou' | 'following' | 'questions' | 'showcase';
 
@@ -170,7 +170,9 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
     const nickname = post.author?.nickname;
     if (!nickname) return;
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/u/${encodeURIComponent(nickname)}`);
+      const author = post.author;
+      if (!author) return;
+      await navigator.clipboard.writeText(`${window.location.origin}${getPublicProfilePath(author)}`);
       flash('ok', t('community.linkCopied'));
     } catch {
       flash('err', t('community.actionError'));
@@ -341,8 +343,8 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
           {visiblePosts.map((post) => (
             <article key={post.id} className="herb-specimen-frame space-y-3 p-5">
               <div className="flex items-center justify-between gap-3">
-                {post.author?.nickname ? (
-                  <Link to={`/u/${encodeURIComponent(post.author.nickname)}`} className="flex items-center gap-3 min-w-0 group">
+                {post.author?.id ? (
+                  <Link to={getPublicProfilePath(post.author)} className="flex items-center gap-3 min-w-0 group">
                     <div className="w-9 h-9 rounded-full bg-[var(--orchia-orchid)]/30 flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {authorName(post).charAt(0).toUpperCase()}
                     </div>
@@ -407,7 +409,11 @@ export const Community: React.FC<CommunityProps> = ({ onAskDoctor, authorId, can
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-semibold text-slate-200">
-                          {c.author?.name || (c.author?.nickname ? `@${c.author.nickname}` : t('community.unknownAuthor'))}
+                          {c.author?.id ? (
+                            <Link to={getPublicProfilePath(c.author)} className="hover:text-orchia-turquoise transition-colors">
+                              {c.author.name || (c.author.nickname ? `@${c.author.nickname}` : t('community.unknownAuthor'))}
+                            </Link>
+                          ) : (c.author?.name || (c.author?.nickname ? `@${c.author.nickname}` : t('community.unknownAuthor')))}
                           <span className="ml-2 font-normal text-slate-500">{new Date(c.created_at).toLocaleDateString()}</span>
                         </p>
                         <p className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">{c.body}</p>
