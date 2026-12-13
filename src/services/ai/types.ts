@@ -54,15 +54,39 @@ export interface ChatMessage {
   }>;
 }
 
+export interface OrchidIdentificationCandidate {
+  name: string;
+  rank: string;
+  confidence: number;
+  basis: string;
+}
+
 export interface OrchidIdentificationResult {
+  is_orchid?: boolean;
+  reason?: string;
   genus: string;
   species: string;
   hybrid: string;
+  /** Botanical rank actually supported by the available visual evidence. */
+  taxonomic_rank?: 'genus' | 'species' | 'hybrid' | 'grex' | 'cultivar' | 'variety' | 'unknown';
+  /** Registered hybrid grex name, when visually supportable. */
+  grex?: string | null;
+  /** Named cultivar / clonal selection, never guessed from colour alone. */
+  cultivar?: string | null;
+  /** Botanical variety (var.) or horticultural variety, when distinguishable. */
+  variety?: string | null;
+  /** Parent species or grex names only when supported by reliable evidence. */
+  hybrid_parentage?: string[];
+  /** Up to three clearly labelled alternatives when exact identification is uncertain. */
+  candidate_names?: OrchidIdentificationCandidate[];
+  identification_limitations?: string[];
   confidence: number;
   common_name?: string;
   uncertainty?: string;
   visual_features: string[];
   notes: string[];
+  /** Source matches returned by the authenticated Scanner proxy. */
+  reference_sources?: OrchidTaxonomyReference[];
 }
 
 export interface OrchidVisualObservations {
@@ -183,6 +207,8 @@ export interface OrchidTaxonomyReference {
   confidence?: number;
   taxonomic_status?: string;
   common_name?: string;
+  /** "matched" is an exact taxonomic source match; RHS links are search-only. */
+  verification_status?: 'matched' | 'search_link_only';
 }
 
 export interface OrchidScanResult {

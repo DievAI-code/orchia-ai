@@ -356,20 +356,33 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
     };
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+  async identifyOrchid(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const langNote = getLanguageInstruction();
-    const prompt = `Analyze this orchid photo and identify its genus, species, hybrid name if recognizable, key visual features, and care notes.
+    const langNote = getLanguageInstruction(language);
+    const prompt = `You are OrchiLife AI Scanner, a botanical orchid identification specialist.
+First decide whether the visible subject is an orchid. If clearly not an orchid or no plant is visible, set is_orchid=false, explain briefly in reason, and leave all taxonomy fields empty. If it is an orchid or reasonably compatible with Orchidaceae, set is_orchid=true and identify it. Do not assess health, diagnose disease, identify pests, or give care/treatment recommendations.
+Use visible botanical morphology and reliable taxonomy. Distinguish botanical species and natural varieties from interspecific/intergeneric hybrids, registered Grex names, and named cultivars.
+Never infer a cultivar or Grex from colour or pattern alone. A registered Grex or cultivar may be named only when the visible evidence and a reliable matching source support that exact name. Do not invent parentage or registration details.
+If evidence is insufficient, return null/empty values for the uncertain rank and explain the limitation. Genus confidence must not be presented as species/Grex/cultivar confidence. Candidate names must be clearly labelled as candidates, never confirmed facts.
+Describe only visible botanical traits: flower structure, lip, petals/sepals, colour pattern, inflorescence, leaves, pseudobulbs and roots when visible. Do not call a plant healthy or unhealthy.
 ${langNote}
-${buildKnowledgeReferenceBlock(knowledgeContext)}
-Return ONLY valid JSON matching this schema:
+Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
 {
+  "is_orchid": true,
+  "reason": "Visible floral structure and morphology are compatible with Orchidaceae.",
   "genus": "Phalaenopsis",
-  "species": "amabilis",
-  "hybrid": "Harlequin",
-  "confidence": 0.94,
-  "visual_features": ["mottled leaves", "white-purple flowers with dark lip", "healthy aerial roots"],
-  "notes": ["Requires bright indirect light", "Water when roots turn silvery-gray"]
+  "species": null,
+  "hybrid": null,
+  "taxonomic_rank": "genus",
+  "grex": null,
+  "cultivar": null,
+  "variety": null,
+  "hybrid_parentage": [],
+  "candidate_names": [],
+  "identification_limitations": [],
+  "confidence": 0.0,
+  "visual_features": [],
+  "notes": []
 }`;
 
     const res = await this.callProxy({
@@ -406,7 +419,9 @@ Return ONLY valid JSON matching this schema:
         : 0;
       parsedData = {
         ...rawIdentification,
-        genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+        is_orchid: rawIdentification.is_orchid === true,
+        reason: typeof rawIdentification.reason === 'string' ? rawIdentification.reason : '',
+        genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : '',
         species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
         hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
         confidence,
@@ -415,12 +430,22 @@ Return ONLY valid JSON matching this schema:
       };
     } catch {
       parsedData = {
-        genus: 'Phalaenopsis',
-        species: 'Orchidaceae sp.',
-        hybrid: 'Hybrid',
-        confidence: 0.85,
-        visual_features: ['Листва орхидеи', 'Характерная корневая система'],
-        notes: ['Применяйте общие правила ухода за тропическими орхидеями.'],
+        is_orchid: false,
+        reason: language?.toLowerCase().startsWith('ru') ? 'Не удалось надёжно распознать изображение.' : 'The image could not be identified reliably.',
+        genus: '',
+        species: '',
+        hybrid: '',
+        taxonomic_rank: 'unknown',
+        grex: null,
+        cultivar: null,
+        variety: null,
+        hybrid_parentage: [],
+        candidate_names: [],
+        identification_limitations: [language?.toLowerCase().startsWith('ru') ? 'Не удалось надёжно распознать ответ. Повторите сканирование с более чётким фото цветка и растения.' : 'The response could not be identified reliably. Retry with a clearer photo of the flower and plant.'],
+        confidence: 0,
+        visual_features: [],
+        notes: [],
+        uncertainty: 'Идентификация не подтверждена.',
       };
     }
 
@@ -891,7 +916,7 @@ Return ONLY valid JSON (no markdown):
 function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
   const kc = (knowledgeContext || '').trim().slice(0, 8000);
   if (!kc) return '';
-  return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below to inform your identification, diagnosis and care recommendations, but do NOT treat it as proof of the species or of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
+  return `\n\n## KNOWLEDGE CONTEXT (REFERENCE ONLY)\nUse the reference material below only to inform health diagnosis and care recommendations, but do NOT treat it as proof of a diagnosis. The photos are the ONLY source of truth for what is actually visible. If the knowledge contradicts the visible evidence or is not relevant, ignore it and rely on the photo.\n\nKNOWLEDGE CONTEXT:\n${kc}\n`;
 }
 
 /**
@@ -900,7 +925,7 @@ function buildKnowledgeReferenceBlock(knowledgeContext?: string): string {
  */
 function buildScanSystemPrompt(lang?: string): string {
   const langNote = getLanguageInstruction(lang);
-  return `Analyze this orchid and return BOTH botanical identification AND a health diagnosis in ONE structured JSON object.
+  return `Analyze this orchid's health only and return a structured medical-care assessment. Do not perform botanical identification.
 
 ## MULTI-PHOTO ANALYSIS
 The user may provide MULTIPLE photos of the SAME single orchid (different angles: overall view, leaves, base/roots, problem area, underside of a leaf). Treat ALL photos as complementary views of ONE plant. Combine observations across all images into ONE diagnosis. Do NOT diagnose each image independently and do NOT return separate diagnoses per photo.
@@ -930,12 +955,15 @@ If an object is not visible — roots, crown, lower plant, or substrate — do N
 ## IMAGE QUALITY
 Evaluate image quality. If the photo is too dark, blurry, framed too far away, partially occluded, the symptom is too small, or a key zone is out of frame: lower confidence, increase uncertainty, and do NOT try to guess missing information. Set visual_observations.image_quality to low/poor when applicable.
 
+## BOTANICAL IDENTIFICATION IS OUT OF SCOPE
+AI Doctor must NOT identify genus, species, hybrid, Grex, cultivar or botanical variety. Do not infer a cultivar from flower colour or pattern. The Scanner owns botanical identification.
+Keep the required identification object only for backward-compatible response parsing: return genus/species/hybrid/grex/cultivar/variety as null, taxonomic_rank="unknown", confidence=0, and empty visual_features/notes. Do not use this object to make a botanical claim.
+
 ## HONESTY RULES
-- Identification: use the photo as the ONLY source. Do NOT invent a species.
-- If the photo is blurry, cropped, dark, or the flower/keys are not clearly visible, set low confidence and explain why in "uncertainty".
-- "genus"/"species" may be generic (e.g. "Orchidaceae", "species uncertain") when confident identification is not possible.
-- Confidence refers to how sure you are about what you observed / identified; uncertainty reflects poor photo quality, hidden parts, ambiguous symptoms, or inability to determine a cause from one image. Do not hide uncertainty.
-- Health: this is a VISUAL assessment, not a medical diagnosis. Use cautious wording: "possible", "likely", "signs consistent with". Do NOT present findings as confirmed facts.
+- Assess only visible plant health signs and clearly distinguish observation from possible cause.
+- Do not infer hidden roots, crown tissue, pests or symptoms.
+- Health assessment is visual, not laboratory confirmation. Use cautious wording such as "possible", "likely", and "signs consistent with". Do NOT present an unconfirmed cause as fact.
+- Explain uncertainty caused by photo quality, hidden plant parts or ambiguous symptoms.
 
 ## ABSOLUTE HEALTH RULE
 A plant MUST NOT be classified as "healthy" if the image contains ANY clearly visible abnormality. Examples: one clearly yellow leaf, black/brown lesion, obvious rot, visible pest infestation, severely wrinkled leaves, obvious dehydration, damaged crown, or abnormal root condition.
@@ -966,14 +994,21 @@ ${langNote}
 Return ONLY valid JSON following fully to this structure based on REAL visual evidence. The placeholders below are just shape examples, NOT the answer:
 {
   "identification": {
-    "genus": "Phalaenopsis",
+    "genus": null,
     "species": null,
     "hybrid": null,
-    "confidence": 0.6,
+    "taxonomic_rank": "unknown",
+    "grex": null,
+    "cultivar": null,
+    "variety": null,
+    "hybrid_parentage": [],
+    "candidate_names": [],
+    "identification_limitations": [],
+    "confidence": 0,
     "common_name": null,
-    "uncertainty": "medium",
-    "visual_features": ["<observed leaf feature>", "<observed root feature>"],
-    "notes": ["<cautious, evidence-based note>"],
+    "uncertainty": "not_applicable",
+    "visual_features": [],
+    "notes": []
   },
   "analysis": {
     "overall_status": "attention",
@@ -1120,9 +1155,32 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
     : 0;
   const identification: OrchidIdentificationResult = {
     ...rawIdentification,
-    genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+    genus: rawIdentification.is_orchid === false ? '' : (typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae'),
     species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
     hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
+    taxonomic_rank: ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety', 'unknown'].includes(String(rawIdentification.taxonomic_rank))
+      ? rawIdentification.taxonomic_rank as OrchidIdentificationResult['taxonomic_rank']
+      : 'unknown',
+    grex: typeof rawIdentification.grex === 'string' ? rawIdentification.grex.trim() : null,
+    cultivar: typeof rawIdentification.cultivar === 'string' ? rawIdentification.cultivar.trim() : null,
+    variety: typeof rawIdentification.variety === 'string' ? rawIdentification.variety.trim() : null,
+    hybrid_parentage: Array.isArray(rawIdentification.hybrid_parentage)
+      ? rawIdentification.hybrid_parentage.filter((value): value is string => typeof value === 'string').slice(0, 4)
+      : [],
+    candidate_names: Array.isArray(rawIdentification.candidate_names)
+      ? rawIdentification.candidate_names.filter((value): value is JsonRecord =>
+          isJsonRecord(value) && typeof value.name === 'string' && typeof value.rank === 'string' &&
+          typeof value.confidence === 'number' && typeof value.basis === 'string'
+        ).slice(0, 3).map((value) => ({
+          name: String(value.name),
+          rank: String(value.rank),
+          confidence: Math.max(0, Math.min(100, Number(value.confidence))),
+          basis: String(value.basis),
+        }))
+      : [],
+    identification_limitations: Array.isArray(rawIdentification.identification_limitations)
+      ? rawIdentification.identification_limitations.filter((value): value is string => typeof value === 'string').slice(0, 5)
+      : [],
     confidence: normalizedConfidence,
     visual_features: Array.isArray(rawIdentification.visual_features) ? rawIdentification.visual_features : [],
     notes: Array.isArray(rawIdentification.notes) ? rawIdentification.notes : [],

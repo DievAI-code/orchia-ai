@@ -350,21 +350,21 @@ serve(async (req: Request) => {
       };
 
       const unifiedPrompt = [
-        'You are the lead orchid diagnostician conducting a four-specialist consultation in ONE visual examination.',
-        'Apply four independent expert perspectives internally, then reconcile them: (1) botanical taxonomist identifies family/genus/species from morphology; (2) visual examiner records only visible plant traits and symptoms; (3) plant pathologist evaluates diseases, pests and physiological stress with evidence for and against; (4) orchid cultivation specialist proposes safe care and recovery actions.',
+        'You are the lead orchid health diagnostician conducting a three-specialist consultation in ONE visual examination.',
+        'Apply three independent health-focused perspectives internally, then reconcile them: (1) visual examiner records only visible plant traits and symptoms; (2) plant pathologist evaluates diseases, pests and physiological stress with evidence for and against; (3) orchid cultivation specialist proposes safe care and recovery actions. Botanical identification is handled only by AI Scanner.',
         'Do not pretend separate AI systems or external databases were called. This is one coordinated expert assessment.',
         'ORCHID GATE: set is_orchid=false ONLY when the visible subject is clearly not an orchid or no plant is visible. Leaves without flowers can still be an orchid. If uncertain but compatible with Orchidaceae, continue with is_orchid=true and state uncertainty.',
-        'IDENTIFICATION: identify only to the most specific taxonomic level supported by visible morphology. Do not invent species. A database-like name guess is not proof.',
+        'BOTANICAL SCOPE: do not identify genus, species, hybrid, Grex, cultivar or botanical variety. Do not guess cultivar from colour or pattern. AI Scanner owns all botanical identification.',
         'VISUAL EVIDENCE: list concrete observations from the image. Never infer unseen roots, undersides, pests or symptoms. Distinguish observation from interpretation.',
         'DIAGNOSIS: for each possible cause include likelihood and evidence for/against. Do not diagnose from colour alone. If evidence is insufficient, say what additional photo or care details are needed.',
         'CARE: give safe proportionate actions. Do not prescribe pesticides/fungicides, aggressive treatment, repotting or watering changes without evidence.',
-        'CONFIDENCE: provide 0-100 only for identification confidence, based on visible diagnostic features. Do not fabricate a plant health score or numerical certainty for disease.',
+        'GATE CONFIDENCE: provide 0-100 only for the decision that the visible plant is an orchid. Do not use this value as species confidence, health score or disease certainty.',
         'FULL DIAGNOSTIC INSTRUCTIONS AND REQUIRED FIELD SCHEMA:',
         diagnosticInstructions,
         'REQUIRED RESPONSE LANGUAGE: ' + requestedLanguage.toUpperCase() + ' ONLY for every human-readable value. Preserve Latin scientific names. Keep JSON keys and enum values unchanged.',
         'OUTPUT CONTRACT: exactly one valid JSON object, no Markdown fences and no prose.',
         'Root fields: is_orchid (boolean), confidence (number 0-100), reason (string).',
-        'When is_orchid=true, include all requested diagnostic fields at the SAME ROOT level, especially identification, analysis, color, flower_characteristics, watering_recommendation, light_recommendation, humidity_recommendation, temperature_recommendation. Do not nest the whole result under diagnosis/result.',
+        'When is_orchid=true, include the requested health diagnostic fields at the SAME ROOT level. Keep the compatibility identification object empty and unknown; do not make botanical claims. Do not nest the whole result under diagnosis/result.',
         'If a field cannot be established from the image, explain the limitation and request the relevant view rather than inventing a value.',
       ].join('\n');
 
@@ -471,105 +471,35 @@ serve(async (req: Request) => {
       };
 
       let scanText: string | null = null;
-      const taxonomyReferences: JsonRecord[] = [];
       if (gate.is_orchid) {
         const diagnostic = { ...parsed };
         delete diagnostic.is_orchid;
         delete diagnostic.confidence;
         delete diagnostic.reason;
         delete diagnostic.diagnosis;
-        const identification = isJsonRecord(diagnostic.identification) ? diagnostic.identification : {};
-        const genus = typeof identification.genus === 'string' ? identification.genus.trim() : '';
-        const species = typeof identification.species === 'string' ? identification.species.trim() : '';
-        const taxonName = [genus, species].filter(Boolean).join(' ').trim();
-
-        // Live, fail-open taxonomy cross-check. The AI remains responsible for
-        // visual identification; external sources validate the returned name.
-        if (taxonName && /^[A-Z][A-Za-z-]+(?:\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
-          const fetchJson = async (url: string, headers?: Record<string, string>): Promise<unknown> => {
-            try {
-              const response = await fetch(url, {
-                headers: headers ?? { Accept: 'application/json' },
-                signal: AbortSignal.timeout(1800),
-              });
-              return response.ok ? await response.json() : null;
-            } catch {
-              return null;
-            }
-          };
-
-          const [gbifData, iNatData, powoData] = await Promise.all([
-            fetchJson('https://api.gbif.org/v1/species/match?name=' + encodeURIComponent(taxonName) + '&strict=true'),
-            fetchJson('https://api.inaturalist.org/v1/taxa/autocomplete?q=' + encodeURIComponent(taxonName) + '&per_page=5'),
-            fetchJson('https://powo.science.kew.org/api/2/search?q=' + encodeURIComponent(taxonName) + '&perPage=5', {
-              Accept: 'application/json',
-              'User-Agent': 'OrchiLife-Orchid-Taxonomy/1.0 (https://orchia-ai.vercel.app)',
-            }),
-          ]);
-
-          if (isJsonRecord(gbifData)
-              && typeof gbifData.scientificName === 'string'
-              && gbifData.family === 'Orchidaceae'
-              && typeof gbifData.confidence === 'number'
-              && gbifData.confidence >= 80) {
-            const key = typeof gbifData.acceptedUsageKey === 'number'
-              ? gbifData.acceptedUsageKey
-              : typeof gbifData.usageKey === 'number' ? gbifData.usageKey : null;
-            taxonomyReferences.push({
-              source: 'GBIF',
-              url: key ? 'https://www.gbif.org/species/' + key : 'https://www.gbif.org/species/search?q=' + encodeURIComponent(taxonName),
-              scientific_name: String(gbifData.scientificName),
-              rank: typeof gbifData.rank === 'string' ? gbifData.rank : undefined,
-              confidence: gbifData.confidence,
-              taxonomic_status: typeof gbifData.taxonomicStatus === 'string' ? gbifData.taxonomicStatus : undefined,
-            });
-          }
-
-          if (isJsonRecord(iNatData) && Array.isArray(iNatData.results)) {
-            const exactTaxon = iNatData.results.find((item) =>
-              isJsonRecord(item) && typeof item.name === 'string' && item.name.toLowerCase() === taxonName.toLowerCase()
-            );
-            if (isJsonRecord(exactTaxon) && typeof exactTaxon.id === 'number' && typeof exactTaxon.name === 'string') {
-              taxonomyReferences.push({
-                source: 'iNaturalist',
-                url: 'https://www.inaturalist.org/taxa/' + exactTaxon.id,
-                scientific_name: exactTaxon.name,
-                rank: typeof exactTaxon.rank === 'string' ? exactTaxon.rank : undefined,
-                common_name: typeof exactTaxon.preferred_common_name === 'string' ? exactTaxon.preferred_common_name : undefined,
-              });
-            }
-          }
-
-          const powoResults = Array.isArray(powoData)
-            ? powoData
-            : isJsonRecord(powoData) && Array.isArray(powoData.results) ? powoData.results : [];
-          const exactPowo = powoResults.find((item) =>
-            isJsonRecord(item) && typeof item.name === 'string' && item.name.toLowerCase() === taxonName.toLowerCase()
-          );
-          if (isJsonRecord(exactPowo) && typeof exactPowo.name === 'string') {
-            taxonomyReferences.push({
-              source: 'Plants of the World Online (Kew)',
-              url: 'https://powo.science.kew.org/search?q=' + encodeURIComponent(taxonName),
-              scientific_name: exactPowo.name,
-              rank: typeof exactPowo.rank === 'string' ? exactPowo.rank : undefined,
-              taxonomic_status: typeof exactPowo.taxonomicStatus === 'string' ? exactPowo.taxonomicStatus : undefined,
-            });
-          }
-        }
-
-        if (taxonomyReferences.length > 0) {
-          diagnostic.reference_sources = taxonomyReferences.slice(0, 3);
-        }
-        const nestedDiagnosis = isJsonRecord(parsed.diagnosis) ? parsed.diagnosis : null;
-        if (nestedDiagnosis && taxonomyReferences.length > 0) {
-          nestedDiagnosis.reference_sources = taxonomyReferences.slice(0, 3);
-        }
-        const hasRootDiagnostic = isJsonRecord(diagnostic.identification) || isJsonRecord(diagnostic.analysis);
-        scanText = hasRootDiagnostic ? JSON.stringify(diagnostic) : nestedDiagnosis ? JSON.stringify(nestedDiagnosis) : JSON.stringify(diagnostic);
+        // AI Doctor returns health information only. Preserve an empty
+        // identification object for older clients, without making taxonomy claims.
+        diagnostic.identification = {
+          genus: null,
+          species: null,
+          hybrid: null,
+          taxonomic_rank: 'unknown',
+          grex: null,
+          cultivar: null,
+          variety: null,
+          hybrid_parentage: [],
+          candidate_names: [],
+          identification_limitations: [],
+          confidence: 0,
+          common_name: null,
+          uncertainty: 'not_applicable',
+          visual_features: [],
+          notes: [],
+        };
+        scanText = JSON.stringify(diagnostic);
       }
 
-      console.log('[orchid-scan] mode=single-request-four-perspectives model=' + selectedModel);
-      console.log('[orchid-scan] live_taxonomy_sources=' + taxonomyReferences.map((source) => String(source.source)).join(','));
+      console.log('[orchid-scan] mode=single-request-three-perspectives model=' + selectedModel);
       console.log('[orchid-scan] gate_parse_ok=true is_orchid=' + gate.is_orchid + ' diagnostic_present=' + Boolean(scanText));
       return new Response(JSON.stringify({
         success: true,
@@ -1010,15 +940,82 @@ serve(async (req: Request) => {
       );
     }
 
-    const outputText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    
+    const outputText = isJsonRecord(data)
+      && Array.isArray(data.candidates)
+      && isJsonRecord(data.candidates[0])
+      && isJsonRecord(data.candidates[0].content)
+      && Array.isArray(data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts.map((part) => isJsonRecord(part) && typeof part.text === 'string' ? part.text : '').join('')
+      : '';
+
+    let responseText = outputText;
+    if (action === 'identify' && outputText.trim()) {
+      try {
+        const identification = JSON.parse(outputText) as JsonRecord;
+        const genus = typeof identification.genus === 'string' ? identification.genus.trim() : '';
+        const species = typeof identification.species === 'string' ? identification.species.trim() : '';
+        const taxonName = [genus, species].filter(Boolean).join(' ');
+        const references: JsonRecord[] = [];
+        const fetchJson = async (url: string): Promise<unknown> => {
+          try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(1800) });
+            return response.ok ? await response.json() : null;
+          } catch { return null; }
+        };
+        if (taxonName && /^[A-Z][A-Za-z-]+(?:\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
+          const [gbif, powo] = await Promise.all([
+            fetchJson('https://api.gbif.org/v1/species/match?name=' + encodeURIComponent(taxonName) + '&strict=true'),
+            fetchJson('https://powo.science.kew.org/api/2/search?q=' + encodeURIComponent(taxonName) + '&perPage=5'),
+          ]);
+          if (isJsonRecord(gbif) && gbif.family === 'Orchidaceae'
+              && typeof gbif.scientificName === 'string'
+              && typeof gbif.confidence === 'number' && gbif.confidence >= 80) {
+            const key = typeof gbif.acceptedUsageKey === 'number' ? gbif.acceptedUsageKey : gbif.usageKey;
+            references.push({
+              source: 'GBIF',
+              url: typeof key === 'number' ? 'https://www.gbif.org/species/' + key : 'https://www.gbif.org/species/search?q=' + encodeURIComponent(taxonName),
+              scientific_name: gbif.scientificName,
+              rank: typeof gbif.rank === 'string' ? gbif.rank : undefined,
+              confidence: gbif.confidence,
+              verification_status: 'matched',
+            });
+          }
+          const results = Array.isArray(powo) ? powo : isJsonRecord(powo) && Array.isArray(powo.results) ? powo.results : [];
+          const exact = results.find((item) => isJsonRecord(item) && typeof item.name === 'string' && item.name.toLowerCase() === taxonName.toLowerCase());
+          if (isJsonRecord(exact) && typeof exact.name === 'string') {
+            references.push({
+              source: 'Plants of the World Online (Kew)',
+              url: 'https://powo.science.kew.org/search?q=' + encodeURIComponent(taxonName),
+              scientific_name: exact.name,
+              rank: typeof exact.rank === 'string' ? exact.rank : undefined,
+              taxonomic_status: typeof exact.taxonomicStatus === 'string' ? exact.taxonomicStatus : undefined,
+              verification_status: 'matched',
+            });
+          }
+        }
+        const grex = typeof identification.grex === 'string' ? identification.grex.trim() : '';
+        if (grex) {
+          references.push({
+            source: 'RHS International Orchid Register',
+            url: 'https://apps.rhs.org.uk/horticulturaldatabase/orchidregister/orchidresults.asp',
+            scientific_name: grex,
+            verification_status: 'search_link_only',
+          });
+        }
+        identification.reference_sources = references.slice(0, 3);
+        responseText = JSON.stringify(identification);
+      } catch {
+        // Preserve the model response if structured identification JSON is malformed.
+      }
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         provider: 'gemini',
         model,
         latency_ms,
-        text: outputText,
+        text: responseText,
       }),
       { headers: buildCorsHeaders() }
     );
