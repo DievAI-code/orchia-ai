@@ -57,7 +57,7 @@ export class AIRouter {
   }
 
   async identifyOrchid(imageBase64: string, mimeType: string = 'image/jpeg', language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
-    return this.executeWithFallback('identifyOrchid', (p) => p.identifyOrchid(imageBase64, mimeType, knowledgeContext));
+    return this.executeWithFallback('identifyOrchid', (p) => p.identifyOrchid(imageBase64, mimeType, language));
   }
 
   async analyzeOrchid(imageBase64: string, mimeType: string = 'image/jpeg', plantContext?: PlantContext, language?: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidAnalysisResult>> {
