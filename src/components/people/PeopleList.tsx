@@ -35,7 +35,13 @@ export function PeopleList() {
   const loadProfiles = useMemo(() => async () => {
     setLoading(true);
     try {
-      const raw = await socialService.exploreProfiles();
+      const [exploreProfiles, friendProfiles] = await Promise.all([
+        socialService.exploreProfiles(),
+        socialService.getFriends(),
+      ]);
+      // Friends are fetched independently of the Explore page limit, then merged without duplicates.
+      const profileMap = new Map([...exploreProfiles, ...friendProfiles].map((profile) => [profile.id, profile]));
+      const raw = [...profileMap.values()];
       
       // Enrich with plant counts + safe display text (never reveal email)
       const enrichedPromises = raw.map(async (p) => {
