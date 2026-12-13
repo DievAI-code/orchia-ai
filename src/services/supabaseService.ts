@@ -36,7 +36,6 @@ export const supabaseService = {
       .from('plants')
       .select('*')
       .eq('user_id', user.id)
-      .eq('scan_type', 'ai_doctor')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -189,6 +188,7 @@ export const supabaseService = {
       .from('plant_scans')
       .select('*')
       .eq('user_id', user.id)
+      .eq('scan_type', 'ai_doctor')
       .order('created_at', { ascending: false })
       .limit(Math.max(1, Math.min(100, limit)));
     if (error) throw error;
