@@ -319,8 +319,8 @@ serve(async (req: Request) => {
 
       const extractJsonObject = (value: string): JsonRecord | null => {
         const cleaned = value.trim()
-          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\\s*', 'i'), '')
-          .replace(new RegExp('\\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
+          .replace(new RegExp('^' + String.fromCharCode(96).repeat(3) + '(?:json)?\s*', 'i'), '')
+          .replace(new RegExp('\s*' + String.fromCharCode(96).repeat(3) + '$'), '');
         const objectStart = cleaned.indexOf('{');
         if (objectStart < 0) return null;
         let depth = 0;
@@ -962,7 +962,7 @@ serve(async (req: Request) => {
             return response.ok ? await response.json() : null;
           } catch { return null; }
         };
-        if (taxonName && /^[A-Z][A-Za-z-]+(?:\\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
+        if (taxonName && /^[A-Z][A-Za-z-]+(?:\s+[a-z][A-Za-z-]+)?$/.test(taxonName)) {
           const [gbif, powo] = await Promise.all([
             fetchJson('https://api.gbif.org/v1/species/match?name=' + encodeURIComponent(taxonName) + '&strict=true'),
             fetchJson('https://powo.science.kew.org/api/2/search?q=' + encodeURIComponent(taxonName) + '&perPage=5'),
