@@ -230,7 +230,13 @@ export const supabaseService = {
       })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      if (scan.image_url && !scan.image_url.startsWith('http://') && !scan.image_url.startsWith('https://')) {
+        const { error: cleanupError } = await supabase.storage.from('ai-scan-history').remove([scan.image_url]);
+        if (cleanupError) console.warn('[OrchiLife] Failed upload cleanup after Scanner insert error', cleanupError);
+      }
+      throw error;
+    }
 
     // Keep five newest standalone scans. Never prune plant-linked records.
     if (!scan.plant_id) {
@@ -296,6 +302,7 @@ export const supabaseService = {
       .eq('scan_type', 'ai_scanner')
       .is('plant_id', null)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(5);
     if (error) throw error;
     return Promise.all((data ?? []).map(async (row) => {
