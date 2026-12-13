@@ -9,8 +9,8 @@ import { socialService, SocialNotification } from '@/services/socialService';
 /**
  * M17 — Notifications UX shell.
  * No fake notifications are shown. A meaningful empty state explains that
- * notifications will appear as soon as real events (care reminders, scan
- * results, community replies) are produced by the backend.
+ * notifications are loaded from real backend events (including friend requests,
+ * follows, reactions and community replies).
  */
 export const NotificationsScreen: React.FC = () => {
   const { t, language } = useTranslation();
