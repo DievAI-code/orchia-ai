@@ -809,6 +809,7 @@ export type Database = {
           nickname: string | null
           plan: string | null
           profile_visibility: string
+          welcome_name_mode: string
           last_seen_at: string | null
           updated_at: string | null
           visibility: string
@@ -823,6 +824,7 @@ export type Database = {
           nickname?: string | null
           plan?: string | null
           profile_visibility?: string
+          welcome_name_mode?: string
           last_seen_at?: string | null
           updated_at?: string | null
           visibility?: string
@@ -837,6 +839,7 @@ export type Database = {
           nickname?: string | null
           plan?: string | null
           profile_visibility?: string
+          welcome_name_mode?: string
           last_seen_at?: string | null
           updated_at?: string | null
           visibility?: string
