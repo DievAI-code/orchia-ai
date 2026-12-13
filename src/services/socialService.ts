@@ -88,9 +88,10 @@ type FriendRequestRow = {
   created_at?: string;
   updated_at?: string;
 };
+type FriendRequestInsert = Omit<FriendRequestRow, 'id' | 'created_at' | 'updated_at'>;
 
 function friendRequestsTable() {
-  return supabase.from('friend_requests' as never) as unknown as UntypedTable<FriendRequestRow, FriendRequestRow>;
+  return supabase.from('friend_requests' as never) as unknown as UntypedTable<FriendRequestInsert, FriendRequestRow>;
 }
 
 export type FriendState = 'none' | 'sent' | 'received' | 'friends';
