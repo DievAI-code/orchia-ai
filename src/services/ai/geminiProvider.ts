@@ -432,7 +432,7 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
       parsedData = {
         is_orchid: false,
         reason: 'Не удалось надёжно распознать изображение.',
-        genus: 'Orchidaceae',
+        genus: '',
         species: '',
         hybrid: '',
         taxonomic_rank: 'unknown',
@@ -1155,7 +1155,7 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
     : 0;
   const identification: OrchidIdentificationResult = {
     ...rawIdentification,
-    genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+    genus: rawIdentification.is_orchid === false ? '' : (typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae'),
     species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
     hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
     taxonomic_rank: ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety', 'unknown'].includes(String(rawIdentification.taxonomic_rank))
