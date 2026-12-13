@@ -736,12 +736,24 @@ export default function Index() {
   const [doctorLoading, setDoctorLoading] = useState(false);
   const [doctorsGateDenied, setDoctorsGateDenied] = useState(false);
   const [doctorResult, setDoctorResult] = useState<OrchidScanResult | null>(null);
+  const [doctorHistory, setDoctorHistory] = useState<PlantScanRow[]>([]);
+  const [doctorHistoryLoading, setDoctorHistoryLoading] = useState(false);
   // Follow-up conversational AI Doctor within the active consultation context.
   const [doctorMsgs, setDoctorMsgs] = useState<ChatMessage[]>([]);
   const [doctorMsgInput, setDoctorMsgInput] = useState('');
   const [doctorMsgLoading, setDoctorMsgLoading] = useState(false);
   const MAX_DOCTOR_PHOTOS = 5;
 
+  useEffect(() => {
+    let active = true;
+    if (activeTab !== 'scanner' || !user) return;
+    setDoctorHistoryLoading(true);
+    supabaseService.getScanHistory(30)
+      .then((rows) => { if (active) setDoctorHistory(rows); })
+      .catch((error) => console.warn('[OrchiLife] AI Doctor history load failed', error))
+      .finally(() => { if (active) setDoctorHistoryLoading(false); });
+    return () => { active = false; };
+  }, [activeTab, user]);
 
   // Chat State
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -989,27 +1001,37 @@ export default function Index() {
       setDoctorResult(res.data.scan);
       setDoctorMsgs([]);
 
-      // Persist the result to the selected plant's history (existing plant_scans table).
-      if (consult.plant && res.data.scan.analysis) {
+      // Save every successful Doctor scan, even when it is not linked to a collection plant.
+      // Photo storage is private and best-effort: a storage hiccup must not discard the diagnosis.
+      let imagePath: string | null = null;
+      try {
+        imagePath = await supabaseService.uploadScanHistoryImage(doctorPhotos[0]);
+      } catch (imageError) {
+        console.warn('[OrchiLife] AI Doctor photo archive failed; saving result without thumbnail', imageError);
+      }
+      const saved = await supabaseService.saveScanResult({
+        plant_id: consult.plant?.id ?? null,
+        image_url: imagePath,
+        scan_type: 'ai_doctor',
+        health_score: res.data.scan.analysis.health_score,
+        status: res.data.scan.analysis.overall_status,
+        analysis: res.data.scan.analysis,
+        recommendations: res.data.scan.analysis.recommendations,
+        risk_level: res.data.scan.analysis.risk_level,
+        scan_result: res.data.scan,
+      });
+      if (saved) {
         try {
-          await supabaseService.saveScanResult({
-            plant_id: consult.plant.id,
-            image_url: null,
-            scan_type: 'ai_doctor',
-            health_score: res.data.scan.analysis.health_score,
-            status: res.data.scan.analysis.overall_status,
-            analysis: res.data.scan.analysis,
-            recommendations: res.data.scan.analysis.recommendations,
-            risk_level: res.data.scan.analysis.risk_level,
-          });
-          showSuccess(t('doctor.consultSaved'));
-        } catch {
-          dismissToast(toastId);
-          showSuccess(t('doctor.scanSuccess', { score: res.data.scan.analysis.health_score }));
+          setDoctorHistory(await supabaseService.getScanHistory(30));
+        } catch (historyError) {
+          console.warn('[OrchiLife] AI Doctor history refresh failed', historyError);
         }
+        showSuccess(language === 'ru' ? 'Результат сохранён в истории сканирований' : 'Result saved to scan history');
       } else {
         dismissToast(toastId);
-        showSuccess(t('doctor.scanSuccess', { score: res.data.scan.analysis.health_score }));
+        showError(language === 'ru'
+          ? 'Диагноз готов, но сохранить его в истории не удалось'
+          : 'Diagnosis is ready, but it could not be saved to history');
       }
     } catch (err: unknown) {
       dismissToast(toastId);
@@ -2291,6 +2313,77 @@ export default function Index() {
                 </p>
               </div>
 
+              <section className="rounded-3xl border border-[#d8b783]/25 bg-white/70 dark:bg-slate-900/70 p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-orchia-violet dark:text-white">
+                      {language === 'ru' ? 'История сканирований' : 'Scan history'}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {language === 'ru' ? 'Ваши предыдущие заключения AI-Доктора' : 'Your previous AI Doctor reports'}
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" className="rounded-xl" disabled={doctorHistoryLoading} onClick={async () => {
+                    setDoctorHistoryLoading(true);
+                    try { setDoctorHistory(await supabaseService.getScanHistory(30)); }
+                    catch { showError(language === 'ru' ? 'Не удалось загрузить историю' : 'Could not load history'); }
+                    finally { setDoctorHistoryLoading(false); }
+                  }}>
+                    <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${doctorHistoryLoading ? 'animate-spin' : ''}`} />
+                    {language === 'ru' ? 'Обновить' : 'Refresh'}
+                  </Button>
+                </div>
+                {doctorHistoryLoading ? (
+                  <p className="text-xs text-slate-500 py-3">{language === 'ru' ? 'Загружаем историю…' : 'Loading history…'}</p>
+                ) : doctorHistory.length ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {doctorHistory.map((entry) => {
+                      const savedResult = entry.scan_result as unknown as OrchidScanResult | null;
+                      const identification = savedResult?.identification;
+                      const scientificName = identification
+                        ? [identification.genus, identification.species].filter(Boolean).join(' ') || identification.grex || identification.cultivar || (language === 'ru' ? 'Орхидея' : 'Orchid')
+                        : (language === 'ru' ? 'Предыдущее сканирование' : 'Previous scan');
+                      return (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          disabled={!savedResult}
+                          onClick={() => {
+                            if (!savedResult) return;
+                            setDoctorResult(savedResult);
+                            setDoctorPhotos([]);
+                            setDoctorsGateDenied(false);
+                            setDoctorMsgs([]);
+                          }}
+                          className="flex items-center gap-3 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 bg-white/70 dark:bg-slate-950/40 p-3 text-left hover:border-[#d8b783]/60 transition-colors disabled:opacity-60"
+                        >
+                          {entry.image_url ? (
+                            <img src={entry.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                          ) : (
+                            <div className="w-14 h-14 rounded-xl bg-orchia-turquoise/10 flex items-center justify-center shrink-0">
+                              <Stethoscope className="w-5 h-5 text-orchia-turquoise" />
+                            </div>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{scientificName}</span>
+                            <span className="block text-[11px] text-slate-500 mt-1">
+                              {entry.created_at ? new Date(entry.created_at).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') : ''}
+                            </span>
+                            <span className="block text-[11px] text-slate-500 mt-1">
+                              {language === 'ru' ? 'Состояние' : 'Health'}: {entry.health_score ?? '—'}/100
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 py-3">
+                    {language === 'ru' ? 'Здесь будут храниться все ваши сканирования, даже если растение не добавлено в коллекцию.' : 'Your scans will appear here, including scans not linked to a collection plant.'}
+                  </p>
+                )}
+              </section>
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
 
                 {/* AI Doctor Consultation Card (M16) */}
@@ -2449,6 +2542,27 @@ export default function Index() {
                               {cleanHybridName(doctorResult.identification.hybrid) ? <span className="text-sm font-normal text-slate-500">({cleanHybridName(doctorResult.identification.hybrid)})</span> : null}
                             </h3>
                           )}
+                          {(doctorResult.identification.grex || doctorResult.identification.cultivar || doctorResult.identification.variety || doctorResult.identification.hybrid_parentage?.length) ? (
+                            <div className="mt-1 space-y-1 text-xs text-slate-500">
+                              {doctorResult.identification.grex ? <p><strong>Grex:</strong> <span className="italic">{doctorResult.identification.grex}</span></p> : null}
+                              {doctorResult.identification.cultivar ? <p><strong>{language === 'ru' ? 'Культивар:' : 'Cultivar:'}</strong> <span className="italic">{doctorResult.identification.cultivar}</span></p> : null}
+                              {doctorResult.identification.variety ? <p><strong>{language === 'ru' ? 'Разновидность:' : 'Variety:'}</strong> <span className="italic">{doctorResult.identification.variety}</span></p> : null}
+                              {doctorResult.identification.hybrid_parentage?.length ? <p><strong>{language === 'ru' ? 'Родительские формы:' : 'Parentage:'}</strong> {doctorResult.identification.hybrid_parentage.join(' × ')}</p> : null}
+                            </div>
+                          ) : null}
+                          {doctorResult.identification.candidate_names?.length ? (
+                            <div className="mt-2 text-xs text-slate-500">
+                              <p className="font-semibold">{language === 'ru' ? 'Возможные варианты определения' : 'Possible identification candidates'}</p>
+                              {doctorResult.identification.candidate_names.map((candidate, candidateIndex) => (
+                                <p key={candidate.name + candidateIndex}>{candidate.name} · {candidate.rank} · {Math.round(candidate.confidence)}% — {candidate.basis}</p>
+                              ))}
+                            </div>
+                          ) : null}
+                          {doctorResult.identification.identification_limitations?.length ? (
+                            <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                              {doctorResult.identification.identification_limitations.join(' ')}
+                            </p>
+                          ) : null}
                           {confidencePercent(doctorResult.identification?.confidence) !== null && (
                             <div className="text-xs text-slate-500">
                               {t('doctor.confidence', { percent: confidencePercent(doctorResult.identification.confidence) })}
