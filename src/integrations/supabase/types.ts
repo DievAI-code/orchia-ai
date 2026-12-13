@@ -452,10 +452,11 @@ export type Database = {
           created_at: string | null
           health_score: number | null
           id: string
-          image_url: string
-          plant_id: string
+          image_url: string | null
+          plant_id: string | null
           recommendations: Json | null
           risk_level: string | null
+          scan_result: Json | null
           scan_type: string
           status: string | null
           share_with_next_owner: boolean
@@ -466,10 +467,11 @@ export type Database = {
           created_at?: string | null
           health_score?: number | null
           id?: string
-          image_url: string
-          plant_id: string
+          image_url?: string | null
+          plant_id?: string | null
           recommendations?: Json | null
           risk_level?: string | null
+          scan_result?: Json | null
           scan_type: string
           status?: string | null
           share_with_next_owner?: boolean
@@ -480,10 +482,11 @@ export type Database = {
           created_at?: string | null
           health_score?: number | null
           id?: string
-          image_url?: string
-          plant_id?: string
+          image_url?: string | null
+          plant_id?: string | null
           recommendations?: Json | null
           risk_level?: string | null
+          scan_result?: Json | null
           scan_type?: string
           status?: string | null
           share_with_next_owner?: boolean
