@@ -299,6 +299,27 @@ export function PeopleList() {
                               ? (ru ? 'Принять в друзья' : 'Accept request')
                               : (ru ? 'В друзья' : 'Add friend')}
                       </Button>
+                      {friendState === 'received' && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="rounded-xl text-xs h-8 px-3 text-slate-400"
+                          onClick={async () => {
+                            setFriendBusyId(profile.id);
+                            try {
+                              await socialService.respondToFriendRequest(profile.id, false);
+                              setFriendStates((prev) => ({ ...prev, [profile.id]: 'none' }));
+                            } catch {
+                              showError(ru ? 'Не удалось отклонить запрос' : 'Could not decline request');
+                            } finally {
+                              setFriendBusyId(null);
+                            }
+                          }}
+                          disabled={friendBusyId === profile.id}
+                        >
+                          {ru ? 'Отклонить' : 'Decline'}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         className="orchia-gradient-btn rounded-xl text-xs h-8 px-3"
