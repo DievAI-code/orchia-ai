@@ -417,7 +417,7 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
         : 0;
       parsedData = {
         ...rawIdentification,
-        genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
+        genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : '',
         species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
         hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
         confidence,
