@@ -139,8 +139,8 @@ export const socialService = {
     if (!user || user.id === otherUserId) return 'none';
     const table = friendRequestsTable();
     const [outgoing, incoming] = await Promise.all([
-      table.select('id,requester_id,recipient_id,status').eq('requester_id', user.id).eq('recipient_id', otherUserId).maybeSingle(),
-      table.select('id,requester_id,recipient_id,status').eq('requester_id', otherUserId).eq('recipient_id', user.id).maybeSingle(),
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', user.id).eq('recipient_id', otherUserId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', otherUserId).eq('recipient_id', user.id).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
     if (outgoing.error) throw outgoing.error;
     if (incoming.error) throw incoming.error;
