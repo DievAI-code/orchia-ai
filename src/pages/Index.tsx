@@ -587,56 +587,30 @@ export default function Index() {
   const addFileRef = useRef<HTMLInputElement>(null);
   const handleAddUploadClick = () => addFileRef.current?.click();
 
-  // Add Orchid — AI identification + health via the existing Scanner pipeline.
-  // One request (aiRouter.scanOrchid → gemini-proxy → Gemini) returns both
-  // identification and a health assessment, and reserves a single 'scan' usage
-  // SERVER-SIDE in the edge function (consume_ai_usage p_action='scan').
-  // No extra client-side usage reservation — that would double-charge.
+  // Add Orchid — botanical identification only. Health assessment belongs to AI Doctor.
   const handleAddDetect = async () => {
     if (!addImage) return;
     setAddDetecting(true);
     try {
-      // Two-stage pipeline: ORCHID GATE first, full diagnostic + KB only when orchid.
-      // M23.3 — retrieve reference Knowledge Base context if the user pre-filled a
-      // real species/notes (FAIL-OPEN: empty input resolves to null → pipeline unchanged).
-      const addKnowledge = await fetchKnowledgeContext({
-        species: addInfo.species,
-        symptoms: addInfo.notes,
-        language: (language === 'ru' ? 'ru' : 'en'),
-      });
-      const pipe = await aiRouter.scanOrchidWithGate(addImage, 'image/jpeg', language, addKnowledge ?? undefined);
-      const gate = pipe.data.gate;
-      const scan = pipe.data.scan;
-      if (!gate.is_orchid || !scan) {
-        setAddDetected(null);
-        showError(t('doctor.notOrchidBlock'));
-        return;
-      }
-      const id = scan.identification;
-      const analysis = scan.analysis;
+      const result = await aiRouter.identifyOrchid(addImage, 'image/jpeg', language);
+      const id = result.data;
+      const namedRank = id.cultivar || id.grex || id.hybrid || id.variety || '';
+      const scientificName = [id.genus, id.species].filter(Boolean).join(' ').trim();
       setAddDetected({
-        species: id.species,
-        genus: id.genus,
-        variety: id.hybrid || '',
-        health_score: analysis.health_score,
-        health_status: analysis.overall_status,
+        species: id.species || '',
+        genus: id.genus || '',
+        variety: namedRank,
         confidence: id.confidence,
         uncertainty: id.uncertainty,
-        detected_signs: analysis.detected_signs,
-        recommendations: analysis.recommendations,
-        follow_up_days: analysis.follow_up_days,
       });
       setAddInfo((v) => ({
         ...v,
-        species: `${id.genus || ''} ${id.species || ''}`.trim(),
+        species: scientificName,
         genus: id.genus || '',
-        variety: id.hybrid || '',
+        variety: namedRank,
       }));
       showSuccess(t('add.aiDetected'));
     } catch (err: unknown) {
-      // Reuse the same limit handling as the Scanner: 429 / LIMIT_REACHED from the
-      // edge function means the monthly scan quota is exhausted → show the limit
-      // modal (link to /premium). The photo is NOT sent to the model in that case.
       const { code, status, message } = readAIError(err);
       if (code === 'LIMIT_REACHED' || status === 429) {
         setLimitBlocked(true);
