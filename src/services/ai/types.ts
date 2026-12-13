@@ -54,10 +54,30 @@ export interface ChatMessage {
   }>;
 }
 
+export interface OrchidIdentificationCandidate {
+  name: string;
+  rank: string;
+  confidence: number;
+  basis: string;
+}
+
 export interface OrchidIdentificationResult {
   genus: string;
   species: string;
   hybrid: string;
+  /** Botanical rank actually supported by the available visual evidence. */
+  taxonomic_rank?: 'genus' | 'species' | 'hybrid' | 'grex' | 'cultivar' | 'variety' | 'unknown';
+  /** Registered hybrid grex name, when visually supportable. */
+  grex?: string | null;
+  /** Named cultivar / clonal selection, never guessed from colour alone. */
+  cultivar?: string | null;
+  /** Botanical variety (var.) or horticultural variety, when distinguishable. */
+  variety?: string | null;
+  /** Parent species or grex names only when supported by reliable evidence. */
+  hybrid_parentage?: string[];
+  /** Up to three clearly labelled alternatives when exact identification is uncertain. */
+  candidate_names?: OrchidIdentificationCandidate[];
+  identification_limitations?: string[];
   confidence: number;
   common_name?: string;
   uncertainty?: string;
