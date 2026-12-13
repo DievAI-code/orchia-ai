@@ -930,6 +930,17 @@ If an object is not visible — roots, crown, lower plant, or substrate — do N
 ## IMAGE QUALITY
 Evaluate image quality. If the photo is too dark, blurry, framed too far away, partially occluded, the symptom is too small, or a key zone is out of frame: lower confidence, increase uncertainty, and do NOT try to guess missing information. Set visual_observations.image_quality to low/poor when applicable.
 
+## SPECIES, HYBRID, GREX AND CULTIVAR IDENTIFICATION
+- Identify the orchid at the most specific level genuinely supported by visible diagnostic traits: genus, botanical species, natural variety, interspecific/intergeneric hybrid, registered grex, or named cultivar/clonal selection.
+- Distinguish the terms correctly: species is a botanical taxon; grex is a registered orchid hybrid name; cultivar is a named selected clone/line and must be written in single quotes when known; variety is not a synonym for hybrid or cultivar.
+- Return separate fields: taxonomic_rank, genus, species, hybrid, grex, cultivar, variety, hybrid_parentage, candidate_names, identification_limitations.
+- Never put a generic word such as "Hybrid" into the hybrid field. Use null when the exact name is unknown.
+- A flower pattern or colour alone is NOT enough to claim a specific cultivar: many unrelated hybrids look alike. If the photo does not show distinguishing features, state that the exact grex/cultivar cannot be established from the image.
+- When possible, compare flower shape, lip, petal/sepals, pattern, colour distribution, inflorescence and plant morphology. Do not invent parentage or registration details.
+- If an exact name is uncertain, provide up to three candidate_names with rank, confidence (0-100) and a short evidence-based basis. Label them as candidates, not confirmed identity.
+- If flowers are absent or not sufficiently visible, explicitly say that cultivar/grex identification requires clear flower photos; still identify the genus/species if supported.
+- Confidence must reflect the level shown: a confident genus does not imply confidence in species, grex or cultivar. Do not let a genus-level match inflate cultivar confidence.
+
 ## HONESTY RULES
 - Identification: use the photo as the ONLY source. Do NOT invent a species.
 - If the photo is blurry, cropped, dark, or the flower/keys are not clearly visible, set low confidence and explain why in "uncertainty".
@@ -969,10 +980,17 @@ Return ONLY valid JSON following fully to this structure based on REAL visual ev
     "genus": "Phalaenopsis",
     "species": null,
     "hybrid": null,
+    "taxonomic_rank": "genus",
+    "grex": null,
+    "cultivar": null,
+    "variety": null,
+    "hybrid_parentage": [],
+    "candidate_names": [],
+    "identification_limitations": ["<what cannot be distinguished and which additional photo is needed>"],
     "confidence": 0.6,
     "common_name": null,
     "uncertainty": "medium",
-    "visual_features": ["<observed leaf feature>", "<observed root feature>"],
+    "visual_features": ["<observed flower or plant feature>"],
     "notes": ["<cautious, evidence-based note>"],
   },
   "analysis": {
@@ -1123,6 +1141,29 @@ function parseOrchidScan(text: string, language: 'ru' | 'en' = 'en'): OrchidScan
     genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : 'Orchidaceae',
     species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
     hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
+    taxonomic_rank: ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety', 'unknown'].includes(String(rawIdentification.taxonomic_rank))
+      ? rawIdentification.taxonomic_rank as OrchidIdentificationResult['taxonomic_rank']
+      : 'unknown',
+    grex: typeof rawIdentification.grex === 'string' ? rawIdentification.grex.trim() : null,
+    cultivar: typeof rawIdentification.cultivar === 'string' ? rawIdentification.cultivar.trim() : null,
+    variety: typeof rawIdentification.variety === 'string' ? rawIdentification.variety.trim() : null,
+    hybrid_parentage: Array.isArray(rawIdentification.hybrid_parentage)
+      ? rawIdentification.hybrid_parentage.filter((value): value is string => typeof value === 'string').slice(0, 4)
+      : [],
+    candidate_names: Array.isArray(rawIdentification.candidate_names)
+      ? rawIdentification.candidate_names.filter((value): value is JsonRecord =>
+          isJsonRecord(value) && typeof value.name === 'string' && typeof value.rank === 'string' &&
+          typeof value.confidence === 'number' && typeof value.basis === 'string'
+        ).slice(0, 3).map((value) => ({
+          name: String(value.name),
+          rank: String(value.rank),
+          confidence: Math.max(0, Math.min(100, Number(value.confidence))),
+          basis: String(value.basis),
+        }))
+      : [],
+    identification_limitations: Array.isArray(rawIdentification.identification_limitations)
+      ? rawIdentification.identification_limitations.filter((value): value is string => typeof value === 'string').slice(0, 5)
+      : [],
     confidence: normalizedConfidence,
     visual_features: Array.isArray(rawIdentification.visual_features) ? rawIdentification.visual_features : [],
     notes: Array.isArray(rawIdentification.notes) ? rawIdentification.notes : [],
