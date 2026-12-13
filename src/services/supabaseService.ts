@@ -241,8 +241,12 @@ export const supabaseService = {
         .eq('scan_type', 'ai_scanner')
         .is('plant_id', null)
         .order('created_at', { ascending: false })
-        .range(5, 200);
-      if (listError) throw listError;
+        .order('id', { ascending: false })
+        .range(5, 1004);
+      if (listError) {
+        console.warn('[OrchiLife] Could not prune old Scanner history', listError.message);
+        return data;
+      }
       const ids = (oldRows ?? []).map((row) => row.id);
       const paths = (oldRows ?? []).map((row) => row.image_url)
         .filter((path): path is string => !!path && !path.startsWith('http://') && !path.startsWith('https://'));
@@ -252,7 +256,7 @@ export const supabaseService = {
           .delete()
           .in('id', ids)
           .eq('user_id', user.id);
-        if (deleteError) throw deleteError;
+        if (deleteError) console.warn('[OrchiLife] Could not delete old Scanner history rows', deleteError.message);
       }
       if (paths.length) {
         const { error: storageError } = await supabase.storage.from('ai-scan-history').remove(paths);
