@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant } from '@/services/socialService';
+import { socialService, PublicProfile, FriendState } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
 import { showError, showSuccess } from '@/utils/toast';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,8 @@ export function PeopleList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [messagingId, setMessagingId] = useState<string | null>(null);
   const [followStates, setFollowStates] = useState<Record<string, { isFollowing: boolean }>>({});
+  const [friendStates, setFriendStates] = useState<Record<string, FriendState>>({});
+  const [friendBusyId, setFriendBusyId] = useState<string | null>(null);
 
   const loadProfiles = useMemo(() => async () => {
     setLoading(true);
@@ -53,16 +55,17 @@ export function PeopleList() {
       
       // Load follow states
       const states: Record<string, { isFollowing: boolean }> = {};
+      const friends: Record<string, FriendState> = {};
       for (const p of enriched) {
         if (p.id === user?.id) continue;
         try {
           const fs = await socialService.getFollowState(p.id);
           states[p.id] = { isFollowing: !!fs.isFollowing };
         } catch {
-          states[p.id] = { isFollowing: false };
+          states[p.id] = { isFollowing: false };\n          friends[p.id] = 'none';
         }
       }
-      setFollowStates(states);
+      setFollowStates(states);\n      setFriendStates(friends);
     } catch (e) {
       console.error('[ORCHIA] people load error', e);
     } finally {
@@ -118,6 +121,28 @@ export function PeopleList() {
     }
   };
 
+  const handleFriendAction = async (profileId: string) => {
+    const current = friendStates[profileId] ?? 'none';
+    setFriendBusyId(profileId);
+    try {
+      if (current === 'received') {
+        await socialService.respondToFriendRequest(profileId, true);
+      } else if (current === 'sent') {
+        await socialService.cancelFriendRequest(profileId);
+      } else if (current === 'none') {
+        await socialService.sendFriendRequest(profileId);
+      }
+      const next = await socialService.getFriendState(profileId);
+      setFriendStates((prev) => ({ ...prev, [profileId]: next }));
+      if (current === 'received') showSuccess(ru ? 'Теперь вы друзья' : 'You are now friends');
+    } catch (e) {
+      console.error('[ORCHILIFE] friend request error', e);
+      showError(ru ? 'Не удалось выполнить действие' : 'Could not complete the action');
+    } finally {
+      setFriendBusyId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -160,6 +185,7 @@ export function PeopleList() {
           {filtered.map((profile) => {
             const isSelf = profile.id === user?.id;
             const followInfo = followStates[profile.id];
+            const friendState = friendStates[profile.id] ?? 'none';
             
             return (
               <div
@@ -238,6 +264,24 @@ export function PeopleList() {
                         disabled={!followInfo}
                       >
                         {followInfo?.isFollowing ? (ru ? 'Отписаться' : 'Unfollow') : (ru ? 'Подписаться' : 'Follow')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={friendState === 'friends' ? 'secondary' : 'outline'}
+                        className="rounded-xl text-xs h-8 px-3 border-amber-300/25"
+                        onClick={() => handleFriendAction(profile.id)}
+                        disabled={friendBusyId === profile.id || friendState === 'friends'}
+                      >
+                        {friendBusyId === profile.id ? (
+                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        ) : null}
+                        {friendState === 'friends'
+                          ? (ru ? 'Друзья' : 'Friends')
+                          : friendState === 'sent'
+                            ? (ru ? 'Отменить запрос' : 'Cancel request')
+                            : friendState === 'received'
+                              ? (ru ? 'Принять в друзья' : 'Accept request')
+                              : (ru ? 'В друзья' : 'Add friend')}
                       </Button>
                       <Button
                         size="sm"
