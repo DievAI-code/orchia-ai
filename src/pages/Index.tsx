@@ -653,7 +653,8 @@ export default function Index() {
       setAddFromScannerScanId(null);
       setPlants((prev) => [toOrchidPlant(created), ...prev]);
       setAddFromScannerScanId(null);
-      setShowAddWizard(false);
+      setAddFromScannerScanId(null);
+                       setShowAddWizard(false);
       setAddStep(1);
       setAddImage(null);
       setAddInfo({ name: '', species: '', variety: '', genus: '', acquired: '', location: '', potSize: '', substrate: '', notes: '' });
@@ -773,11 +774,12 @@ export default function Index() {
     if (!scannerResult || !scannerImage || !scannerImage.startsWith('data:')) return;
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
-    setAddFromScannerScanId(scannerCurrentRecordId);
     setAddImage(scannerImage);
     setAddInfo((value) => ({ ...value, name: scientificName || (language === 'ru' ? 'Моя орхидея' : 'My orchid'), species: scientificName, genus: scannerResult.genus || '', variety: namedRank }));
     setAddDetected({ genus: scannerResult.genus || '', species: scannerResult.species || '', variety: namedRank, confidence: scannerResult.confidence, uncertainty: scannerResult.uncertainty });
-    setShowAddWizard(true);
+    setAddFromScannerScanId(null);
+                       setShowAddWizard(true);
+    setAddFromScannerScanId(scannerCurrentRecordId);
     setAddStep(1);
   };
   useEffect(() => {
@@ -1865,7 +1867,8 @@ export default function Index() {
                   <button
                     type="button"
                     onClick={() => {
-                      setShowAddWizard(true);
+                      setAddFromScannerScanId(null);
+                       setShowAddWizard(true);
                     }}
                     className="orch-glass orch-glass-hover w-full rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-3"
                   >
