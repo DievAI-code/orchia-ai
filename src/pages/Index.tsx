@@ -2441,7 +2441,7 @@ export default function Index() {
                       const labels: Record<string, string> = { genus: language === 'ru' ? 'Род' : 'Genus', species: language === 'ru' ? 'Вид' : 'Species', hybrid: language === 'ru' ? 'Гибрид' : 'Hybrid', grex: 'Grex', cultivar: language === 'ru' ? 'Культивар' : 'Cultivar', variety: language === 'ru' ? 'Разновидность' : 'Variety' };
                       const names: Record<string, string> = { genus: scannerResult.genus, species: scannerResult.species, hybrid: scannerResult.hybrid, grex: scannerResult.grex || '', cultivar: scannerResult.cultivar || '', variety: scannerResult.variety || '' };
                       const keys = ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety'];
-                      const valid = (value: string) => Boolean(value && !/^(?:null|undefined|unknown|n\\/a|-)$/i.test(value.trim()));
+                      const valid = (value: string) => Boolean(value && !/^(?:null|undefined|unknown|n\/a|-)$/i.test(value.trim()));
                       const confidenceFor = (rank: string) => {
                         const value = scannerResult.rank_confidence?.[rank as keyof NonNullable<typeof scannerResult.rank_confidence>];
                         if (typeof value === 'number') return confidencePercent(value);
