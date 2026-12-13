@@ -147,8 +147,8 @@ export const socialService = {
     const sent = outgoing.data as FriendRequestRow | null;
     const received = incoming.data as FriendRequestRow | null;
     if (sent?.status === 'accepted' || received?.status === 'accepted') return 'friends';
-    if (sent?.status === 'pending') return 'sent';
     if (received?.status === 'pending') return 'received';
+    if (sent?.status === 'pending') return 'sent';
     return 'none';
   },
 
