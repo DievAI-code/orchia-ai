@@ -22,7 +22,9 @@ export const NotificationsScreen: React.FC = () => {
   useEffect(() => { load(); }, []);
   const unread = items.filter((n) => !n.read_at).length;
   const mark = async (id: string) => { await socialService.markNotificationRead(id); setItems((xs) => xs.map((n) => n.id === id ? { ...n, read_at: new Date().toISOString() } : n)); };
-  const label = (n: SocialNotification) => n.type === 'friend_request'\n    ? (language === 'ru' ? 'Новый запрос на добавление в друзья' : 'New friend request')\n    : t(`notif.type.${n.type}`);
+  const label = (n: SocialNotification) => n.type === 'friend_request'
+    ? (language === 'ru' ? 'Новый запрос на добавление в друзья' : 'New friend request')
+    : t(`notif.type.${n.type}`);
 
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300 max-w-2xl">
