@@ -2178,9 +2178,43 @@ export default function Index() {
                           </div>
                         </div>
 
+                        {/* Botanical passport history — linked AI Scanner identifications */}
+                        {(() => {
+                          const identifications = journeyScans
+                            .filter((scan) => scan.scan_type === 'ai_scanner')
+                            .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+                          return (
+                            <div className="orch-card rounded-3xl p-5 mt-4">
+                              <div className="flex items-center gap-2 mb-4">
+                                <Dna className="w-4 h-4 text-orchia-turquoise" />
+                                <h3 className="text-sm font-bold text-white uppercase tracking-wide">{language === 'ru' ? 'Ботанический паспорт — история определений' : 'Botanical passport — identification history'}</h3>
+                              </div>
+                              {identifications.length ? (
+                                <ul className="space-y-2">
+                                  {identifications.map((scan) => {
+                                    const result = scan.scan_result as unknown as OrchidIdentificationResult | null;
+                                    const name = [result?.genus, result?.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Орхидея' : 'Orchid');
+                                    const grex = result?.grex || result?.cultivar || result?.hybrid || '';
+                                    return (
+                                      <li key={scan.id} className="rounded-2xl bg-slate-800/60 border border-white/10 p-3">
+                                        <p className="text-sm font-semibold text-white">{name}</p>
+                                        {grex && <p className="text-xs text-slate-300 mt-1">{grex}</p>}
+                                        <p className="text-[11px] text-slate-500 mt-1">{scan.created_at ? new Date(scan.created_at).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</p>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              ) : (
+                                <p className="text-sm text-slate-400 rounded-2xl bg-slate-800/40 border border-white/10 p-4">{language === 'ru' ? 'История ботанических определений появится после сканирования этого растения.' : 'Botanical identification history will appear after scanning this plant.'}</p>
+                              )}
+                            </div>
+                          );
+                        })()}
+
                         {/* M22.1 — Health Evolution (real plant_scans history) */}
                         {(() => {
                           const points = journeyScans
+                            .filter((s) => s.scan_type === 'ai_doctor')
                             .map((s) => ({ date: s.created_at, score: s.health_score }))
                             .filter((p): p is { date: string; score: number } => !!p.date && typeof p.score === 'number');
                           const locale = language === 'ru' ? 'ru-RU' : 'en-US';
@@ -2248,9 +2282,9 @@ export default function Index() {
                             <Sparkles className="w-4 h-4 text-orchia-turquoise" />
                             <h3 className="text-sm font-bold text-white uppercase tracking-wide">{t('journey.aiMemory')}</h3>
                           </div>
-                          {journeyScans.length > 0 ? (
+                          {journeyScans.some((scan) => scan.scan_type === 'ai_doctor') ? (
                             <ul className="space-y-2">
-                              {[...journeyScans].reverse().map((scan) => {
+                              {[...journeyScans].filter((scan) => scan.scan_type === 'ai_doctor').reverse().map((scan) => {
                                 const score = scan.health_score ?? null;
                                 const rawStatus = String(scan.status || 'healthy');
                                 const statusKey = ['healthy', 'attention', 'critical'].includes(rawStatus) ? rawStatus : 'healthy';
