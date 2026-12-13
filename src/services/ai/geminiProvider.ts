@@ -356,20 +356,31 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
     };
   }
 
-  async identifyOrchid(imageBase64: string, mimeType: string, knowledgeContext?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
+  async identifyOrchid(imageBase64: string, mimeType: string, language?: string): Promise<AIProviderResponse<OrchidIdentificationResult>> {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-    const langNote = getLanguageInstruction();
-    const prompt = `Analyze this orchid photo and identify its genus, species, hybrid name if recognizable, key visual features, and care notes.
+    const langNote = getLanguageInstruction(language);
+    const prompt = `You are OrchiLife AI Scanner, a botanical orchid identification specialist.
+Identify the photographed orchid ONLY. Do not assess health, diagnose disease, identify pests, or give care/treatment recommendations.
+Use visible botanical morphology and reliable taxonomy. Distinguish botanical species and natural varieties from interspecific/intergeneric hybrids, registered Grex names, and named cultivars.
+Never infer a cultivar or Grex from colour or pattern alone. A registered Grex or cultivar may be named only when the visible evidence and a reliable matching source support that exact name. Do not invent parentage or registration details.
+If evidence is insufficient, return null/empty values for the uncertain rank and explain the limitation. Genus confidence must not be presented as species/Grex/cultivar confidence. Candidate names must be clearly labelled as candidates, never confirmed facts.
+Describe only visible botanical traits: flower structure, lip, petals/sepals, colour pattern, inflorescence, leaves, pseudobulbs and roots when visible. Do not call a plant healthy or unhealthy.
 ${langNote}
-${buildKnowledgeReferenceBlock(knowledgeContext)}
-Return ONLY valid JSON matching this schema:
+Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
 {
   "genus": "Phalaenopsis",
-  "species": "amabilis",
-  "hybrid": "Harlequin",
-  "confidence": 0.94,
-  "visual_features": ["mottled leaves", "white-purple flowers with dark lip", "healthy aerial roots"],
-  "notes": ["Requires bright indirect light", "Water when roots turn silvery-gray"]
+  "species": null,
+  "hybrid": null,
+  "taxonomic_rank": "genus",
+  "grex": null,
+  "cultivar": null,
+  "variety": null,
+  "hybrid_parentage": [],
+  "candidate_names": [],
+  "identification_limitations": [],
+  "confidence": 0.0,
+  "visual_features": [],
+  "notes": []
 }`;
 
     const res = await this.callProxy({
