@@ -121,11 +121,11 @@ export const communityService = {
         ? `id, user_id, body, created_at,
            profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
            post_photos(image_url), post_likes(user_id),
-           post_comments(id, post_id, user_id, body, created_at), plants(id, name)`
+           post_comments(id, post_id, user_id, body, created_at, profiles!post_comments_user_id_fkey(id, name, nickname, avatar_url)), plants(id, name)`
         : `id, user_id, body, created_at,
            profiles!posts_user_id_fkey(id, name, nickname, avatar_url),
            post_photos(image_url), post_likes(user_id),
-           post_comments(id, post_id, user_id, body, created_at)`;
+           post_comments(id, post_id, user_id, body, created_at, profiles!post_comments_user_id_fkey(id, name, nickname, avatar_url))`;
       return applyFilters(supabase.from('posts').select(select));
     };
     let query = load(true);
