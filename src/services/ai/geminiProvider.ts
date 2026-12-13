@@ -426,12 +426,20 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
       };
     } catch {
       parsedData = {
-        genus: 'Phalaenopsis',
-        species: 'Orchidaceae sp.',
-        hybrid: 'Hybrid',
-        confidence: 0.85,
-        visual_features: ['Листва орхидеи', 'Характерная корневая система'],
-        notes: ['Применяйте общие правила ухода за тропическими орхидеями.'],
+        genus: 'Orchidaceae',
+        species: '',
+        hybrid: '',
+        taxonomic_rank: 'unknown',
+        grex: null,
+        cultivar: null,
+        variety: null,
+        hybrid_parentage: [],
+        candidate_names: [],
+        identification_limitations: ['Не удалось надёжно распознать ответ. Повторите сканирование с более чётким фото цветка и растения.'],
+        confidence: 0,
+        visual_features: [],
+        notes: [],
+        uncertainty: 'Идентификация не подтверждена.',
       };
     }
 
