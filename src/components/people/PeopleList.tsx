@@ -54,20 +54,26 @@ export function PeopleList() {
       // Only show profiles with a nickname or at least a name
       setProfiles(enriched.filter(function(p) { return p.nickname || p.name; }));
       
-      // Load follow states
+      // Load follow and friend states concurrently to avoid serial profile delays.
+      const stateEntries = await Promise.all(enriched
+        .filter((p) => p.id !== user?.id)
+        .map(async (p) => {
+          try {
+            const [follow, friend] = await Promise.all([
+              socialService.getFollowState(p.id),
+              socialService.getFriendState(p.id),
+            ]);
+            return { id: p.id, follow: { isFollowing: !!follow.isFollowing }, friend };
+          } catch {
+            return { id: p.id, follow: { isFollowing: false }, friend: 'none' as FriendState };
+          }
+        }));
       const states: Record<string, { isFollowing: boolean }> = {};
       const friends: Record<string, FriendState> = {};
-      for (const p of enriched) {
-        if (p.id === user?.id) continue;
-        try {
-          const [fs, friendState] = await Promise.all([socialService.getFollowState(p.id), socialService.getFriendState(p.id)]);
-          states[p.id] = { isFollowing: !!fs.isFollowing };
-          friends[p.id] = friendState;
-        } catch {
-          states[p.id] = { isFollowing: false };
-          friends[p.id] = 'none';
-        }
-      }
+      stateEntries.forEach(({ id, follow, friend }) => {
+        states[id] = follow;
+        friends[id] = friend;
+      });
       setFollowStates(states);
       setFriendStates(friends);
     } catch (e) {
