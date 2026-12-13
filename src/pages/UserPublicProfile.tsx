@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant } from '@/services/socialService';
+import { socialService, PublicProfile, PublicPlant, getPublicProfilePath } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
 import { Community } from '@/components/m17/Community';
 import { showError } from '@/utils/toast';
@@ -17,7 +17,7 @@ import { Loader2, AlertCircle, Flower2, ArrowLeft, MessageCircle, UserX } from '
  */
 export default function UserPublicProfilePage() {
   const { t, language } = useTranslation();
-  const { nickname = '' } = useParams();
+  const { nickname = '', userId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -43,7 +43,9 @@ export default function UserPublicProfilePage() {
       setTab('posts');
       setFollow(null);
       try {
-        const p = await socialService.getPublicProfileByNickname(nickname);
+        const p = userId
+          ? await socialService.getPublicProfileById(userId)
+          : await socialService.getPublicProfileByNickname(nickname);
         if (!active) return;
         if (!p) {
           setMissing(true);
@@ -63,7 +65,7 @@ export default function UserPublicProfilePage() {
     return () => {
       active = false;
     };
-  }, [nickname, t]);
+  }, [nickname, userId, t]);
 
   const handleMessage = async () => {
     if (!profile || !user) return;
@@ -126,6 +128,7 @@ export default function UserPublicProfilePage() {
   }
 
   const isSelf = profile.id === user?.id;
+  const profilePath = getPublicProfilePath(profile);
 
   return (
       <div className="min-h-screen orchia-botanical-space text-slate-100">
@@ -213,7 +216,7 @@ export default function UserPublicProfilePage() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {plants.map((pl) => (
-                <Link key={pl.id} to={`/u/${profile.nickname}/plant/${pl.id}`} state={{ fromProfile: true }} className="orch-glass rounded-3xl overflow-hidden block transition-colors hover:border-white/20">
+                <Link key={pl.id} to={`${profilePath}/plant/${pl.id}`} state={{ fromProfile: true }} className="orch-glass rounded-3xl overflow-hidden block transition-colors hover:border-white/20">
                   <div className="aspect-square bg-slate-800/40">
                     {pl.cover_image_url ? (
                       <img src={pl.cover_image_url} alt={pl.name} className="w-full h-full object-cover" />
