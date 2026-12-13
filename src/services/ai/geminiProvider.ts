@@ -363,7 +363,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
 First decide whether the visible subject is an orchid. If clearly not an orchid or no plant is visible, set is_orchid=false, explain briefly in reason, and leave all taxonomy fields empty. If it is an orchid or reasonably compatible with Orchidaceae, set is_orchid=true and identify it. Do not assess health, diagnose disease, identify pests, or give care/treatment recommendations.
 Use visible botanical morphology and reliable taxonomy. Distinguish botanical species and natural varieties from interspecific/intergeneric hybrids, registered Grex names, and named cultivars.
 Never infer a cultivar or Grex from colour or pattern alone. A registered Grex or cultivar may be named only when the visible evidence and a reliable matching source support that exact name. Do not invent parentage or registration details.
-If evidence is insufficient, return null/empty values for the uncertain rank and explain the limitation. Genus confidence must not be presented as species/Grex/cultivar confidence. Candidate names must be clearly labelled as candidates, never confirmed facts.
+If evidence is insufficient, return null/empty values for the uncertain rank and explain the limitation. Genus confidence must not be presented as species/Grex/cultivar confidence. Return independent confidence values for each rank in rank_confidence (genus, species, hybrid, grex, cultivar, variety), using 0..1 fractions; set a rank to 0 or omit it when unsupported. The top-level confidence must refer ONLY to taxonomic_rank, never to a more specific or less specific rank. Candidate names must be clearly labelled as candidates, never confirmed facts.
 Describe only visible botanical traits: flower structure, lip, petals/sepals, colour pattern, inflorescence, leaves, pseudobulbs and roots when visible. Do not call a plant healthy or unhealthy.
 ${langNote}
 Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
@@ -381,6 +381,7 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
   "candidate_names": [],
   "identification_limitations": [],
   "confidence": 0.0,
+  "rank_confidence": {"genus": 0.0, "species": 0.0, "hybrid": 0.0, "grex": 0.0, "cultivar": 0.0, "variety": 0.0},
   "visual_features": [],
   "notes": []
 }`;

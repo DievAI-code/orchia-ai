@@ -2437,18 +2437,36 @@ export default function Index() {
                   {scannerResult ? <>
                     <p className="text-xl font-bold text-slate-800 dark:text-white">{scannerResult.is_orchid === false ? (language === 'ru' ? 'Это не похоже на орхидею' : 'This does not appear to be an orchid') : ([scannerResult.genus, scannerResult.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Определение не подтверждено' : 'Identification not confirmed'))}</p>
                     {scannerResult.is_orchid === false && <p className="text-sm text-slate-500">{scannerResult.reason}</p>}
-                    <p className="text-xs text-slate-500">{language === 'ru' ? 'Уверенность' : 'Confidence'}: {confidencePercent(scannerResult.confidence) ?? 0}%</p>
-                    {scannerResult.grex && <p className="text-sm"><b>Grex:</b> {scannerResult.grex}</p>}
-                    {scannerResult.cultivar && <p className="text-sm"><b>{language === 'ru' ? 'Культивар' : 'Cultivar'}:</b> {scannerResult.cultivar}</p>}
-                    {scannerResult.hybrid && <p className="text-sm"><b>{language === 'ru' ? 'Гибрид' : 'Hybrid'}:</b> {scannerResult.hybrid}</p>}
+                    {scannerResult.is_orchid !== false && (() => {
+                      const labels: Record<string, string> = { genus: language === 'ru' ? 'Род' : 'Genus', species: language === 'ru' ? 'Вид' : 'Species', hybrid: language === 'ru' ? 'Гибрид' : 'Hybrid', grex: 'Grex', cultivar: language === 'ru' ? 'Культивар' : 'Cultivar', variety: language === 'ru' ? 'Разновидность' : 'Variety' };
+                      const names: Record<string, string> = { genus: scannerResult.genus, species: scannerResult.species, hybrid: scannerResult.hybrid, grex: scannerResult.grex || '', cultivar: scannerResult.cultivar || '', variety: scannerResult.variety || '' };
+                      const keys = ['genus', 'species', 'hybrid', 'grex', 'cultivar', 'variety'];
+                      const valid = (value: string) => Boolean(value && !/^(?:null|undefined|unknown|n\/a|-)$/i.test(value.trim()));
+                      const confidenceFor = (rank: string) => {
+                        const value = scannerResult.rank_confidence?.[rank as keyof NonNullable<typeof scannerResult.rank_confidence>];
+                        if (typeof value === 'number') return confidencePercent(value);
+                        return scannerResult.taxonomic_rank === rank ? confidencePercent(scannerResult.confidence) : null;
+                      };
+                      return <div className="rounded-2xl border border-slate-200/70 dark:border-slate-700/70 p-3 space-y-2">
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{language === 'ru' ? 'Точность по уровням определения' : 'Confidence by identification level'}</p>
+                        {keys.map((rank) => {
+                          const value = confidenceFor(rank);
+                          const identified = valid(names[rank]);
+                          const raw = scannerResult.rank_confidence?.[rank as keyof NonNullable<typeof scannerResult.rank_confidence>];
+                          const confirmedLevel = scannerResult.taxonomic_rank === rank || (typeof raw === 'number' && raw > 0);
+                          return <div key={rank} className="flex items-center justify-between gap-3 text-xs"><span className="text-slate-500">{labels[rank]}</span><span className="text-right font-medium text-slate-700 dark:text-slate-200">{identified ? names[rank] : (language === 'ru' ? 'не установлен' : 'not established')}{value !== null && confirmedLevel ? <span className="ml-2 text-orchia-turquoise">{value}%</span> : null}</span></div>;
+                        })}
+                      </div>;
+                    })()}
+                    {scannerResult.hybrid && <p className="text-sm"><b>{language === 'ru' ? 'Тип / гибрид' : 'Type / hybrid'}:</b> {scannerResult.hybrid}</p>}
                     {!!scannerResult.visual_features?.length && <ul className="list-disc pl-5 text-sm space-y-1">{scannerResult.visual_features.map((item, i) => <li key={i}>{item}</li>)}</ul>}
                     {!!scannerResult.identification_limitations?.length && <p className="text-xs text-amber-700 dark:text-amber-300">{scannerResult.identification_limitations.join(' ')}</p>}
                     <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 p-3 space-y-2">
                       <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{language === 'ru' ? 'Проверить по международным источникам' : 'Cross-check with international references'}</p>
                       {(scannerResult.genus || scannerResult.species) && <a className="block text-xs text-orchia-turquoise underline" href={"https://powo.science.kew.org/search?q=" + encodeURIComponent([scannerResult.genus, scannerResult.species].filter(Boolean).join(' '))} target="_blank" rel="noreferrer">{language === 'ru' ? 'Kew POWO — таксономия и синонимы (поиск)' : 'Kew POWO — taxonomy and synonyms (search)'}</a>}
                       {(scannerResult.grex || scannerResult.hybrid) && <a className="block text-xs text-orchia-turquoise underline" href="https://apps.rhs.org.uk/horticulturaldatabase/orchidregister/orchidresults.asp" target="_blank" rel="noreferrer">{language === 'ru' ? 'RHS International Orchid Register — проверка Grex и родителей' : 'RHS International Orchid Register — check Grex and parentage'}</a>}
-                      {!!scannerResult.reference_sources?.length && <ul className="space-y-1">{scannerResult.reference_sources.map((source, index) => <li key={source.source + index}><a className="text-xs text-orchia-turquoise underline" href={source.url} target="_blank" rel="noreferrer">{source.source}: {source.verification_status === 'matched' ? (language === 'ru' ? 'совпадение найдено' : 'exact match found') : (language === 'ru' ? 'открыть поиск' : 'open search')}</a></li>)}</ul>}
-                      <p className="text-[11px] text-slate-500">{language === 'ru' ? 'Это ссылки на поиск в справочниках, а не подтверждение конкретного культивара. Результат сверки нужно проверить на сайте источника.' : 'These are reference search links, not proof of a specific cultivar. Verify the match on the source website.'}</p>
+                      {!!scannerResult.reference_sources?.length && <ul className="space-y-2">{scannerResult.reference_sources.map((source, index) => <li key={source.source + index} className="rounded-xl border border-slate-200/60 dark:border-slate-700/60 p-2.5 space-y-1"><a className="text-xs font-semibold text-orchia-turquoise underline" href={source.url} target="_blank" rel="noreferrer">{source.source}</a><p className="text-xs text-slate-700 dark:text-slate-200">{source.scientific_name}{source.rank ? ` · ${source.rank}` : ''}</p><p className="text-[11px] text-slate-500">{source.verification_status === 'matched' ? (language === 'ru' ? 'Найдено совпадение в источнике' : 'A matching record was found') : (language === 'ru' ? 'Поисковая ссылка — совпадение не подтверждено' : 'Search link only — match not verified')}{source.taxonomic_status ? ` · ${source.taxonomic_status}` : ''}{typeof source.confidence === 'number' ? ` · ${source.confidence}%` : ''}</p></li>)}</ul>}
+                      <p className="text-[11px] text-slate-500">{language === 'ru' ? 'Совпадение POWO/GBIF подтверждает только указанную таксономическую запись. Оно не подтверждает Grex, культивар или происхождение конкретного экземпляра. Поисковые ссылки RHS требуют отдельной проверки.' : 'A POWO/GBIF match verifies only the listed taxonomic record. It does not prove a Grex, cultivar, or the provenance of this individual plant. RHS search links require separate verification.'}</p>
                     </div>
                     <Button onClick={handleAddScannerResultToCollection} disabled={scannerLoading || scannerResult.is_orchid === false || !scannerImage || (!scannerImage.startsWith('data:') && !scannerCurrentRecordId)} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? 'Добавить в коллекцию' : 'Add to collection'}</Button>
                   </> : <p className="text-sm text-slate-500 py-8 text-center">{language === 'ru' ? 'Загрузите фото и запустите распознавание.' : 'Upload a photo and start identification.'}</p>}

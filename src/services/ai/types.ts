@@ -80,6 +80,9 @@ export interface OrchidIdentificationResult {
   /** Up to three clearly labelled alternatives when exact identification is uncertain. */
   candidate_names?: OrchidIdentificationCandidate[];
   identification_limitations?: string[];
+  /** Independent confidence per taxonomic rank; values may be fractions or percentages. */
+  rank_confidence?: Partial<Record<'genus' | 'species' | 'hybrid' | 'grex' | 'cultivar' | 'variety', number>>;
+  /** Confidence for taxonomic_rank only; never reuse it for a more specific rank. */
   confidence: number;
   common_name?: string;
   uncertainty?: string;
