@@ -360,7 +360,7 @@ ${plantContext?.orchidKnowledge ? `\nUse the following curated botanical facts o
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const langNote = getLanguageInstruction(language);
     const prompt = `You are OrchiLife AI Scanner, a botanical orchid identification specialist.
-Identify the photographed orchid ONLY. Do not assess health, diagnose disease, identify pests, or give care/treatment recommendations.
+First decide whether the visible subject is an orchid. If clearly not an orchid or no plant is visible, set is_orchid=false, explain briefly in reason, and leave all taxonomy fields empty. If it is an orchid or reasonably compatible with Orchidaceae, set is_orchid=true and identify it. Do not assess health, diagnose disease, identify pests, or give care/treatment recommendations.
 Use visible botanical morphology and reliable taxonomy. Distinguish botanical species and natural varieties from interspecific/intergeneric hybrids, registered Grex names, and named cultivars.
 Never infer a cultivar or Grex from colour or pattern alone. A registered Grex or cultivar may be named only when the visible evidence and a reliable matching source support that exact name. Do not invent parentage or registration details.
 If evidence is insufficient, return null/empty values for the uncertain rank and explain the limitation. Genus confidence must not be presented as species/Grex/cultivar confidence. Candidate names must be clearly labelled as candidates, never confirmed facts.
@@ -368,6 +368,8 @@ Describe only visible botanical traits: flower structure, lip, petals/sepals, co
 ${langNote}
 Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
 {
+  "is_orchid": true,
+  "reason": "Visible floral structure and morphology are compatible with Orchidaceae.",
   "genus": "Phalaenopsis",
   "species": null,
   "hybrid": null,
@@ -417,6 +419,8 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
         : 0;
       parsedData = {
         ...rawIdentification,
+        is_orchid: rawIdentification.is_orchid === true,
+        reason: typeof rawIdentification.reason === 'string' ? rawIdentification.reason : '',
         genus: typeof rawIdentification.genus === 'string' ? rawIdentification.genus.trim() : '',
         species: typeof rawIdentification.species === 'string' ? rawIdentification.species.trim() : '',
         hybrid: typeof rawIdentification.hybrid === 'string' ? rawIdentification.hybrid.trim() : '',
@@ -426,6 +430,8 @@ Return ONLY valid JSON matching this schema. Keep scientific names in Latin:
       };
     } catch {
       parsedData = {
+        is_orchid: false,
+        reason: 'Не удалось надёжно распознать изображение.',
         genus: 'Orchidaceae',
         species: '',
         hybrid: '',
