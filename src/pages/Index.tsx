@@ -764,7 +764,7 @@ export default function Index() {
     finally { e.target.value = ''; }
   };
   const handleRunScanner = async () => {
-    if (!scannerImage) return;
+    if (!scannerImage || !scannerImage.startsWith('data:')) return;
     setScannerLoading(true);
     setScannerCurrentRecordId(null);
     try {
@@ -2410,7 +2410,7 @@ export default function Index() {
                 <section className="rounded-3xl border border-[#d8b783]/30 bg-white/70 dark:bg-slate-900/70 p-5 space-y-4">
                   <input type="file" accept="image/*" capture="environment" onChange={handleScannerUpload} className="block w-full text-sm text-slate-500" />
                   {scannerImage && <img src={scannerImage} alt="Orchid" className="w-full max-h-80 rounded-2xl object-contain bg-slate-100 dark:bg-slate-950" />}
-                  <Button onClick={handleRunScanner} disabled={!scannerImage || scannerLoading} className="w-full orchia-gradient-btn rounded-2xl py-6 font-bold">{scannerLoading ? (language === 'ru' ? 'Определяем…' : 'Identifying…') : (language === 'ru' ? 'Определить орхидею' : 'Identify orchid')}</Button>
+                  <Button onClick={handleRunScanner} disabled={!scannerImage?.startsWith('data:') || scannerLoading} className="w-full orchia-gradient-btn rounded-2xl py-6 font-bold">{scannerLoading ? (language === 'ru' ? 'Определяем…' : 'Identifying…') : (language === 'ru' ? 'Определить орхидею' : 'Identify orchid')}</Button>
                   <p className="text-xs text-slate-500">{language === 'ru' ? 'Можно сканировать без добавления в коллекцию. Хранятся 5 последних самостоятельных сканирований.' : 'You can scan without adding to your collection. The five latest standalone scans are retained.'}</p>
                 </section>
                 <section className="rounded-3xl border border-[#d8b783]/30 bg-white/70 dark:bg-slate-900/70 p-5 space-y-4">
