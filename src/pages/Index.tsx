@@ -755,6 +755,10 @@ export default function Index() {
     try {
       const response = await aiRouter.identifyOrchid(scannerImage, 'image/jpeg', language);
       setScannerResult(response.data);
+      if (response.data.is_orchid === false) {
+        showError(response.data.reason || (language === 'ru' ? 'На фото не удалось подтвердить орхидею.' : 'The photo does not show a confirmed orchid.'));
+        return;
+      }
       try {
         const path = await supabaseService.uploadScanHistoryImage(scannerImage);
         const saved = await supabaseService.saveScannerResult({ image_url: path, scan_result: response.data });
@@ -771,7 +775,7 @@ export default function Index() {
     } finally { setScannerLoading(false); }
   };
   const handleAddScannerResultToCollection = () => {
-    if (!scannerResult || !scannerImage || !scannerImage.startsWith('data:')) return;
+    if (!scannerResult || scannerResult.is_orchid === false || !scannerImage || !scannerImage.startsWith('data:')) return;
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
     setAddImage(scannerImage);
@@ -2363,7 +2367,8 @@ export default function Index() {
                 <section className="rounded-3xl border border-[#d8b783]/30 bg-white/70 dark:bg-slate-900/70 p-5 space-y-4">
                   <h2 className="text-sm font-bold text-orchia-violet dark:text-white">{language === 'ru' ? 'Результат идентификации' : 'Identification result'}</h2>
                   {scannerResult ? <>
-                    <p className="text-xl font-bold text-slate-800 dark:text-white">{[scannerResult.genus, scannerResult.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Определение не подтверждено' : 'Identification not confirmed')}</p>
+                    <p className="text-xl font-bold text-slate-800 dark:text-white">{scannerResult.is_orchid === false ? (language === 'ru' ? 'Это не похоже на орхидею' : 'This does not appear to be an orchid') : ([scannerResult.genus, scannerResult.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Определение не подтверждено' : 'Identification not confirmed'))}</p>
+                    {scannerResult.is_orchid === false && <p className="text-sm text-slate-500">{scannerResult.reason}</p>}
                     <p className="text-xs text-slate-500">{language === 'ru' ? 'Уверенность' : 'Confidence'}: {confidencePercent(scannerResult.confidence) ?? 0}%</p>
                     {scannerResult.grex && <p className="text-sm"><b>Grex:</b> {scannerResult.grex}</p>}
                     {scannerResult.cultivar && <p className="text-sm"><b>{language === 'ru' ? 'Культивар' : 'Cultivar'}:</b> {scannerResult.cultivar}</p>}
@@ -2377,7 +2382,7 @@ export default function Index() {
                       {!!scannerResult.reference_sources?.length && <ul className="space-y-1">{scannerResult.reference_sources.map((source, index) => <li key={source.source + index}><a className="text-xs text-orchia-turquoise underline" href={source.url} target="_blank" rel="noreferrer">{source.source}: {source.verification_status === 'matched' ? (language === 'ru' ? 'совпадение найдено' : 'exact match found') : (language === 'ru' ? 'открыть поиск' : 'open search')}</a></li>)}</ul>}
                       <p className="text-[11px] text-slate-500">{language === 'ru' ? 'Это ссылки на поиск в справочниках, а не подтверждение конкретного культивара. Результат сверки нужно проверить на сайте источника.' : 'These are reference search links, not proof of a specific cultivar. Verify the match on the source website.'}</p>
                     </div>
-                    <Button onClick={handleAddScannerResultToCollection} disabled={!scannerImage?.startsWith('data:')} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? (scannerImage?.startsWith('data:') ? 'Добавить в коллекцию' : 'Чтобы добавить, загрузите фото повторно') : (scannerImage?.startsWith('data:') ? 'Add to collection' : 'Upload the photo again to add this orchid')}</Button>
+                    <Button onClick={handleAddScannerResultToCollection} disabled={scannerResult.is_orchid === false || !scannerImage?.startsWith('data:')} className="w-full rounded-xl"><Plus className="w-4 h-4 mr-2" />{language === 'ru' ? (scannerImage?.startsWith('data:') ? 'Добавить в коллекцию' : 'Чтобы добавить, загрузите фото повторно') : (scannerImage?.startsWith('data:') ? 'Add to collection' : 'Upload the photo again to add this orchid')}</Button>
                   </> : <p className="text-sm text-slate-500 py-8 text-center">{language === 'ru' ? 'Загрузите фото и запустите распознавание.' : 'Upload a photo and start identification.'}</p>}
                 </section>
               </div>
