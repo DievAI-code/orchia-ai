@@ -155,7 +155,7 @@ export const marketplaceService = {
   async publicCommission(): Promise<number> {
     const { data, error } = await db.rpc('get_marketplace_commission');
     if (error) throw error;
-    return Number(data ?? 9900);
+    return Number(data ?? 15000);
   },
   async checkoutEnabled(): Promise<boolean> {
     const { data, error } = await db.rpc('get_marketplace_checkout_enabled');

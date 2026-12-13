@@ -20,7 +20,7 @@ export function AdminPanel() {
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [marketOrders, setMarketOrders] = useState<MarketplaceOrder[]>([]);
   const [marketReports, setMarketReports] = useState<MarketplaceExchangeReport[]>([]);
-  const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 9900, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
+  const [marketSettings, setMarketSettings] = useState<MarketplaceSettings>({ commission_kopecks: 15000, sbp_phone: '', recipient_name: '', bank_name: '', enabled: false });
   const [settings, setSettings] = useState({
     phone: '', recipient: '', bank: '', instructions: 'После перевода укажите код заявки в комментарии.',
     enabled: false,
