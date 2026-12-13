@@ -3974,7 +3974,7 @@ export default function Index() {
                     <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/5">
                       <span className="text-slate-400">{t('add.aiConfidence')}</span>
                       <span className="text-white font-semibold">
-                        {Math.round(addDetected.confidence * 100)}%
+                        {confidencePercent(addDetected.confidence) !== null ? `${confidencePercent(addDetected.confidence)}%` : '—'}
                       </span>
                     </div>
                   )}
