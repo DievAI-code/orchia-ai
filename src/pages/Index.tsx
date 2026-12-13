@@ -583,6 +583,7 @@ export default function Index() {
     const file = e.target.files?.[0];
     if (!file) return;
     const compressed = await compressImageFile(file);
+    setAddFromScannerScanId(null);
     setAddImage(compressed);
   };
   const addFileRef = useRef<HTMLInputElement>(null);
@@ -645,7 +646,13 @@ export default function Index() {
           [addInfo.location, addInfo.potSize, addInfo.substrate, addInfo.notes].filter(Boolean).join(' · ') || null,
       });
       if (!created) throw new Error('create_failed');
+      if (addFromScannerScanId) {
+        try { await supabaseService.linkScannerResultToPlant(addFromScannerScanId, created.id); }
+        catch (linkError) { console.warn('[OrchiLife] Could not attach Scanner result to plant passport', linkError); showError(language === 'ru' ? 'Растение добавлено, но скан не удалось прикрепить к паспорту.' : 'Plant added, but the Scanner result could not be attached to its passport.'); }
+      }
+      setAddFromScannerScanId(null);
       setPlants((prev) => [toOrchidPlant(created), ...prev]);
+      setAddFromScannerScanId(null);
       setShowAddWizard(false);
       setAddStep(1);
       setAddImage(null);
@@ -720,6 +727,8 @@ export default function Index() {
   const MAX_DOCTOR_PHOTOS = 5;
   // AI Scanner: botanical identification with a five-item standalone history.
   const [scannerImage, setScannerImage] = useState<string | null>(null);
+  const [scannerCurrentRecordId, setScannerCurrentRecordId] = useState<string | null>(null);
+  const [addFromScannerScanId, setAddFromScannerScanId] = useState<string | null>(null);
   const [scannerLoading, setScannerLoading] = useState(false);
   const [scannerResult, setScannerResult] = useState<OrchidIdentificationResult | null>(null);
   const [scannerHistory, setScannerHistory] = useState<PlantScanRow[]>([]);
@@ -741,12 +750,14 @@ export default function Index() {
   const handleRunScanner = async () => {
     if (!scannerImage) return;
     setScannerLoading(true);
+    setScannerCurrentRecordId(null);
     try {
       const response = await aiRouter.identifyOrchid(scannerImage, 'image/jpeg', language);
       setScannerResult(response.data);
       try {
         const path = await supabaseService.uploadScanHistoryImage(scannerImage);
-        await supabaseService.saveScannerResult({ image_url: path, scan_result: response.data });
+        const saved = await supabaseService.saveScannerResult({ image_url: path, scan_result: response.data });
+        if (saved) setScannerCurrentRecordId(saved.id);
         await refreshScannerHistory();
       } catch (historyError) {
         console.warn('[OrchiLife] Scanner history save failed', historyError);
@@ -762,6 +773,7 @@ export default function Index() {
     if (!scannerResult || !scannerImage || !scannerImage.startsWith('data:')) return;
     const namedRank = scannerResult.cultivar || scannerResult.grex || scannerResult.hybrid || scannerResult.variety || '';
     const scientificName = [scannerResult.genus, scannerResult.species].filter(Boolean).join(' ').trim();
+    setAddFromScannerScanId(scannerCurrentRecordId);
     setAddImage(scannerImage);
     setAddInfo((value) => ({ ...value, name: scientificName || (language === 'ru' ? 'Моя орхидея' : 'My orchid'), species: scientificName, genus: scannerResult.genus || '', variety: namedRank }));
     setAddDetected({ genus: scannerResult.genus || '', species: scannerResult.species || '', variety: namedRank, confidence: scannerResult.confidence, uncertainty: scannerResult.uncertainty });
@@ -2368,7 +2380,7 @@ export default function Index() {
               </div>
               <section className="rounded-3xl border border-[#d8b783]/25 bg-white/70 dark:bg-slate-900/70 p-5 space-y-3">
                 <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-bold text-orchia-violet dark:text-white">{language === 'ru' ? 'Последние 5 сканирований' : 'Last 5 scans'}</h2><p className="text-xs text-slate-500">{language === 'ru' ? 'История самостоятельных распознаваний' : 'Standalone identification history'}</p></div><Button size="sm" variant="outline" onClick={refreshScannerHistory} disabled={scannerHistoryLoading}><RefreshCw className="w-3.5 h-3.5 mr-1.5" />{language === 'ru' ? 'Обновить' : 'Refresh'}</Button></div>
-                {scannerHistoryLoading ? <p className="text-xs text-slate-500">{language === 'ru' ? 'Загрузка…' : 'Loading…'}</p> : scannerHistory.length ? <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">{scannerHistory.map((entry) => { const saved = entry.scan_result as unknown as OrchidIdentificationResult | null; return <button key={entry.id} type="button" disabled={!saved} onClick={() => { setScannerResult(saved); setScannerImage(entry.image_url || null); }} className="flex items-center gap-3 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 p-3 text-left disabled:opacity-50">{entry.image_url ? <img src={entry.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <Flower2 className="w-6 h-6" />}<span className="min-w-0 flex-1"><span className="block text-xs font-semibold truncate text-slate-800 dark:text-white">{[saved?.genus, saved?.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Орхидея' : 'Orchid')}</span><span className="block text-[11px] text-slate-500 mt-1">{entry.created_at ? new Date(entry.created_at).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') : ''}</span></span></button>; })}</div> : <p className="text-xs text-slate-500 py-2">{language === 'ru' ? 'История пока пуста.' : 'No scans yet.'}</p>}
+                {scannerHistoryLoading ? <p className="text-xs text-slate-500">{language === 'ru' ? 'Загрузка…' : 'Loading…'}</p> : scannerHistory.length ? <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">{scannerHistory.map((entry) => { const saved = entry.scan_result as unknown as OrchidIdentificationResult | null; return <button key={entry.id} type="button" disabled={!saved} onClick={() => { setScannerResult(saved); setScannerImage(entry.image_url || null); setScannerCurrentRecordId(entry.id); }} className="flex items-center gap-3 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 p-3 text-left disabled:opacity-50">{entry.image_url ? <img src={entry.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <Flower2 className="w-6 h-6" />}<span className="min-w-0 flex-1"><span className="block text-xs font-semibold truncate text-slate-800 dark:text-white">{[saved?.genus, saved?.species].filter(Boolean).join(' ') || (language === 'ru' ? 'Орхидея' : 'Orchid')}</span><span className="block text-[11px] text-slate-500 mt-1">{entry.created_at ? new Date(entry.created_at).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') : ''}</span></span></button>; })}</div> : <p className="text-xs text-slate-500 py-2">{language === 'ru' ? 'История пока пуста.' : 'No scans yet.'}</p>}
               </section>
             </div>
           )}
