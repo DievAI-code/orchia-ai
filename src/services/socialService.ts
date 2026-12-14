@@ -56,7 +56,7 @@ export interface PublicPlant {
 
 export interface SocialNotification {
   id: string;
-  type: 'follow' | 'like' | 'comment' | 'reply';
+  type: 'follow' | 'like' | 'comment' | 'reply' | 'friend_request';
   actor_id: string | null;
   entity_type: string | null;
   entity_id: string | null;
@@ -77,6 +77,7 @@ type ThenableQuery<T> = PromiseLike<{
   is: (column: string, value: null) => ThenableQuery<T>;
   order: (column: string, options: { ascending: boolean }) => ThenableQuery<T>;
   limit: (count: number) => ThenableQuery<T>;
+  or: (filters: string) => ThenableQuery<T>;
   maybeSingle: () => PromiseLike<{ data: unknown; error: DbError | null }>;
 };
 
@@ -86,6 +87,13 @@ type UntypedTable<TInsert, TRow> = {
   select: (columns: string, options?: { count?: 'exact'; head?: boolean }) => ThenableQuery<TRow[]>;
   update: (values: Partial<TRow>) => ThenableQuery<TRow[]>;
 };
+
+type FriendRequestRow = { id: string; requester_id: string; recipient_id: string; status: 'pending' | 'accepted' | 'declined'; created_at?: string; updated_at?: string; };
+type FriendRequestInsert = Omit<FriendRequestRow, 'id' | 'created_at' | 'updated_at'>;
+function friendRequestsTable() {
+  return supabase.from('friend_requests' as never) as unknown as UntypedTable<FriendRequestInsert, FriendRequestRow>;
+}
+export type FriendState = 'none' | 'sent' | 'received' | 'friends';
 
 type FollowRow = {
   follower_id: string;
@@ -126,6 +134,49 @@ export const socialService = {
     ]);
     return { isFollowing: Boolean(state?.data), followers: followers ?? 0, following: following ?? 0 };
   },
+  async getFriendState(otherUserId: string): Promise<FriendState> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || user.id === otherUserId) return 'none';
+    const table = friendRequestsTable();
+    const [outgoing, incoming] = await Promise.all([
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', user.id).eq('recipient_id', otherUserId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+      table.select('id,requester_id,recipient_id,status').eq('requester_id', otherUserId).eq('recipient_id', user.id).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (outgoing.error) throw outgoing.error;
+    if (incoming.error) throw incoming.error;
+    const sent = outgoing.data as FriendRequestRow | null, received = incoming.data as FriendRequestRow | null;
+    if (sent?.status === 'accepted' || received?.status === 'accepted') return 'friends';
+    if (received?.status === 'pending') return 'received';
+    if (sent?.status === 'pending') return 'sent';
+    return 'none';
+  },
+  async sendFriendRequest(recipientId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    if (user.id === recipientId) throw new Error('self_friend_request');
+    const state = await this.getFriendState(recipientId);
+    if (state === 'friends' || state === 'sent') return;
+    if (state === 'received') throw new Error('incoming_request_exists');
+    const { error } = await friendRequestsTable().insert({ requester_id: user.id, recipient_id: recipientId, status: 'pending' });
+    if (error && error.code !== '23505') throw error;
+  },
+  async respondToFriendRequest(requesterId: string, accept: boolean): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    const { data, error } = await friendRequestsTable().select('id,requester_id,recipient_id,status')
+      .eq('requester_id', requesterId).eq('recipient_id', user.id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const request = data as FriendRequestRow | null;
+    if (!request || request.status !== 'pending') throw new Error('request_not_pending');
+    const { error: updateError } = await friendRequestsTable().update({ status: accept ? 'accepted' : 'declined', updated_at: new Date().toISOString() }).eq('id', request.id);
+    if (updateError) throw updateError;
+  },
+  async cancelFriendRequest(recipientId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('unauthenticated');
+    const { error } = await friendRequestsTable().delete().eq('requester_id', user.id).eq('recipient_id', recipientId);
+    if (error) throw error;
+  },
   async getOwnPlants(): Promise<Array<{ id: string; name: string }>> {
     const { data, error } = await supabase.from('plants').select('id, name').order('name');
     if (error) throw error;
@@ -159,6 +210,23 @@ export const socialService = {
    * for backward compatibility. After migration RLS handles privacy via
    * profile_visibility != 'private'.
    */
+  async getFriends(): Promise<PublicProfile[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+    const { data: requests, error: requestsError } = await friendRequestsTable().select('id,requester_id,recipient_id,status')
+      .eq('status', 'accepted').or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).limit(500);
+    if (requestsError) throw requestsError;
+    const friendIds = [...new Set((requests ?? []).map((request) => request.requester_id === user.id ? request.recipient_id : request.requester_id))];
+    if (!friendIds.length) return [];
+    const { data, error } = await supabase.from('profiles').select('id, name, nickname, bio, avatar_url, profile_visibility')
+      .in('id', friendIds).in('profile_visibility', ['public', 'limited']).order('name', { ascending: true });
+    if (error) throw error;
+    return (data ?? []).map((profile) => ({
+      id: profile.id, name: profile.name, nickname: profile.nickname,
+      bio: profile.profile_visibility === 'limited' ? null : profile.bio,
+      avatar_url: profile.profile_visibility === 'limited' ? null : profile.avatar_url, publicPlantCount: 0,
+    }));
+  },
   async exploreProfiles(): Promise<PublicProfile[]> {
     type ExploreProfileRow = {
       id: string;
