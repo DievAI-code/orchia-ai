@@ -23,6 +23,7 @@ const routerModel = router.match(/new GeminiProvider\(['"]([^'"]+)['"]\)/)?.[1];
 const serverModels = proxy.match(/const ALLOWED_MODELS = new Set\(\[([\s\S]*?)\]\);/)?.[1] || '';
 assert.ok(clientModel, 'Client default Gemini model must be explicit.');
 assert.equal(routerModel, clientModel, 'AI router and Gemini provider model defaults must match.');
+assert.equal(clientModel, 'gemini-3.6-flash', 'AI image analysis must default to the stable Flash model.');
 assert.ok(serverModels.includes("'" + clientModel + "'") || serverModels.includes('"' + clientModel + '"'), 'Proxy allowlist must include client model "' + clientModel + '".');
 
 assert.ok(client.includes('supabase.auth.getSession()'), 'Proxy requests must require an authenticated Supabase session.');
@@ -40,6 +41,9 @@ assert.ok(proxy.includes("if (action === 'chat' && stream === true)"), 'Streamin
 assert.ok(proxy.includes('for (const fallbackModel of [...new Set(fallbackModels)])'), 'Streaming chat must try an ordered set of fallback models.');
 assert.ok(proxy.includes("? ['gemini-3.6-flash', 'gemini-3.8-flash']"), 'Streaming chat must fall back to stable Flash models when the primary is overloaded.');
 assert.ok(proxy.includes('chat fallback succeeded'), 'Fallback path must emit a safe success diagnostic.');
+assert.ok(proxy.includes("const fallbackModels = [...new Set([model, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])]"), 'Vision identification and analysis must retry stable Flash models.');
+assert.ok(proxy.includes('provider_transport_failure action='), 'Vision requests must recover from provider timeouts.');
+assert.ok(proxy.includes("requestedModel === 'gemini-3.8-flash'"), 'Cached clients using the unstable 3.8 model must be routed to the stable default.');
 assert.ok(proxy.includes("finishReason === 'MAX_TOKENS'"), 'Streaming chat must detect incomplete or truncated Gemini responses.');
 assert.ok(proxy.includes('orchilifeReplaceText'), 'Proxy must replace a partial stream with the recovered complete response.');
 assert.ok(client.includes('orchilifeReplaceText'), 'Client must accept a recovered full response without duplicating partial text.');

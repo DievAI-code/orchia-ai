@@ -25,7 +25,7 @@ function isAllowedOrchiLifePreviewOrigin(origin: string): boolean {
   }
 }
 
-const GEMINI_DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
+const GEMINI_DEFAULT_MODEL = 'gemini-3.6-flash';
 
 // Strict whitelist of Gemini models allowed through the proxy.
 // Keep the previous model temporarily for cached production clients during rollout.
@@ -190,7 +190,11 @@ serve(async (req: Request) => {
     // MODEL WHITELIST: never let the client pick an arbitrary model name.
     // =====================================================================
     const requestedModel: string | undefined = typeof payload.model === 'string' ? payload.model : undefined;
-    const model = requestedModel || GEMINI_DEFAULT_MODEL;
+    // Older cached clients still send 3.8, which has recently timed out or returned 503.
+    // Route those requests to the stable default; keep explicit 3.5 chat requests intact.
+    const model = requestedModel === 'gemini-3.8-flash'
+      ? GEMINI_DEFAULT_MODEL
+      : requestedModel || GEMINI_DEFAULT_MODEL;
 
     if (!ALLOWED_MODELS.has(model)) {
       return new Response(
@@ -863,7 +867,6 @@ serve(async (req: Request) => {
       }), { status: errorStatus, headers: buildCorsHeaders() });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
     const requestBody: JsonRecord = { contents };
 
     if (systemInstruction) {
@@ -876,18 +879,59 @@ serve(async (req: Request) => {
       requestBody.generationConfig = generationConfig;
     }
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-    });
+    // Scanner identification and the legacy Doctor analyze action use this route.
+    // Retry transient provider overload/timeouts on the stable Flash models.
+    const fallbackModels = [...new Set([model, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])];
+    let selectedModel = model;
+    let res: Response | null = null;
+    let lastRetryableResponse: Response | null = null;
+    let lastRetryableModel: string | null = null;
+
+    for (let attempt = 0; attempt < fallbackModels.length; attempt++) {
+      selectedModel = fallbackModels[attempt];
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${geminiApiKey}`;
+      try {
+        const candidateResponse = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(25_000),
+          body: JSON.stringify(requestBody),
+        });
+
+        if (candidateResponse.ok || ![429, 503, 504].includes(candidateResponse.status) || attempt === fallbackModels.length - 1) {
+          res = candidateResponse;
+          break;
+        }
+
+        const retryBody = await candidateResponse.text();
+        lastRetryableResponse = new Response(retryBody, {
+          status: candidateResponse.status,
+          headers: candidateResponse.headers,
+        });
+        lastRetryableModel = selectedModel;
+        console.warn(`[gemini-proxy] provider_retry action=${action} status=${candidateResponse.status} next_model=${fallbackModels[attempt + 1]}`);
+      } catch (error) {
+        console.warn(`[gemini-proxy] provider_transport_failure action=${action} model=${selectedModel} error=${error instanceof Error ? error.name : 'unknown'}`);
+      }
+    }
+
+    if (!res) {
+      if (lastRetryableResponse) {
+        res = lastRetryableResponse;
+        selectedModel = lastRetryableModel ?? selectedModel;
+      } else {
+        res = new Response(JSON.stringify({
+        error: { status: 503, code: 'AI_PROVIDER_UNAVAILABLE', message: 'AI provider timed out or is unavailable.' },
+        }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      }
+    }
 
     const latency_ms = Date.now() - startTime;
     const status = res.status;
 
     // Safe diagnostics (never prints the API key or the request body).
     console.log(
-      `[gemini-proxy] action=${action} hasKey=${Boolean(geminiApiKey)} geminiStatus=${status}`
+      `[gemini-proxy] action=${action} model=${selectedModel} hasKey=${Boolean(geminiApiKey)} geminiStatus=${status}`
     );
 
     // Parse Gemini body defensively: an error may be empty or non-JSON
@@ -920,7 +964,7 @@ serve(async (req: Request) => {
         JSON.stringify({
           success: false,
           provider: 'gemini',
-          model,
+          model: selectedModel,
           latency_ms,
           error: {
             status,
@@ -1013,7 +1057,7 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: true,
         provider: 'gemini',
-        model,
+        model: selectedModel,
         latency_ms,
         text: responseText,
       }),
