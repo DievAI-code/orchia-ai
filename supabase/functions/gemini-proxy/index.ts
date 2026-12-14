@@ -885,6 +885,7 @@ serve(async (req: Request) => {
     let selectedModel = model;
     let res: Response | null = null;
     let lastRetryableResponse: Response | null = null;
+    let lastRetryableModel: string | null = null;
 
     for (let attempt = 0; attempt < fallbackModels.length; attempt++) {
       selectedModel = fallbackModels[attempt];
@@ -907,6 +908,7 @@ serve(async (req: Request) => {
           status: candidateResponse.status,
           headers: candidateResponse.headers,
         });
+        lastRetryableModel = selectedModel;
         console.warn(`[gemini-proxy] provider_retry action=${action} status=${candidateResponse.status} next_model=${fallbackModels[attempt + 1]}`);
       } catch (error) {
         console.warn(`[gemini-proxy] provider_transport_failure action=${action} model=${selectedModel} error=${error instanceof Error ? error.name : 'unknown'}`);
@@ -914,9 +916,14 @@ serve(async (req: Request) => {
     }
 
     if (!res) {
-      res = lastRetryableResponse ?? new Response(JSON.stringify({
+      if (lastRetryableResponse) {
+        res = lastRetryableResponse;
+        selectedModel = lastRetryableModel ?? selectedModel;
+      } else {
+        res = new Response(JSON.stringify({
         error: { status: 503, code: 'AI_PROVIDER_UNAVAILABLE', message: 'AI provider timed out or is unavailable.' },
-      }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+        }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      }
     }
 
     const latency_ms = Date.now() - startTime;
