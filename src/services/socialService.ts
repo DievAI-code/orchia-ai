@@ -25,6 +25,13 @@ export interface PublicProfile {
   isFollowing?: boolean;
 }
 
+/** Stable profile route: nickname when available, user ID otherwise. */
+export function getPublicProfilePath(profile: Pick<PublicProfile, 'id' | 'nickname'>): string {
+  return profile.nickname
+    ? `/u/${encodeURIComponent(profile.nickname)}`
+    : `/u/id/${encodeURIComponent(profile.id)}`;
+}
+
 /** Visibility levels introduced by unified access control model. */
 export type ProfileVisibilityLevel = 'public' | 'limited' | 'private';
 
@@ -247,6 +254,31 @@ export const socialService = {
     if (!data) return null;
 
     // RLS already enforces visibility here; compute the public plant count.
+    const publicPlantCount = await this.countPublicPlants(data.id);
+    return {
+      id: data.id,
+      name: data.name,
+      nickname: data.nickname,
+      bio: data.profile_visibility === 'limited' ? null : data.bio,
+      avatar_url: data.profile_visibility === 'limited' ? null : data.avatar_url,
+      publicPlantCount,
+    };
+  },
+
+  /** Resolve a profile by stable user ID when no public nickname is set. RLS remains authoritative. */
+  async getPublicProfileById(userId: string): Promise<PublicProfile | null> {
+    const normalized = userId.trim();
+    if (!normalized) return null;
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, name, nickname, bio, avatar_url, profile_visibility')
+      .eq('id', normalized)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return null;
+
     const publicPlantCount = await this.countPublicPlants(data.id);
     return {
       id: data.id,

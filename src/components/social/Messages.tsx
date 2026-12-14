@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
 import { messagingService, ConversationSummary, MessageRow } from '@/services/messagingService';
+import { getPublicProfilePath } from '@/services/socialService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -160,20 +162,22 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <Avatar className="w-9 h-9">
-              {activeConversation.other_avatar_url ? (
-                <AvatarImage src={activeConversation.other_avatar_url} alt={otherDisplay(activeConversation)} />
-              ) : null}
-              <AvatarFallback className="font-orchia-gradient-violet text-white font-bold text-xs">
-                {otherDisplay(activeConversation).slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">{otherDisplay(activeConversation)}</p>
-              {otherSub(activeConversation) ? (
-                <p className="text-xs text-slate-400 truncate">{otherSub(activeConversation)}</p>
-              ) : null}
-            </div>
+            <Link to={getPublicProfilePath({ id: activeConversation.other_user_id, nickname: activeConversation.other_nickname })} className="flex min-w-0 items-center gap-3 rounded-xl hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orchia-turquoise/60">
+              <Avatar className="w-9 h-9">
+                {activeConversation.other_avatar_url ? (
+                  <AvatarImage src={activeConversation.other_avatar_url} alt={otherDisplay(activeConversation)} />
+                ) : null}
+                <AvatarFallback className="font-orchia-gradient-violet text-white font-bold text-xs">
+                  {otherDisplay(activeConversation).slice(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white truncate">{otherDisplay(activeConversation)}</p>
+                {otherSub(activeConversation) ? (
+                  <p className="text-xs text-slate-400 truncate">{otherSub(activeConversation)}</p>
+                ) : null}
+              </div>
+            </Link>
           </div>
 
           {/* Messages */}
@@ -300,20 +304,22 @@ export const Messages: React.FC<{ initialConversationId?: string }> = ({
             {activeConversation ? (
               <>
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
-                  <Avatar className="w-9 h-9">
-                    {activeConversation.other_avatar_url ? (
-                      <AvatarImage src={activeConversation.other_avatar_url} alt={otherDisplay(activeConversation)} />
-                    ) : null}
-                    <AvatarFallback className="font-orchia-gradient-violet text-white font-bold text-xs">
-                      {otherDisplay(activeConversation).slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{otherDisplay(activeConversation)}</p>
-                    {otherSub(activeConversation) ? (
-                      <p className="text-xs text-slate-400 truncate">{otherSub(activeConversation)}</p>
-                    ) : null}
-                  </div>
+                  <Link to={getPublicProfilePath({ id: activeConversation.other_user_id, nickname: activeConversation.other_nickname })} className="flex min-w-0 items-center gap-3 rounded-xl hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orchia-turquoise/60">
+                    <Avatar className="w-9 h-9">
+                      {activeConversation.other_avatar_url ? (
+                        <AvatarImage src={activeConversation.other_avatar_url} alt={otherDisplay(activeConversation)} />
+                      ) : null}
+                      <AvatarFallback className="font-orchia-gradient-violet text-white font-bold text-xs">
+                        {otherDisplay(activeConversation).slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white truncate">{otherDisplay(activeConversation)}</p>
+                      {otherSub(activeConversation) ? (
+                        <p className="text-xs text-slate-400 truncate">{otherSub(activeConversation)}</p>
+                      ) : null}
+                    </div>
+                  </Link>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
                   {chatLoading ? (

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant } from '@/services/socialService';
+import { socialService, PublicProfile, PublicPlant, getPublicProfilePath } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
 import { showError, showSuccess } from '@/utils/toast';
 import { Button } from '@/components/ui/button';
@@ -168,7 +168,7 @@ export function PeopleList() {
               >
                 <div className="flex items-start gap-3">
                   {profile.nickname ? (
-                    <Link to={`/u/${profile.nickname}`}>
+                    <Link to={getPublicProfilePath(profile)}>
                       <Avatar className="w-12 h-12 shrink-0">
                         {profile.avatar_url ? (
                           <AvatarImage src={profile.avatar_url} alt={profile.name || ''} />
@@ -179,26 +179,24 @@ export function PeopleList() {
                       </Avatar>
                     </Link>
                   ) : (
-                    <Avatar className="w-12 h-12 shrink-0">
-                      {profile.avatar_url ? (
-                        <AvatarImage src={profile.avatar_url} alt={profile.name || ''} />
-                      ) : null}
-                      <AvatarFallback className="font-bold text-white text-sm">
-                        {(profile.name || profile.nickname || '?').slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
+                    <Link to={getPublicProfilePath(profile)} aria-label={ru ? `Открыть профиль ${profile.displayText}` : `Open ${profile.displayText}'s profile`}>
+                      <Avatar className="w-12 h-12 shrink-0">
+                        {profile.avatar_url ? (
+                          <AvatarImage src={profile.avatar_url} alt={profile.name || ''} />
+                        ) : null}
+                        <AvatarFallback className="font-bold text-white text-sm">
+                          {(profile.name || profile.nickname || '?').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Link>
                   )}
                   <div className="min-w-0 flex-1">
-                    {profile.nickname ? (
-                      <Link
-                        to={`/u/${profile.nickname}`}
-                        className="text-base font-bold text-white truncate block hover:text-orchia-turquoise transition-colors"
-                      >
-                        {profile.displayText}
-                      </Link>
-                    ) : (
-                      <span className="text-base font-bold text-white truncate block">{profile.displayText}</span>
-                    )}
+                    <Link
+                      to={getPublicProfilePath(profile)}
+                      className="text-base font-bold text-white truncate block hover:text-orchia-turquoise transition-colors"
+                    >
+                      {profile.displayText}
+                    </Link>
                     {profile.nickText && (
                       <p className="text-xs text-orchia-turquoise truncate">@{profile.nickname}</p>
                     )}
@@ -258,13 +256,11 @@ export function PeopleList() {
                       {ru ? 'Вы' : 'You'}
                     </Badge>
                   ) : null}
-                  {profile.nickname && (
-                    <Link to={`/u/${profile.nickname}`} className="ml-auto">
-                      <Button size="sm" variant="ghost" className="text-xs h-8 px-2 text-slate-400">
-                        {ru ? 'Профиль' : 'Profile'} &rarr;
-                      </Button>
-                    </Link>
-                  )}
+                  <Link to={getPublicProfilePath(profile)} className="ml-auto">
+                    <Button size="sm" variant="ghost" className="text-xs h-8 px-2 text-slate-400">
+                      {ru ? 'Профиль' : 'Profile'} &rarr;
+                    </Button>
+                  </Link>
                 </div>
               </div>
             );

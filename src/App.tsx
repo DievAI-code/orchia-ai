@@ -67,6 +67,7 @@ const App = () => (
                 <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
                 <Route path="/exchange" element={<ProtectedRoute><Navigate to="/marketplace" replace /></ProtectedRoute>} />
+                <Route path="/u/id/:userId" element={<UserPublicProfilePage />} />
                 <Route path="/u/:nickname" element={<UserPublicProfilePage />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
