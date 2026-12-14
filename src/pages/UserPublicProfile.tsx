@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant, getPublicProfilePath } from '@/services/socialService';
+import { socialService, PublicProfile, PublicPlant, FriendState, getPublicProfilePath } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
 import { Community } from '@/components/m17/Community';
 import { showError } from '@/utils/toast';
@@ -30,6 +30,8 @@ export default function UserPublicProfilePage() {
   const [tab, setTab] = useState<'posts' | 'plants' | 'collection'>('posts');
   const [follow, setFollow] = useState<{ isFollowing: boolean; followers: number; following: number } | null>(null);
   const [followingBusy, setFollowingBusy] = useState(false);
+  const [friendState, setFriendState] = useState<FriendState>('none');
+  const [friendBusy, setFriendBusy] = useState(false);
   const ru = language === 'ru';
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export default function UserPublicProfilePage() {
       setPlants([]);
       setTab('posts');
       setFollow(null);
+      setFriendState('none');
       try {
         const p = userId
           ? await socialService.getPublicProfileById(userId)
@@ -52,7 +55,7 @@ export default function UserPublicProfilePage() {
           return;
         }
         setProfile(p);
-        socialService.getFollowState(p.id).then((value) => { if (active) setFollow(value); }).catch(() => { if (active) setFollow(null); });
+        Promise.all([socialService.getFollowState(p.id), socialService.getFriendState(p.id)]).then(([fv, fs]) => { if (active) { setFollow(fv); setFriendState(fs); } }).catch(() => { if (active) { setFollow(null); setFriendState('none'); } });
         const pl = await socialService.getPublicPlantsForUser(p.id);
         if (active) setPlants(pl);
       } catch (e) {
@@ -94,6 +97,18 @@ export default function UserPublicProfilePage() {
     } finally {
       setFollowingBusy(false);
     }
+  };
+
+  const handleFriendAction = async () => {
+    if (!profile || !user || friendBusy) return;
+    setFriendBusy(true);
+    try {
+      if (friendState === 'received') await socialService.respondToFriendRequest(profile.id, true);
+      else if (friendState === 'sent') await socialService.cancelFriendRequest(profile.id);
+      else if (friendState === 'none') await socialService.sendFriendRequest(profile.id);
+      setFriendState(await socialService.getFriendState(profile.id));
+    } catch { showError(ru ? 'Не удалось выполнить действие' : 'Could not complete the action'); }
+    finally { setFriendBusy(false); }
   };
 
   if (loading) {
@@ -171,17 +186,20 @@ export default function UserPublicProfilePage() {
           </div>
 
           {!isSelf && user ? (
-            <div className="mt-6">
-              <Button
-                onClick={handleMessage}
-                disabled={messaging}
-                className="orchia-gradient-btn rounded-2xl"
-              >
-                {messaging ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                )}
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button variant={friendState === 'friends' ? 'secondary' : 'outline'} onClick={handleFriendAction} disabled={friendBusy || friendState === 'friends'} className="rounded-2xl border-amber-300/25">
+                {friendBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                {friendState === 'friends' ? (ru ? 'Вы друзья' : 'Friends') : friendState === 'sent' ? (ru ? 'Отменить запрос' : 'Cancel request') : friendState === 'received' ? (ru ? 'Принять в друзья' : 'Accept request') : (ru ? 'Добавить в друзья' : 'Add friend')}
+              </Button>
+              {friendState === 'received' && <Button variant="ghost" onClick={async () => {
+                if (!profile || friendBusy) return;
+                setFriendBusy(true);
+                try { await socialService.respondToFriendRequest(profile.id, false); setFriendState('none'); }
+                catch { showError(ru ? 'Не удалось отклонить запрос' : 'Could not decline request'); }
+                finally { setFriendBusy(false); }
+              }} disabled={friendBusy} className="rounded-2xl text-slate-400">{ru ? 'Отклонить' : 'Decline'}</Button>}
+              <Button onClick={handleMessage} disabled={messaging} className="orchia-gradient-btn rounded-2xl">
+                {messaging ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <MessageCircle className="w-4 h-4 mr-2" />}
                 {t('social.message')}
               </Button>
             </div>

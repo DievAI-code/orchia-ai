@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
-import { socialService, PublicProfile, PublicPlant, getPublicProfilePath } from '@/services/socialService';
+import { socialService, PublicProfile, FriendState, getPublicProfilePath } from '@/services/socialService';
 import { messagingService } from '@/services/messagingService';
 import { showError, showSuccess } from '@/utils/toast';
 import { Button } from '@/components/ui/button';
@@ -28,11 +28,16 @@ export function PeopleList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [messagingId, setMessagingId] = useState<string | null>(null);
   const [followStates, setFollowStates] = useState<Record<string, { isFollowing: boolean }>>({});
+  const [friendStates, setFriendStates] = useState<Record<string, FriendState>>({});
+  const [friendBusyId, setFriendBusyId] = useState<string | null>(null);
+  const [viewFilter, setViewFilter] = useState<'all' | 'friends' | 'requests'>('all');
 
   const loadProfiles = useMemo(() => async () => {
     setLoading(true);
     try {
-      const raw = await socialService.exploreProfiles();
+      const [exploreProfiles, friendProfiles] = await Promise.all([socialService.exploreProfiles(), socialService.getFriends()]);
+      const profileMap = new Map([...exploreProfiles, ...friendProfiles].map((profile) => [profile.id, profile]));
+      const raw = [...profileMap.values()];
       
       // Enrich with plant counts + safe display text (never reveal email)
       const enrichedPromises = raw.map(async (p) => {
@@ -51,18 +56,16 @@ export function PeopleList() {
       // Only show profiles with a nickname or at least a name
       setProfiles(enriched.filter(function(p) { return p.nickname || p.name; }));
       
-      // Load follow states
-      const states: Record<string, { isFollowing: boolean }> = {};
-      for (const p of enriched) {
-        if (p.id === user?.id) continue;
+      const stateEntries = await Promise.all(enriched.filter((p) => p.id !== user?.id).map(async (p) => {
         try {
-          const fs = await socialService.getFollowState(p.id);
-          states[p.id] = { isFollowing: !!fs.isFollowing };
-        } catch {
-          states[p.id] = { isFollowing: false };
-        }
-      }
+          const [follow, friend] = await Promise.all([socialService.getFollowState(p.id), socialService.getFriendState(p.id)]);
+          return { id: p.id, follow: { isFollowing: !!follow.isFollowing }, friend };
+        } catch { return { id: p.id, follow: { isFollowing: false }, friend: 'none' as FriendState }; }
+      }));
+      const states: Record<string, { isFollowing: boolean }> = {}, friends: Record<string, FriendState> = {};
+      stateEntries.forEach(({ id, follow, friend }) => { states[id] = follow; friends[id] = friend; });
       setFollowStates(states);
+      setFriendStates(friends);
     } catch (e) {
       console.error('[ORCHIA] people load error', e);
     } finally {
@@ -75,15 +78,17 @@ export function PeopleList() {
   }, [loadProfiles]);
 
   const filtered = useMemo(() => {
-    if (!searchQuery.trim()) return profiles;
     const q = searchQuery.toLowerCase().trim();
     return profiles.filter((p) => {
-      const display = (p.name || '').toLowerCase();
-      const nick = (p.nickname || '').toLowerCase();
-      const bio = (p.bio || '').toLowerCase();
-      return display.includes(q) || nick.includes(q) || bio.includes(q);
+      const display = (p.name || '').toLowerCase(), nick = (p.nickname || '').toLowerCase(), bio = (p.bio || '').toLowerCase();
+      const matchesSearch = !q || display.includes(q) || nick.includes(q) || bio.includes(q);
+      const state = friendStates[p.id] ?? 'none';
+      const matchesFilter = viewFilter === 'all' || (viewFilter === 'friends' && state === 'friends') || (viewFilter === 'requests' && (state === 'received' || state === 'sent'));
+      return matchesSearch && matchesFilter;
     });
-  }, [profiles, searchQuery]);
+  }, [profiles, searchQuery, friendStates, viewFilter]);
+  const friendCount = useMemo(() => Object.values(friendStates).filter((state) => state === 'friends').length, [friendStates]);
+  const requestCount = useMemo(() => Object.values(friendStates).filter((state) => state === 'received' || state === 'sent').length, [friendStates]);
 
   const handleMessage = async (profileId: string) => {
     if (!user) return;
@@ -118,6 +123,19 @@ export function PeopleList() {
     }
   };
 
+  const handleFriendAction = async (profileId: string) => {
+    const current = friendStates[profileId] ?? 'none';
+    setFriendBusyId(profileId);
+    try {
+      if (current === 'received') await socialService.respondToFriendRequest(profileId, true);
+      else if (current === 'sent') await socialService.cancelFriendRequest(profileId);
+      else if (current === 'none') await socialService.sendFriendRequest(profileId);
+      const next = await socialService.getFriendState(profileId);
+      setFriendStates((prev) => ({ ...prev, [profileId]: next }));
+    } catch (e) { showError(ru ? 'Не удалось выполнить действие' : 'Could not complete the action'); }
+    finally { setFriendBusyId(null); }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -142,6 +160,11 @@ export function PeopleList() {
         />
       </div>
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? 'Фильтр пользователей' : 'People filter'}>
+        {(['all', 'friends', 'requests'] as const).map((filter) => <Button key={filter} size="sm" variant={viewFilter === filter ? 'default' : 'outline'} onClick={() => setViewFilter(filter)} className="rounded-full text-xs">
+          {filter === 'all' ? (ru ? 'Все люди' : 'Everyone') : filter === 'friends' ? `${ru ? 'Мои друзья' : 'My friends'} · ${friendCount}` : `${ru ? 'Запросы' : 'Requests'} · ${requestCount}`}
+        </Button>)}
+      </div>
       {/* Results count */}
       <p className="text-xs text-slate-400">
         {filtered.length} {ru ? 'пользователей найдено' : 'users found'}
@@ -160,6 +183,7 @@ export function PeopleList() {
           {filtered.map((profile) => {
             const isSelf = profile.id === user?.id;
             const followInfo = followStates[profile.id];
+            const friendState = friendStates[profile.id] ?? 'none';
             
             return (
               <div
@@ -237,6 +261,16 @@ export function PeopleList() {
                       >
                         {followInfo?.isFollowing ? (ru ? 'Отписаться' : 'Unfollow') : (ru ? 'Подписаться' : 'Follow')}
                       </Button>
+                      <Button size="sm" variant={friendState === 'friends' ? 'secondary' : 'outline'} className="rounded-xl text-xs h-8 px-3 border-amber-300/25" onClick={() => handleFriendAction(profile.id)} disabled={friendBusyId === profile.id || friendState === 'friends'}>
+                        {friendBusyId === profile.id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : null}
+                        {friendState === 'friends' ? (ru ? 'Друзья' : 'Friends') : friendState === 'sent' ? (ru ? 'Отменить запрос' : 'Cancel request') : friendState === 'received' ? (ru ? 'Принять в друзья' : 'Accept request') : (ru ? 'В друзья' : 'Add friend')}
+                      </Button>
+                      {friendState === 'received' && <Button size="sm" variant="ghost" className="rounded-xl text-xs h-8 px-3 text-slate-400" onClick={async () => {
+                        setFriendBusyId(profile.id);
+                        try { await socialService.respondToFriendRequest(profile.id, false); setFriendStates((prev) => ({ ...prev, [profile.id]: 'none' })); }
+                        catch { showError(ru ? 'Не удалось отклонить запрос' : 'Could not decline request'); }
+                        finally { setFriendBusyId(null); }
+                      }} disabled={friendBusyId === profile.id}>{ru ? 'Отклонить' : 'Decline'}</Button>}
                       <Button
                         size="sm"
                         className="orchia-gradient-btn rounded-xl text-xs h-8 px-3"
