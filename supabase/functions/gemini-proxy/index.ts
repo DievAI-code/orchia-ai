@@ -214,9 +214,9 @@ serve(async (req: Request) => {
     //   * action === 'test-connection' is free and does NOT consume usage.
     // =====================================================================
     const usageAction: 'scanner' | 'doctor' | 'assistant' | 'unknown' =
-      action === 'identify' || action === 'orchid-scan' || action === 'test-vision'
+      action === 'identify' || action === 'test-vision'
         ? 'scanner'
-        : action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
+        : action === 'orchid-scan' || action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
           ? 'doctor'
           : action === 'chat' || action === 'generate-content'
             ? 'assistant'
