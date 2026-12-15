@@ -12,6 +12,7 @@ assert.equal(clientCalls.length, allCallSites, 'Every Gemini proxy call must dec
 
 const usageBlock = proxy.match(/const usageAction[\s\S]*?if \(action !== 'test-connection'\)/)?.[0];
 assert.ok(usageBlock, 'Proxy usage-action classification block must exist.');
+assert.ok(usageBlock.includes("action === 'identify' || action === 'test-vision'") && usageBlock.includes("action === 'orchid-scan' || action === 'analyze'"), 'Scanner identify and Doctor orchid-scan must reserve their separate usage buckets.');
 const accepted = new Set([...usageBlock.matchAll(/action === ['"]([^'"]+)['"]/g)].map((m) => m[1]));
 for (const action of new Set(clientCalls)) {
   if (action === 'test-connection') continue;
