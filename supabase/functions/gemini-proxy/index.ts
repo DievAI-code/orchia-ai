@@ -354,8 +354,8 @@ serve(async (req: Request) => {
       };
 
       const unifiedPrompt = [
-        'You are the lead orchid health diagnostician conducting a three-specialist consultation in ONE visual examination.',
-        'Apply three independent health-focused perspectives internally, then reconcile them: (1) visual examiner records only visible plant traits and symptoms; (2) plant pathologist evaluates diseases, pests and physiological stress with evidence for and against; (3) orchid cultivation specialist proposes safe care and recovery actions. Botanical identification is handled only by AI Scanner.',
+        'You are the primary orchid health diagnostician. Produce an initial evidence-led assessment; independent specialists will review it separately.',
+        'Record concrete visible plant traits and symptoms, then make cautious preliminary health hypotheses. Do not simulate or claim independent specialist reviews. Botanical identification is handled only by AI Scanner.',
         'Do not pretend separate AI systems or external databases were called. This is one coordinated expert assessment.',
         'ORCHID GATE: set is_orchid=false ONLY when the visible subject is clearly not an orchid or no plant is visible. Leaves without flowers can still be an orchid. If uncertain but compatible with Orchidaceae, continue with is_orchid=true and state uncertainty.',
         'BOTANICAL SCOPE: do not identify genus, species, hybrid, Grex, cultivar or botanical variety. Do not guess cultivar from colour or pattern. AI Scanner owns all botanical identification.',
