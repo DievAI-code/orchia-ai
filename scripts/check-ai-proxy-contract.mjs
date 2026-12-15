@@ -43,6 +43,9 @@ assert.ok(proxy.includes("? ['gemini-3.6-flash', 'gemini-3.8-flash']"), 'Streami
 assert.ok(proxy.includes('chat fallback succeeded'), 'Fallback path must emit a safe success diagnostic.');
 assert.ok(proxy.includes("const fallbackModels = [...new Set([model, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])]"), 'Vision identification and analysis must retry stable Flash models.');
 assert.ok(proxy.includes('provider_transport_failure action='), 'Vision requests must recover from provider timeouts.');
+assert.ok(proxy.includes("requestExpert('orchid phytopathologist'"), 'AI Doctor must run an independent phytopathology specialist.');
+assert.ok(proxy.includes("requestExpert('orchid cultivation specialist'"), 'AI Doctor must run an independent orchid-care specialist.');
+assert.ok(proxy.includes('mode=multi-agent-consultation') && proxy.includes('specialist_roles'), 'AI Doctor must report its multi-agent consultation mode and participating roles.');
 assert.ok(proxy.includes("requestedModel === 'gemini-3.8-flash'"), 'Cached clients using the unstable 3.8 model must be routed to the stable default.');
 assert.ok(proxy.includes("finishReason === 'MAX_TOKENS'"), 'Streaming chat must detect incomplete or truncated Gemini responses.');
 assert.ok(proxy.includes('orchilifeReplaceText'), 'Proxy must replace a partial stream with the recovered complete response.');
