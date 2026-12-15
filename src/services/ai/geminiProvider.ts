@@ -635,7 +635,7 @@ The "confidence" field describes how confident you are in this orchid-gate decis
       parts.push({ text: contextLines.join('\n') });
     }
 
-    // The proxy does ONE consume_ai_usage('scan') reservation for the whole
+    // The proxy does ONE consume_ai_usage('doctor') reservation for the whole
     // pipeline. It returns the gate first, and only runs Stage 2 when is_orchid===true.
     const res = await this.callProxy({
       action: 'orchid-scan',
