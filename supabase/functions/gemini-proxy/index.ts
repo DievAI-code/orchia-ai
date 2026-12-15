@@ -474,6 +474,106 @@ serve(async (req: Request) => {
         reason: typeof parsed.reason === 'string' ? parsed.reason : '',
       };
 
+      // Multi-agent consultation: independent pathologist + orchid-care specialist,
+      // followed by a coordinator that reconciles their findings with the primary assessment.
+      // The whole consultation consumes one scan entitlement (reserved before this block).
+      let providerRequests = 1;
+      let specialistRoles: string[] = [];
+      if (gate.is_orchid) {
+        const specialistParts = [...imageParts];
+        const requestExpert = async (role: string, instructions: string): Promise<JsonRecord | null> => {
+          const expertPrompt = [
+            'You are an independent ' + role + ' consulting on orchid health.',
+            'Analyze only the supplied orchid photos and user context. Do not identify genus, species, hybrid, Grex, cultivar or variety.',
+            'Separate visible observations from hypotheses. Never claim to see hidden roots, pests or lesions.',
+            'Be conservative: list evidence for and against each possible cause; do not invent findings.',
+            'Return concise JSON only with keys: role, visible_observations (array), possible_causes (array of objects with cause, likelihood low|medium|high, evidence_for array, evidence_against array), safe_actions (array), missing_information (array), risk_level (low|medium|high).',
+            'Language: ' + requestedLanguage + '. Preserve Latin names only when necessary.',
+            instructions,
+          ].join('\n');
+          const expertBody = {
+            contents: [{ role: 'user', parts: [...specialistParts, { text: expertPrompt }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 1100, responseMimeType: 'application/json' },
+          };
+          const models = [...new Set([selectedModel, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])];
+          for (const expertModel of models) {
+            try {
+              providerRequests++;
+              const response = await fetch(endpointFor(expertModel), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(18_000),
+                body: JSON.stringify(expertBody),
+              });
+              if (!response.ok) continue;
+              const data = await response.json().catch(() => null);
+              const parts = data?.candidates?.[0]?.content?.parts;
+              const answer = Array.isArray(parts)
+                ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('')
+                : '';
+              const expertResult = extractJsonObject(answer);
+              if (expertResult) return expertResult;
+            } catch (error) {
+              console.warn('[orchid-scan] specialist_transport_failure role=' + role + ' model=' + expertModel + ' error=' + (error instanceof Error ? error.name : 'unknown'));
+            }
+          }
+          console.warn('[orchid-scan] specialist_unavailable role=' + role);
+          return null;
+        };
+
+        const [pathology, cultivation] = await Promise.all([
+          requestExpert('orchid phytopathologist', 'Focus on fungal/bacterial disease, pests and physiological disorders. Do not recommend chemicals without strong evidence.'),
+          requestExpert('orchid cultivation specialist', 'Focus on roots, substrate, watering, light, temperature, humidity and recovery steps. Recommend low-risk actions first.'),
+        ]);
+        if (pathology) specialistRoles.push('phytopathologist');
+        if (cultivation) specialistRoles.push('cultivation_specialist');
+
+        if (pathology || cultivation) {
+          const coordinatorPrompt = [
+            'You are the lead AI Doctor coordinating an orchid consultation.',
+            'Reconcile the primary assessment and independent specialist opinions below. Treat disagreement as uncertainty, not as a reason to invent certainty.',
+            'The image evidence is included again so you can reject unsupported claims. Do not identify botanical taxonomy.',
+            'Return exactly one JSON object with is_orchid (boolean), confidence (0-100 for orchid gate only), reason (string), and every diagnostic field required by the schema below.',
+            'Required diagnostic schema: ' + diagnosticInstructions,
+            'Keep all human-readable values in ' + requestedLanguage + '. Preserve enum values and JSON keys. Do not nest the result.',
+            'Primary assessment: ' + JSON.stringify(parsed).slice(0, 9000),
+            'Phytopathologist opinion: ' + JSON.stringify(pathology).slice(0, 5000),
+            'Cultivation specialist opinion: ' + JSON.stringify(cultivation).slice(0, 5000),
+            'Safety: include a cause only when supported by visible evidence or clearly label it as a possibility. No aggressive treatment or medication recommendation without evidence.',
+          ].join('\n');
+          try {
+            providerRequests++;
+            const coordinatedResponse = await fetch(endpointFor(selectedModel), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout(22_000),
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [...imageParts, { text: coordinatorPrompt }] }],
+                generationConfig: { temperature: 0.1, maxOutputTokens: 3072, responseMimeType: 'application/json' },
+              }),
+            });
+            if (coordinatedResponse.ok) {
+              const coordinatedData = await coordinatedResponse.json().catch(() => null);
+              const parts = coordinatedData?.candidates?.[0]?.content?.parts;
+              const answer = Array.isArray(parts)
+                ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('')
+                : '';
+              const coordinated = extractJsonObject(answer);
+              if (coordinated && typeof coordinated.is_orchid === 'boolean') {
+                parsed = { ...parsed, ...coordinated, is_orchid: gate.is_orchid, confidence: gate.confidence, reason: gate.reason };
+                specialistRoles.push('coordinator');
+              } else {
+                console.warn('[orchid-scan] coordinator_invalid_json');
+              }
+            } else {
+              console.warn('[orchid-scan] coordinator_failed status=' + coordinatedResponse.status);
+            }
+          } catch (error) {
+            console.warn('[orchid-scan] coordinator_transport_failure error=' + (error instanceof Error ? error.name : 'unknown'));
+          }
+        }
+      }
+
       let scanText: string | null = null;
       if (gate.is_orchid) {
         const diagnostic = { ...parsed };
@@ -503,7 +603,7 @@ serve(async (req: Request) => {
         scanText = JSON.stringify(diagnostic);
       }
 
-      console.log('[orchid-scan] mode=single-request-three-perspectives model=' + selectedModel);
+      console.log('[orchid-scan] mode=multi-agent-consultation specialists=' + specialistRoles.join(',') + ' requests=' + providerRequests + ' model=' + selectedModel);
       console.log('[orchid-scan] gate_parse_ok=true is_orchid=' + gate.is_orchid + ' diagnostic_present=' + Boolean(scanText));
       return new Response(JSON.stringify({
         success: true,
@@ -512,7 +612,7 @@ serve(async (req: Request) => {
         latency_ms: Date.now() - startTime,
         gate: JSON.stringify(gate),
         scan: scanText,
-        diagnostics_meta: { specialist_perspectives: 4, provider_requests: 1 },
+        diagnostics_meta: { specialist_perspectives: specialistRoles.includes('coordinator') ? 4 : specialistRoles.length + 1, provider_requests: providerRequests, specialist_roles: specialistRoles },
       }), { headers: buildCorsHeaders() });
     }
 
