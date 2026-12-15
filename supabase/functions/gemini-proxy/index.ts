@@ -478,7 +478,7 @@ serve(async (req: Request) => {
       // followed by a coordinator that reconciles their findings with the primary assessment.
       // The whole consultation consumes one scan entitlement (reserved before this block).
       let providerRequests = 1;
-      let specialistRoles: string[] = [];
+      const specialistRoles: string[] = [];
       if (gate.is_orchid) {
         const specialistParts = [...imageParts];
         const requestExpert = async (role: string, instructions: string): Promise<JsonRecord | null> => {
