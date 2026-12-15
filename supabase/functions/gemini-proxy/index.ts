@@ -214,9 +214,9 @@ serve(async (req: Request) => {
     //   * action === 'test-connection' is free and does NOT consume usage.
     // =====================================================================
     const usageAction: 'scanner' | 'doctor' | 'assistant' | 'unknown' =
-      action === 'identify' || action === 'orchid-scan' || action === 'test-vision'
+      action === 'identify' || action === 'test-vision'
         ? 'scanner'
-        : action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
+        : action === 'orchid-scan' || action === 'analyze' || action === 'generate-care-plan' || action === 'watering-recommendation'
           ? 'doctor'
           : action === 'chat' || action === 'generate-content'
             ? 'assistant'
@@ -495,29 +495,32 @@ serve(async (req: Request) => {
             contents: [{ role: 'user', parts: [...specialistParts, { text: expertPrompt }] }],
             generationConfig: { temperature: 0.1, maxOutputTokens: 1100, responseMimeType: 'application/json' },
           };
-          const models = [...new Set([selectedModel, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])];
-          for (const expertModel of models) {
-            try {
-              providerRequests++;
-              const response = await fetch(endpointFor(expertModel), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(18_000),
-                body: JSON.stringify(expertBody),
-              });
-              if (!response.ok) continue;
-              const data = await response.json().catch(() => null);
-              const parts = data?.candidates?.[0]?.content?.parts;
-              const answer = Array.isArray(parts)
-                ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('')
-                : '';
-              const expertResult = extractJsonObject(answer);
-              if (expertResult) return expertResult;
-            } catch (error) {
-              console.warn('[orchid-scan] specialist_transport_failure role=' + role + ' model=' + expertModel + ' error=' + (error instanceof Error ? error.name : 'unknown'));
+          // One bounded attempt per specialist. The primary diagnosis already has
+          // its own provider fallback; specialist retries multiply traffic during outages.
+          const expertModel = selectedModel;
+          try {
+            providerRequests++;
+            const response = await fetch(endpointFor(expertModel), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout(18_000),
+              body: JSON.stringify(expertBody),
+            });
+            if (!response.ok) {
+              console.warn('[orchid-scan] specialist_unavailable role=' + role + ' status=' + response.status);
+              return null;
             }
+            const data = await response.json().catch(() => null);
+            const parts = data?.candidates?.[0]?.content?.parts;
+            const answer = Array.isArray(parts)
+              ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('')
+              : '';
+            const expertResult = extractJsonObject(answer);
+            if (expertResult) return expertResult;
+            console.warn('[orchid-scan] specialist_invalid_json role=' + role);
+          } catch (error) {
+            console.warn('[orchid-scan] specialist_transport_failure role=' + role + ' model=' + expertModel + ' error=' + (error instanceof Error ? error.name : 'unknown'));
           }
-          console.warn('[orchid-scan] specialist_unavailable role=' + role);
           return null;
         };
 
